@@ -1,332 +1,159 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import {
-  Activity,
-  ArrowLeft,
-  ArrowRight,
-  EyeOff,
-  Flag,
-  Play,
-  RotateCcw,
-  Square,
-} from 'lucide-react';
 import type { LanguageCode, PlotSeries } from '../types/stem';
 import { spatialAudio } from '../audio/spatialAudioEngine';
 import { speechEngine } from '../audio/speechEngine';
+import { t } from '../i18n';
+import { localizeCatalogue, prettyLatex } from '../utils/format';
 
-interface PlotExplorerProps {
+interface Props {
   plot: PlotSeries;
   language: LanguageCode;
   curtainMode: boolean;
+  onToggleCurtain: () => void;
   focusedPointIdx: number;
-  onFocusPoint: (idx: number) => void;
+  onFocusPoint: (i: number) => void;
   onAnnounce: (msg: string) => void;
 }
 
-export const PlotExplorer: React.FC<PlotExplorerProps> = ({
-  plot,
-  language,
-  curtainMode,
-  focusedPointIdx,
-  onFocusPoint,
-  onAnnounce,
-}) => {
+export const PlotExplorer: React.FC<Props> = ({ plot, language, curtainMode, onToggleCurtain, focusedPointIdx, onFocusPoint, onAnnounce }) => {
   const [sweeping, setSweeping] = useState(false);
+  const idx = Math.max(0, Math.min(focusedPointIdx, plot.points.length - 1));
+  const pt = plot.points[idx];
+  const marks = useMemo(() => plot.points.map((p, i) => (p.landmark ? i : -1)).filter((i) => i >= 0), [plot.points]);
+  const xs = plot.x_axis, ys = plot.y_axis;
+  const xSpan = Math.max(1e-6, xs.max - xs.min), ySpan = Math.max(1e-6, ys.max - ys.min);
+  const mx = (x: number) => 12 + ((x - xs.min) / xSpan) * 82;
+  const my = (y: number) => 84 - ((y - ys.min) / ySpan) * 70;
+  const hz = Math.round(spatialAudio.yToFreq(pt.y, ys.min, ys.max));
 
-  const safeIdx = Math.max(0, Math.min(focusedPointIdx, plot.points.length - 1));
-  const activePoint = plot.points[safeIdx];
-
-  const landmarkIndices = useMemo(
-    () =>
-      plot.points
-        .map((p, idx) => (p.landmark ? idx : -1))
-        .filter((idx) => idx >= 0),
-    [plot.points]
-  );
-
-  const speakPoint = (idx: number) => {
-    const pt = plot.points[idx];
-    const xSpan = Math.max(1e-6, plot.x_axis.max - plot.x_axis.min);
-    const normX = (pt.x - plot.x_axis.min) / xSpan;
-    spatialAudio.playPlotPoint(plot, pt);
-
-    const xUnit = plot.x_axis.unit ? ` ${plot.x_axis.unit}` : '';
-    const yUnit = plot.y_axis.unit ? ` ${plot.y_axis.unit}` : '';
-    const landmarkNote = pt.landmark ? ` Landmark: ${pt.landmark[language]}.` : '';
-    const spoken =
-      language === 'hi'
-        ? `बिंदु ${idx + 1}: ${plot.x_axis.label.hi} बराबर ${pt.x}${xUnit}, ${plot.y_axis.label.hi} बराबर ${pt.y}${yUnit}।${pt.landmark ? ' मुख्य बिंदु: ' + pt.landmark.hi : ''}`
-        : `Point ${idx + 1}: ${plot.x_axis.label.en} = ${pt.x}${xUnit}, ${plot.y_axis.label.en} = ${pt.y}${yUnit}.${landmarkNote}`;
-
-    onAnnounce(spoken);
-    speechEngine.speak(spoken, language, normX);
+  const speakPoint = (i: number) => {
+    const p = plot.points[i];
+    spatialAudio.playPlotPoint(plot, p);
+    const xu = xs.unit ? ` ${xs.unit}` : '', yu = ys.unit ? ` ${ys.unit}` : '';
+    const text = language === 'hi'
+      ? `बिंदु ${i + 1}: ${xs.label.hi} = ${p.x}${xu}, ${ys.label.hi} = ${p.y}${yu}।${p.landmark ? ' ' + p.landmark.hi : ''}`
+      : `Point ${i + 1}: ${xs.label.en} = ${p.x}${xu}, ${ys.label.en} = ${p.y}${yu}.${p.landmark ? ' ' + p.landmark.en : ''}`;
+    onAnnounce(text);
+    speechEngine.speak(text, language, (p.x - xs.min) / xSpan);
   };
 
-  const stepPoint = (delta: number) => {
-    const next = safeIdx + delta;
-    if (next < 0 || next >= plot.points.length) {
+  const step = (d: number) => {
+    const n = idx + d;
+    if (n < 0 || n >= plot.points.length) {
       spatialAudio.playBoundaryThud();
-      onAnnounce(language === 'hi' ? 'ग्राफ की सीमा पर पहुँच गए।' : 'Reached end of curve.');
+      onAnnounce(language === 'hi' ? 'वक्र का छोर।' : 'End of the curve.');
       return;
     }
-    onFocusPoint(next);
-    speakPoint(next);
+    onFocusPoint(n);
+    speakPoint(n);
   };
 
-  const jumpLandmark = (dir: 1 | -1) => {
-    if (landmarkIndices.length === 0) return;
-    const candidate =
-      dir === 1
-        ? landmarkIndices.find((i) => i > safeIdx) ?? landmarkIndices[0]
-        : [...landmarkIndices].reverse().find((i) => i < safeIdx) ?? landmarkIndices[landmarkIndices.length - 1];
-    onFocusPoint(candidate);
-    speakPoint(candidate);
+  const jump = (d: 1 | -1) => {
+    if (!marks.length) return;
+    const n = d === 1 ? marks.find((i) => i > idx) ?? marks[0] : [...marks].reverse().find((i) => i < idx) ?? marks[marks.length - 1];
+    onFocusPoint(n);
+    speakPoint(n);
   };
 
-  const handleSweep = async () => {
-    if (sweeping) {
-      spatialAudio.stopSweep();
-      setSweeping(false);
-      return;
-    }
+  const sweep = async () => {
+    if (sweeping) { spatialAudio.stopSweep(); setSweeping(false); return; }
     setSweeping(true);
     onAnnounce(plot.trend_summary[language]);
-    await spatialAudio.playPlotSweep(plot, (idx) => onFocusPoint(idx));
+    await spatialAudio.playPlotSweep(plot, (i) => onFocusPoint(i));
     setSweeping(false);
     speechEngine.speak(plot.trend_summary[language], language, 0.5);
   };
 
   useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
+    const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      if (e.key === 'ArrowRight') {
-        e.preventDefault();
-        stepPoint(1);
-      } else if (e.key === 'ArrowLeft') {
-        e.preventDefault();
-        stepPoint(-1);
-      } else if (e.key === 'ArrowDown') {
-        e.preventDefault();
-        jumpLandmark(1);
-      } else if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        jumpLandmark(-1);
-      } else if (e.key.toLowerCase() === 'p' && !e.ctrlKey && !e.metaKey) {
-        e.preventDefault();
-        handleSweep();
-      } else if (e.key.toLowerCase() === 'r' && !e.ctrlKey && !e.metaKey) {
-        e.preventDefault();
-        speakPoint(safeIdx);
-      }
+      const k = e.key.toLowerCase();
+      if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); jump(1); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); jump(-1); }
+      else if (k === 'p' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); sweep(); }
+      else if (k === 'r' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); speakPoint(idx); }
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
   });
 
-  // Map coordinates to SVG viewBox (pad=12, width=88, height=76)
-  const mapX = (x: number) =>
-    12 + ((x - plot.x_axis.min) / Math.max(1e-6, plot.x_axis.max - plot.x_axis.min)) * 82;
-  const mapY = (y: number) =>
-    84 - ((y - plot.y_axis.min) / Math.max(1e-6, plot.y_axis.max - plot.y_axis.min)) * 72;
-
-  const polylinePoints = plot.points.map((p) => `${mapX(p.x)},${mapY(p.y)}`).join(' ');
-  const zeroY = plot.y_axis.min <= 0 && plot.y_axis.max >= 0 ? mapY(0) : null;
-  const zeroX = plot.x_axis.min <= 0 && plot.x_axis.max >= 0 ? mapX(0) : null;
-  const currentFreq = Math.round(spatialAudio.yToFreq(activePoint.y, plot.y_axis.min, plot.y_axis.max));
+  const zeroY = ys.min <= 0 && ys.max >= 0 ? my(0) : null;
+  const zeroX = xs.min <= 0 && xs.max >= 0 ? mx(0) : null;
 
   return (
-    <section
-      aria-label={plot.title[language]}
-      className="hc-card rounded-2xl border border-slate-700 bg-slate-900/80 p-5 shadow-xl"
-    >
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-800 pb-4">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-violet-500/20 px-2.5 py-0.5 text-xs font-semibold text-violet-300 border border-violet-500/40">
-              Pitch-Sonified 2D Plot
-            </span>
-            <span className="text-xs text-slate-400">{plot.figure_ref}</span>
-            {plot.equation_hint && (
-              <span className="rounded-md bg-slate-800 px-2 py-0.5 font-mono text-xs text-amber-300">
-                {plot.equation_hint}
-              </span>
-            )}
-          </div>
-          <h2 className="mt-2 text-xl font-bold text-white">{plot.title[language]}</h2>
-          <p className="mt-1 text-sm text-slate-300">{plot.trend_summary[language]}</p>
-        </div>
+    <section className="stack" aria-labelledby="fig-title">
+      <header className="figure-head">
+        <p className="eyebrow">{localizeCatalogue(plot.figure_ref, language)}{plot.equation_hint ? ` · ${prettyLatex(plot.equation_hint)}` : ''}</p>
+        <h2 id="fig-title">{plot.title[language]}</h2>
+        <p style={{ marginTop: '.4rem', maxWidth: '46rem' }}>{plot.trend_summary[language]}</p>
+      </header>
 
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => speakPoint(safeIdx)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-800 px-3 py-2 text-sm font-medium text-slate-100 hover:bg-slate-700 border border-slate-600"
-          >
-            <RotateCcw className="h-4 w-4" aria-hidden="true" />
-            Hear Point (R)
-          </button>
-          <button
-            type="button"
-            onClick={handleSweep}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-3.5 py-2 text-sm font-bold text-slate-950 hover:bg-amber-300"
-          >
-            {sweeping ? <Square className="h-4 w-4" aria-hidden="true" /> : <Play className="h-4 w-4" aria-hidden="true" />}
-            {sweeping ? 'Stop Sweep' : 'Sonify Full Curve (P)'}
-          </button>
+      <div className="stage">
+        <div className="stage-canvas">
+          {curtainMode ? (
+            <div className="curtain">
+              <h3>{t(language, 'curtain')}</h3>
+              <p>{t(language, 'curtainHint')}.</p>
+              <p style={{ opacity: 0.85 }}>({pt.x}, {pt.y}) · {hz} Hz</p>
+            </div>
+          ) : (
+            <svg viewBox="0 0 100 100" role="img" aria-label={plot.static_alt_text[language]}>
+              <line className="svg-axis" x1="12" y1="84" x2="94" y2="84" />
+              <line className="svg-axis" x1="12" y1="14" x2="12" y2="84" />
+              {zeroY !== null && <line className="svg-grid" x1="12" y1={zeroY} x2="94" y2={zeroY} />}
+              {zeroX !== null && <line className="svg-grid" x1={zeroX} y1="14" x2={zeroX} y2="84" />}
+              {[0, 0.25, 0.5, 0.75, 1].map((f) => {
+                const xv = +(xs.min + f * xSpan).toFixed(1);
+                const yv = +(ys.min + f * ySpan).toFixed(1);
+                return (
+                  <g key={f}>
+                    <line className="svg-grid" x1={12 + f * 82} y1="84" x2={12 + f * 82} y2="86" />
+                    <text className="svg-text" x={12 + f * 82} y="89.5" textAnchor="middle">{xv}</text>
+                    <line className="svg-grid" x1="10" y1={84 - f * 70} x2="12" y2={84 - f * 70} />
+                    <text className="svg-text" x="9.2" y={84 - f * 70 + 1} textAnchor="end">{yv}</text>
+                  </g>
+                );
+              })}
+              <polyline className="svg-curve" points={plot.points.map((p) => `${mx(p.x)},${my(p.y)}`).join(' ')} />
+              {plot.points.map((p, i) => (
+                <circle key={i} className={`svg-dot${p.landmark ? ' mark' : ''}${i === idx ? ' on' : ''}`} cx={mx(p.x)} cy={my(p.y)} r={i === idx ? 2.6 : p.landmark ? 1.9 : 1.2} onClick={() => { onFocusPoint(i); speakPoint(i); }} />
+              ))}
+              <text className="svg-text" x="53" y="95" textAnchor="middle">{xs.label[language]}{xs.unit ? ` (${xs.unit})` : ''}</text>
+              <text className="svg-text" x="4" y="49" textAnchor="middle" transform="rotate(-90 4 49)">{ys.label[language]}{ys.unit ? ` (${ys.unit})` : ''}</text>
+            </svg>
+          )}
+        </div>
+        <div className="stage-bar">
+          <span className="meta">{language === 'hi' ? 'पिच' : 'Pitch'}: {hz} Hz · {language === 'hi' ? 'ऊँचा स्वर = ऊँचा मान' : 'higher tone = higher value'}</span>
+          <div className="row">
+            <button type="button" className="btn btn-sm" aria-pressed={curtainMode} aria-keyshortcuts="Control+B" onClick={onToggleCurtain}>{t(language, 'curtain')}: {curtainMode ? t(language, 'on') : t(language, 'off')}</button>
+            <button type="button" className="btn btn-sm btn-primary" aria-keyshortcuts="P" onClick={sweep}>{sweeping ? t(language, 'stopSweep') : t(language, 'sweep')}</button>
+          </div>
         </div>
       </div>
 
-      <div className="mt-4 grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <div className="lg:col-span-7 rounded-xl border border-slate-700 bg-slate-950 p-3">
-          <div className="mb-2 flex items-center justify-between text-xs text-slate-400">
-            <span className="inline-flex items-center gap-1.5 font-medium text-violet-300">
-              <Activity className="h-4 w-4" aria-hidden="true" />
-              Audio Pitch: {currentFreq} Hz (220 Hz low → 880 Hz high)
-            </span>
-            <span>← / → step curve • ↑ / ↓ jump landmarks</span>
-          </div>
-
-          <div className="relative h-80 w-full overflow-hidden rounded-lg bg-slate-950 border border-slate-800">
-            {curtainMode ? (
-              <div className="flex h-full flex-col items-center justify-center p-6 text-center bg-black">
-                <EyeOff className="h-12 w-12 text-amber-400 mb-3" aria-hidden="true" />
-                <p className="text-lg font-bold text-amber-300">Blindfold Curtain Active (Ctrl + B)</p>
-                <p className="mt-2 max-w-md text-sm text-slate-300">
-                  Press P to hear the entire curve rise and fall in stereo pitch. Double chimes mark roots (y = 0); harmonic bells mark vertices!
-                </p>
-                <p className="mt-4 rounded-lg border border-violet-500/40 bg-violet-500/10 px-4 py-2 font-mono text-sm text-violet-200">
-                  ({activePoint.x}, {activePoint.y}) • {currentFreq} Hz
-                </p>
-              </div>
-            ) : (
-              <svg viewBox="0 0 100 100" className="h-full w-full" role="img" aria-label={plot.title[language]}>
-                {/* Axes */}
-                <line x1="12" y1="84" x2="94" y2="84" stroke="#475569" strokeWidth="0.6" />
-                <line x1="12" y1="12" x2="12" y2="84" stroke="#475569" strokeWidth="0.6" />
-                {zeroY !== null && (
-                  <line x1="12" y1={zeroY} x2="94" y2={zeroY} stroke="#64748b" strokeDasharray="2 1.5" strokeWidth="0.5" />
-                )}
-                {zeroX !== null && (
-                  <line x1={zeroX} y1="12" x2={zeroX} y2="84" stroke="#64748b" strokeDasharray="2 1.5" strokeWidth="0.5" />
-                )}
-
-                {/* Curve */}
-                <polyline
-                  fill="none"
-                  stroke="#a78bfa"
-                  strokeWidth="1.4"
-                  points={polylinePoints}
-                />
-
-                {/* Points */}
-                {plot.points.map((pt, idx) => {
-                  const isActive = idx === safeIdx;
-                  const isLandmark = Boolean(pt.landmark);
-                  return (
-                    <g
-                      key={idx}
-                      onClick={() => {
-                        onFocusPoint(idx);
-                        speakPoint(idx);
-                      }}
-                      className="cursor-pointer"
-                    >
-                      <circle
-                        cx={mapX(pt.x)}
-                        cy={mapY(pt.y)}
-                        r={isActive ? '3.4' : isLandmark ? '2.4' : '1.5'}
-                        fill={isActive ? '#fbbf24' : isLandmark ? '#34d399' : '#c4b5fd'}
-                        stroke="#020617"
-                        strokeWidth="0.5"
-                      />
-                    </g>
-                  );
-                })}
-
-                <text x="53" y="95" textAnchor="middle" fontSize="3.4" fill="#94a3b8">
-                  {plot.x_axis.label[language]} {plot.x_axis.unit ? `(${plot.x_axis.unit})` : ''}
-                </text>
-                <text x="5" y="48" textAnchor="middle" fontSize="3.2" fill="#94a3b8" transform="rotate(-90 5 48)">
-                  {plot.y_axis.label[language]} {plot.y_axis.unit ? `(${plot.y_axis.unit})` : ''}
-                </text>
-              </svg>
-            )}
-          </div>
+      <div className="card focus-card">
+        <div>
+          <p className="eyebrow">{t(language, 'nowFocused')} · {idx + 1}/{plot.points.length}</p>
+          <h3 style={{ marginTop: '.2rem' }}>{xs.label[language]} = {pt.x}{xs.unit && ` ${xs.unit}`}, {ys.label[language]} = {pt.y}{ys.unit && ` ${ys.unit}`}</h3>
+          {pt.landmark ? <p className="note note-ok" style={{ marginTop: '.7rem' }}>{pt.landmark[language]}</p> : <p className="meta" style={{ marginTop: '.6rem' }}>{language === 'hi' ? 'कोई विशेष चिह्न नहीं।' : 'No special landmark here.'}</p>}
         </div>
-
-        <div className="lg:col-span-5 flex flex-col justify-between gap-4 rounded-xl border border-slate-700 bg-slate-950/90 p-4">
-          <div>
-            <span className="text-xs font-semibold uppercase tracking-wide text-violet-300">
-              Point {safeIdx + 1} of {plot.points.length}
-            </span>
-            <div className="mt-2 grid grid-cols-2 gap-3">
-              <div className="rounded-xl bg-slate-900 border border-slate-700 p-3">
-                <p className="text-xs text-slate-400">{plot.x_axis.label[language]}</p>
-                <p className="text-xl font-bold text-white">
-                  {activePoint.x} <span className="text-xs text-slate-400">{plot.x_axis.unit}</span>
-                </p>
-              </div>
-              <div className="rounded-xl bg-slate-900 border border-slate-700 p-3">
-                <p className="text-xs text-slate-400">{plot.y_axis.label[language]}</p>
-                <p className="text-xl font-bold text-amber-300">
-                  {activePoint.y} <span className="text-xs text-slate-400">{plot.y_axis.unit}</span>
-                </p>
-              </div>
-            </div>
-
-            {activePoint.landmark && (
-              <div className="mt-3 rounded-xl border border-emerald-500/40 bg-emerald-950/40 p-3 text-sm text-emerald-100">
-                <p className="flex items-center gap-1.5 text-xs font-bold uppercase text-emerald-300">
-                  <Flag className="h-3.5 w-3.5" aria-hidden="true" />
-                  Key Mathematical Landmark
-                </p>
-                <p className="mt-1">{activePoint.landmark[language]}</p>
-              </div>
-            )}
-
-            <div className="mt-4">
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-400 mb-2">
-                Jump to Landmarks (↑ / ↓)
-              </p>
-              <div className="flex flex-wrap gap-1.5">
-                {landmarkIndices.map((idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => {
-                      onFocusPoint(idx);
-                      speakPoint(idx);
-                    }}
-                    className={`rounded-lg px-2.5 py-1 text-xs font-medium border ${
-                      idx === safeIdx
-                        ? 'bg-amber-400 text-slate-950 border-amber-300 font-bold'
-                        : 'bg-slate-900 text-slate-200 border-slate-700 hover:bg-slate-800'
-                    }`}
-                  >
-                    ({plot.points[idx].x}, {plot.points[idx].y})
-                  </button>
-                ))}
-              </div>
-            </div>
+        <div>
+          <p className="eyebrow">{language === 'hi' ? 'महत्वपूर्ण बिंदु' : 'Landmarks'}</p>
+          <div className="chips" style={{ marginTop: '.5rem' }}>
+            {marks.map((i) => (
+              <button key={i} type="button" className="chip" aria-current={i === idx ? 'true' : undefined} style={i === idx ? { borderColor: 'var(--accent)', background: 'var(--accent-soft)' } : undefined} onClick={() => { onFocusPoint(i); speakPoint(i); }}>
+                ({plot.points[i].x}, {plot.points[i].y})
+              </button>
+            ))}
           </div>
-
-          <div className="flex items-center justify-between gap-2 border-t border-slate-800 pt-3">
-            <button
-              type="button"
-              onClick={() => stepPoint(-1)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-800 px-3 py-2 text-sm font-semibold text-white hover:bg-slate-700"
-            >
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              Step Left (←)
-            </button>
-            <button
-              type="button"
-              onClick={() => stepPoint(1)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-violet-400 px-3.5 py-2 text-sm font-bold text-slate-950 hover:bg-violet-300"
-            >
-              Step Right (→)
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </button>
+          <div className="row" style={{ marginTop: '1rem' }}>
+            <button type="button" className="btn btn-sm" onClick={() => step(-1)}>← {t(language, 'previous')}</button>
+            <button type="button" className="btn btn-sm btn-primary" onClick={() => step(1)}>{t(language, 'next')} →</button>
+            <button type="button" className="btn btn-sm btn-quiet" aria-keyshortcuts="R" onClick={() => speakPoint(idx)}>{t(language, 'repeat')}</button>
           </div>
         </div>
       </div>
