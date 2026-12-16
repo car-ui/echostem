@@ -1,0 +1,197 @@
+"""Context-Locked Bilingual (Hindi / English) Socratic Voice Tutor."""
+from __future__ import annotations
+
+import json
+from typing import Optional
+
+from app.models.schemas import (
+    DiagramGraph,
+    EquationNode,
+    EquationTree,
+    PlotSeries,
+    StemElement,
+    TutorRequest,
+    TutorResponse,
+)
+from app.services.llm_provider import llm_provider
+
+
+def _find_eq_node(node: EquationNode, target_id: str) -> Optional[EquationNode]:
+    if node.id == target_id:
+        return node
+    for child in node.children:
+        found = _find_eq_node(child, target_id)
+        if found:
+            return found
+    return None
+
+
+def _extract_focus_context(element: StemElement, focused_node_id: str, lang: str) -> tuple[str, list[str]]:
+    """Build strict grounded facts around the exact active node so the tutor never hallucinates."""
+    facts: list[str] = []
+
+    if isinstance(element, DiagramGraph):
+        node = next((n for n in element.nodes if n.id == focused_node_id), element.nodes[0])
+        facts.append(f"Diagram: {element.title.en} ({element.figure_ref})")
+        facts.append(f"Active Node: {node.label.en} | Role: {node.role} | Value: {node.value or 'N/A'}")
+        facts.append(f"Position: x={node.x:.2f} (0=left, 1=right), y={node.y:.2f} (0=top, 1=bottom)")
+        facts.append(f"Node Detail: {node.description.en}")
+        if node.needs_review and not node.teacher_verified:
+            facts.append("Caution: This node has moderate extraction confidence and is flagged for teacher review.")
+
+        node_map = {n.id: n.label.en for n in element.nodes}
+        for e in element.edges:
+            if e.source == node.id:
+                facts.append(f"Outgoing Edge: {node.label.en} {e.relation.en} {node_map.get(e.target, e.target)}")
+            elif e.target == node.id:
+                facts.append(f"Incoming Edge: {node_map.get(e.source, e.source)} {e.relation.en} {node.label.en}")
+
+        facts.append(f"Overall Summary: {element.summary.en}")
+        return node.label.hi if lang == "hi" else node.label.en, facts
+
+    if isinstance(element, PlotSeries):
+        idx = 0
+        if focused_node_id.startswith("pt_"):
+            try:
+                idx = max(0, min(int(focused_node_id.split("_")[1]), len(element.points) - 1))
+            except ValueError:
+                idx = 0
+        pt = element.points[idx]
+        facts.append(f"2D Graph: {element.title.en} ({element.equation_hint})")
+        facts.append(f"X-Axis: {element.x_axis.label.en} ({element.x_axis.unit}), Y-Axis: {element.y_axis.label.en} ({element.y_axis.unit})")
+        facts.append(f"Focused Point #{idx + 1}: x={pt.x}, y={pt.y}")
+        if pt.landmark:
+            facts.append(f"Landmark at this point: {pt.landmark.en}")
+        facts.append(f"Overall Curve Trend: {element.trend_summary.en}")
+        label = f"Point ({pt.x}, {pt.y})"
+        return label, facts
+
+    # EquationTree
+    eq_node = _find_eq_node(element.root, focused_node_id) or element.root
+    facts.append(f"Equation: {element.title.en} | LaTeX: {element.latex}")
+    facts.append(f"Focused Sub-Expression: {eq_node.label.en} (kind: {eq_node.kind})")
+    facts.append(f"Spoken Meaning: {eq_node.spoken.en}")
+    if eq_node.children:
+        facts.append("Direct Child Terms: " + ", ".join(c.label.en for c in eq_node.children))
+    facts.append(f"Equation Summary: {element.summary.en}")
+    return eq_node.label.hi if lang == "hi" else eq_node.label.en, facts
+
+
+def _demo_socratic_reply(req: TutorRequest, focus_label: str, facts: list[str]) -> TutorResponse:
+    """High-quality deterministic grounded Socratic response when running without a live API key."""
+    q_low = req.question.lower()
+    lang = req.language
+
+    # Targeted smart responses for NCERT demo questions (e.g., removing R2, doubling R, heart, discriminant)
+    if isinstance(req.element, DiagramGraph):
+        node = next((n for n in req.element.nodes if n.id == req.focused_node_id), req.element.nodes[0])
+        desc = node.description.hi if lang == "hi" else node.description.en
+        incoming = [e for e in req.element.edges if e.target == node.id]
+        outgoing = [e for e in req.element.edges if e.source == node.id]
+        node_map = {n.id: (n.label.hi if lang == "hi" else n.label.en) for n in req.element.nodes}
+
+        if any(w in q_low for w in ("remove", "disconnect", "hata", "cut", "double", "dugna", "badha")):
+            if lang == "hi":
+                ans = (
+                    f"आप अभी {node.label.hi} पर हैं। समांतर परिपथ में हर शाखा स्वतंत्र रूप से पूरा 6 वोल्ट विभवांतर पाती है। "
+                    f"यदि एक शाखा का प्रतिरोध बढ़ता है या उसे हटाया जाता है, तो उस शाखा की धारा घटती या शून्य हो जाती है, "
+                    f"पर बाकी समांतर शाखाएँ सामान्य रूप से काम करती रहती हैं।"
+                )
+                follow = "क्या आप अनुमान लगा सकते हैं कि कुल ऐमीटर धारा I बढ़ेगी या घटेगी?"
+            else:
+                ans = (
+                    f"You are focused on {node.label.en}. Because every parallel branch independently receives the full 6 volts, "
+                    f"increasing or disconnecting this resistor lowers its own branch current without stopping the other parallel branches."
+                )
+                follow = "Based on that, do you think the main ammeter reading will increase or decrease?"
+        else:
+            next_names = ", ".join(node_map.get(e.target, e.target) for e in outgoing[:2])
+            prev_names = ", ".join(node_map.get(e.source, e.source) for e in incoming[:2])
+            if lang == "hi":
+                conn = f" यह {prev_names} से जुड़ता है और आगे {next_names} की ओर जाता है।" if (prev_names or next_names) else ""
+                ans = f"{node.label.hi} के बारे में: {desc}{conn}"
+                follow = "क्या आप दायाँ तीर दबाकर इसके अगले जुड़े भाग की जाँच करना चाहेंगे?"
+            else:
+                conn = f" It receives flow from {prev_names} and connects onward to {next_names}." if (prev_names and next_names) else ""
+                ans = f"Looking closely at {node.label.en}: {desc}{conn}"
+                follow = "Would you like to press Right Arrow to trace where the flow goes next?"
+
+    elif isinstance(req.element, PlotSeries):
+        trend = req.element.trend_summary.hi if lang == "hi" else req.element.trend_summary.en
+        if lang == "hi":
+            ans = f"आप अभी {focus_label} पर हैं। इस ग्राफ का मुख्य व्यवहार यह है: {trend}"
+            follow = "क्या आप सुनकर बता सकते हैं कि इस बिंदु के दाईं ओर ग्राफ ऊपर जा रहा है या नीचे?"
+        else:
+            ans = f"At {focus_label} on {req.element.title.en}: {trend}"
+            follow = "If you press Right Arrow one step, do you expect the pitch to rise or fall?"
+
+    else:
+        eq_node = _find_eq_node(req.element.root, req.focused_node_id) or req.element.root
+        spoken = eq_node.spoken.hi if lang == "hi" else eq_node.spoken.en
+        summary = req.element.summary.hi if lang == "hi" else req.element.summary.en
+        if lang == "hi":
+            ans = f"समीकरण के इस भाग ({eq_node.label.hi}) का अर्थ है: {spoken}। {summary}"
+            follow = "यदि इस पद का मान दोगुना हो जाए, तो बाएँ पक्ष पर क्या प्रभाव पड़ेगा?"
+        else:
+            ans = f"This part of the equation ({eq_node.label.en}) means: {spoken}. {summary}"
+            follow = "What happens to the final value if this specific term becomes larger?"
+
+    return TutorResponse(
+        answer=ans,
+        socratic_followup=follow,
+        spoken_text=f"{ans} {follow}",
+        focused_node_id=req.focused_node_id,
+        language=lang,
+        provider_used="grounded-local-socratic-engine",
+        grounded_facts_used=facts[:5],
+    )
+
+
+async def answer_socratic_doubt(req: TutorRequest) -> TutorResponse:
+    focus_label, facts = _extract_focus_context(req.element, req.focused_node_id, req.language)
+    provider = llm_provider.active_provider_name()
+
+    if provider == "demo":
+        return _demo_socratic_reply(req, focus_label, facts)
+
+    lang_instruction = (
+        "Respond in natural, clear, conversational Devanagari Hindi (hi-IN) suitable for spoken audio for an Indian Class 10 student."
+        if req.language == "hi"
+        else "Respond in warm, clear Indian English (en-IN) suitable for spoken audio for a Class 10 student."
+    )
+
+    system_prompt = (
+        "You are EchoSTEM's Accessibility Socratic Voice Tutor for blind and low-vision Indian STEM students.\n"
+        f"{lang_instruction}\n"
+        "STRICT GROUNDING RULES:\n"
+        "1. Rely ONLY on the verified STEM graph/plot/equation facts provided below. Never invent components, values, or organs.\n"
+        "2. Keep 'answer' to 2-3 crisp spoken sentences with ZERO markdown, asterisks, or raw LaTeX backslashes.\n"
+        "3. Add a 1-sentence 'socratic_followup' guiding the student to think or explore the next node.\n"
+        '4. Output strictly valid JSON: {"answer": "...", "socratic_followup": "..."}'
+    )
+
+    history_text = "\n".join(f"{t.role.upper()}: {t.text}" for t in req.history[-4:])
+    user_prompt = (
+        "VERIFIED CONTEXT FACTS:\n"
+        + "\n".join(f"- {f}" for f in facts)
+        + (f"\n\nRECENT CONVERSATION:\n{history_text}" if history_text else "")
+        + f"\n\nSTUDENT VOICE QUESTION (while focused on '{focus_label}'): {req.question}"
+    )
+
+    try:
+        data, used = await llm_provider.generate_json_from_text(system_prompt, user_prompt)
+        answer = str(data.get("answer", "")).strip()
+        follow = str(data.get("socratic_followup", "")).strip()
+        if not answer:
+            return _demo_socratic_reply(req, focus_label, facts)
+        return TutorResponse(
+            answer=answer,
+            socratic_followup=follow,
+            spoken_text=f"{answer} {follow}".strip(),
+            focused_node_id=req.focused_node_id,
+            language=req.language,
+            provider_used=used,
+            grounded_facts_used=facts[:5],
+        )
+    except Exception:
+        return _demo_socratic_reply(req, focus_label, facts)

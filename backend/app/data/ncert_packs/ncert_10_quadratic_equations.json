@@ -1,0 +1,222 @@
+{
+  "id": "ncert-10-quadratic-equations",
+  "subject": "Mathematics",
+  "grade": "NCERT Class 10",
+  "chapter_number": "Chapter 4",
+  "title": {
+    "en": "Quadratic Equations — Parabola Curve & Quadratic Formula",
+    "hi": "द्विघात समीकरण — परवलय ग्राफ और द्विघात सूत्र"
+  },
+  "description": {
+    "en": "Hear the shape of a quadratic parabola with pitch sonification, locate exact roots and vertex by ear, and step cleanly inside the Quadratic Formula's numerator, discriminant, and denominator.",
+    "hi": "पिच सोनिफिकेशन से द्विघात परवलय के आकार को सुनें, कानों से शून्यक व शीर्ष पहचानें, और द्विघात सूत्र के अंश, विविक्तकर व हर में चरणबद्ध नेविगेट करें।"
+  },
+  "source_citation": "NCERT Class 10 Mathematics Textbook (2024–26 Edition), Chapter 4: Quadratic Equations & Chapter 2 Parabola Graph",
+  "baseline": {
+    "screen_reader_output": "Page 44. Quadratic Formula: x = - b ± v b 2 - 4 a c 2 a [flat garbled reading — numerator and denominator boundaries lost]. Figure 2.2 Graph of y = x2 - 3x - 4. [Image].",
+    "total_visual_elements": 2,
+    "accessible_before": 0,
+    "accessible_after": 2,
+    "before_coverage_pct": 0.0,
+    "after_coverage_pct": 100.0
+  },
+  "elements": [
+    {
+      "id": "math-quad-parabola",
+      "type": "plot_series",
+      "title": {
+        "en": "Parabola Graph of y = x² - 3x - 4 (Roots at -1 and 4)",
+        "hi": "y = x² - 3x - 4 का परवलय ग्राफ (मूल -1 और 4 पर)"
+      },
+      "figure_ref": "NCERT Class 10 Math Fig 2.2 / Ch. 4",
+      "equation_hint": "y = x^2 - 3*x - 4",
+      "x_axis": {
+        "label": { "en": "x", "hi": "x" },
+        "min": -2.0,
+        "max": 5.0,
+        "unit": ""
+      },
+      "y_axis": {
+        "label": { "en": "y = x² - 3x - 4", "hi": "y = x² - 3x - 4" },
+        "min": -7.0,
+        "max": 7.0,
+        "unit": ""
+      },
+      "points": [
+        { "x": -2.0, "y": 6.0, "landmark": { "en": "Start high left at (-2, 6)", "hi": "बाईं ओर ऊपर (-2, 6) से प्रारंभ" }, "landmark_kind": null },
+        { "x": -1.5, "y": 2.75, "landmark": null, "landmark_kind": null },
+        { "x": -1.0, "y": 0.0, "landmark": { "en": "First Zero Crossing (Left Root): x = -1, y = 0", "hi": "पहला शून्यक (बायाँ मूल): x = -1, y = 0" }, "landmark_kind": "root" },
+        { "x": -0.5, "y": -2.25, "landmark": null, "landmark_kind": null },
+        { "x": 0.0, "y": -4.0, "landmark": { "en": "Y-Intercept at (0, -4)", "hi": "Y-अंतःखंड (0, -4) पर" }, "landmark_kind": "intercept" },
+        { "x": 0.5, "y": -5.25, "landmark": null, "landmark_kind": null },
+        { "x": 1.0, "y": -6.0, "landmark": null, "landmark_kind": null },
+        { "x": 1.5, "y": -6.25, "landmark": { "en": "Global Minimum Vertex at (1.5, -6.25) — lowest pitch turning point", "hi": "न्यूनतम शीर्ष (1.5, -6.25) — सबसे निचला मोड़ बिंदु" }, "landmark_kind": "vertex_min" },
+        { "x": 2.0, "y": -6.0, "landmark": null, "landmark_kind": null },
+        { "x": 2.5, "y": -5.25, "landmark": null, "landmark_kind": null },
+        { "x": 3.0, "y": -4.0, "landmark": null, "landmark_kind": null },
+        { "x": 3.5, "y": -2.25, "landmark": null, "landmark_kind": null },
+        { "x": 4.0, "y": 0.0, "landmark": { "en": "Second Zero Crossing (Right Root): x = 4, y = 0", "hi": "दूसरा शून्यक (दायाँ मूल): x = 4, y = 0" }, "landmark_kind": "root" },
+        { "x": 4.5, "y": 2.75, "landmark": null, "landmark_kind": null },
+        { "x": 5.0, "y": 6.0, "landmark": { "en": "Symmetric high right end at (5, 6)", "hi": "दाईं ओर सममित ऊँचा छोर (5, 6)" }, "landmark_kind": null }
+      ],
+      "trend_summary": {
+        "en": "Upward-opening U-shaped parabola. The pitch descends steeply from (-2, 6), chimes at the first root (-1, 0), crosses the y-axis at (0, -4), hits its lowest tone at vertex (1.5, -6.25), then rises symmetrically through the second root (4, 0) up to (5, 6).",
+        "hi": "ऊपर की ओर खुलने वाला U-आकार का परवलय। स्वर (-2, 6) से नीचे उतरता है, पहले मूल (-1, 0) पर घंटी बजती है, शीर्ष (1.5, -6.25) पर सबसे नीचे पहुँचता है और सममित रूप से दूसरे मूल (4, 0) से होकर (5, 6) तक ऊपर उठता है।"
+      },
+      "static_alt_text": {
+        "en": "Graph of polynomial y = x squared minus 3x minus 4 showing a parabola cutting the x-axis at two points.",
+        "hi": "बहुपद y = x वर्ग ऋण 3x ऋण 4 का ग्राफ जो x-अक्ष को दो बिंदुओं पर काटने वाला परवलय दिखाता है।"
+      },
+      "confidence": 0.99,
+      "needs_review": false
+    },
+    {
+      "id": "math-quad-formula",
+      "type": "equation_tree",
+      "title": {
+        "en": "Quadratic Formula (Shridharacharya Formula)",
+        "hi": "द्विघात सूत्र (श्रीधराचार्य सूत्र)"
+      },
+      "figure_ref": "NCERT Class 10 Math Ch. 4 Section 4.4",
+      "latex": "x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}",
+      "sympy_raw": "Eq(x, (-b + sqrt(b**2 - 4*a*c)) / (2*a))",
+      "summary": {
+        "en": "Solves any quadratic equation a x squared + b x + c = 0. The discriminant (b squared minus 4 a c) inside the square root determines whether roots are two distinct real numbers, equal, or non-real.",
+        "hi": "किसी भी द्विघात समीकरण ax² + bx + c = 0 के मूल ज्ञात करता है। वर्गमूल के अंदर स्थित विविक्तकर (b² - 4ac) तय करता है कि मूल दो भिन्न वास्तविक, समान, या अवास्तविक होंगे।"
+      },
+      "static_alt_text": {
+        "en": "x equals minus b plus or minus root b squared minus 4ac over 2a.",
+        "hi": "x बराबर माइनस b प्लस या माइनस वर्गमूल b वर्ग माइनस 4ac बटा 2a।"
+      },
+      "confidence": 0.99,
+      "needs_review": false,
+      "root": {
+        "id": "qf_root",
+        "kind": "equality",
+        "label": { "en": "Full Quadratic Formula", "hi": "पूर्ण द्विघात सूत्र" },
+        "spoken": { "en": "x equals fraction: numerator minus b plus or minus square root of b squared minus 4 a c, all over denominator 2 a", "hi": "x बराबर है भिन्न के: अंश माइनस b प्लस या माइनस वर्गमूल b वर्ग माइनस 4ac, पूरे के बटा हर 2a" },
+        "latex_fragment": "x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}",
+        "children": [
+          {
+            "id": "qf_lhs",
+            "kind": "variable",
+            "label": { "en": "Left Side: Root x", "hi": "बायाँ पक्ष: मूल x" },
+            "spoken": { "en": "Unknown root x of the quadratic equation", "hi": "द्विघात समीकरण का अज्ञात मूल x" },
+            "latex_fragment": "x",
+            "children": []
+          },
+          {
+            "id": "qf_frac",
+            "kind": "fraction",
+            "label": { "en": "Right Side Fraction", "hi": "दायाँ पक्ष भिन्न" },
+            "spoken": { "en": "Main fraction: press Down Arrow to explore Numerator and Denominator separately", "hi": "मुख्य भिन्न: अंश और हर को अलग-अलग सुनने के लिए नीचे का तीर दबाएँ" },
+            "latex_fragment": "\\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}",
+            "children": [
+              {
+                "id": "qf_num",
+                "kind": "numerator",
+                "label": { "en": "Numerator: -b ± √(b² - 4ac)", "hi": "अंश: -b ± √(b² - 4ac)" },
+                "spoken": { "en": "Numerator has two parts: negative b, plus or minus the square root of the discriminant", "hi": "अंश के दो भाग हैं: ऋण b, और प्लस या माइनस विविक्तकर का वर्गमूल" },
+                "latex_fragment": "-b \\pm \\sqrt{b^2 - 4ac}",
+                "children": [
+                  {
+                    "id": "qf_neg_b",
+                    "kind": "term",
+                    "label": { "en": "First Term: -b", "hi": "पहला पद: -b" },
+                    "spoken": { "en": "Negative b, the negated coefficient of x. For x squared minus 3x minus 4, minus b equals positive 3", "hi": "ऋण b, जो x के गुणांक का विपरीत चिह्न है। x² - 3x - 4 के लिए -b बराबर +3 है" },
+                    "latex_fragment": "-b",
+                    "children": []
+                  },
+                  {
+                    "id": "qf_sqrt",
+                    "kind": "sqrt",
+                    "label": { "en": "Square Root of Discriminant", "hi": "विविक्तकर का वर्गमूल" },
+                    "spoken": { "en": "Plus or minus square root of b squared minus 4 a c. Press Down Arrow to inspect the Discriminant inside", "hi": "प्लस या माइनस वर्गमूल b² - 4ac। अंदर के विविक्तकर को सुनने के लिए नीचे का तीर दबाएँ" },
+                    "latex_fragment": "\\pm \\sqrt{b^2 - 4ac}",
+                    "children": [
+                      {
+                        "id": "qf_disc",
+                        "kind": "discriminant",
+                        "label": { "en": "Discriminant D = b² - 4ac", "hi": "विविक्तकर D = b² - 4ac" },
+                        "spoken": { "en": "Discriminant D equals b squared minus 4 a c. If D > 0, two distinct real roots; if D = 0, two equal roots; if D < 0, no real roots", "hi": "विविक्तकर D = b² - 4ac। यदि D > 0 तो दो भिन्न वास्तविक मूल, D = 0 तो दो बराबर मूल, और D < 0 तो कोई वास्तविक मूल नहीं" },
+                        "latex_fragment": "b^2 - 4ac",
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "qf_den",
+                "kind": "denominator",
+                "label": { "en": "Denominator: 2a", "hi": "हर: 2a" },
+                "spoken": { "en": "Denominator is 2 times a, dividing the entire numerator. Notice a cannot be zero", "hi": "हर 2 गुणा a है, जो पूरे अंश को विभाजित करता है। ध्यान दें कि a शून्य नहीं हो सकता" },
+                "latex_fragment": "2a",
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "quiz_questions": [
+    {
+      "id": "q-math-1",
+      "element_id": "math-quad-parabola",
+      "prompt": {
+        "en": "From the sonified parabola y = x² - 3x - 4, at which two x-values does the curve cross zero (the roots)?",
+        "hi": "y = x² - 3x - 4 के परवलय ग्राफ में वक्र किन दो x-मानों पर शून्य (मूल) को काटता है?"
+      },
+      "options": [
+        { "id": "a", "text": { "en": "x = -1 and x = 4", "hi": "x = -1 और x = 4" } },
+        { "id": "b", "text": { "en": "x = 1 and x = -4", "hi": "x = 1 और x = -4" } },
+        { "id": "c", "text": { "en": "x = 0 and x = 1.5", "hi": "x = 0 और x = 1.5" } },
+        { "id": "d", "text": { "en": "No real zero crossings", "hi": "कोई वास्तविक शून्यक नहीं" } }
+      ],
+      "correct_option_id": "a",
+      "explanation": {
+        "en": "The zero-crossing root chimes occur at (-1, 0) and (4, 0), matching (x + 1)(x - 4) = 0.",
+        "hi": "शून्यक की घंटी (-1, 0) और (4, 0) पर बजती है, जो (x + 1)(x - 4) = 0 के अनुरूप है।"
+      }
+    },
+    {
+      "id": "q-math-2",
+      "element_id": "math-quad-parabola",
+      "prompt": {
+        "en": "Where does the parabola y = x² - 3x - 4 reach its lowest turning point (global minimum vertex)?",
+        "hi": "परवलय y = x² - 3x - 4 अपने सबसे निचले मोड़ बिंदु (न्यूनतम शीर्ष) पर कहाँ पहुँचता है?"
+      },
+      "options": [
+        { "id": "a", "text": { "en": "At (0, -4)", "hi": "(0, -4) पर" } },
+        { "id": "b", "text": { "en": "At (1.5, -6.25)", "hi": "(1.5, -6.25) पर" } },
+        { "id": "c", "text": { "en": "At (-1, 0)", "hi": "(-1, 0) पर" } },
+        { "id": "d", "text": { "en": "At (4, 0)", "hi": "(4, 0) पर" } }
+      ],
+      "correct_option_id": "b",
+      "explanation": {
+        "en": "Halfway between roots -1 and 4 lies x = 1.5, where y reaches its minimum value of -6.25 (lowest pitch tone).",
+        "hi": "मूल -1 और 4 के ठीक बीच x = 1.5 पर y का न्यूनतम मान -6.25 (सबसे निचला स्वर) होता है।"
+      }
+    },
+    {
+      "id": "q-math-3",
+      "element_id": "math-quad-formula",
+      "prompt": {
+        "en": "In the Quadratic Formula, what divides the denominator 2a, and what happens if the Discriminant D = b² - 4ac is less than 0?",
+        "hi": "द्विघात सूत्र में हर 2a किसे विभाजित करता है, और यदि विविक्तकर D = b² - 4ac शून्य से कम हो तो क्या होता है?"
+      },
+      "options": [
+        { "id": "a", "text": { "en": "2a divides only the square root; D < 0 gives equal roots", "hi": "2a केवल वर्गमूल को भाग देता है; D < 0 पर बराबर मूल" } },
+        { "id": "b", "text": { "en": "2a divides the entire numerator (-b ± √D); D < 0 means no real roots", "hi": "2a पूरे अंश (-b ± √D) को भाग देता है; D < 0 का अर्थ कोई वास्तविक मूल नहीं" } },
+        { "id": "c", "text": { "en": "2a divides only -b; D < 0 gives two real roots", "hi": "2a केवल -b को भाग देता है; D < 0 पर दो वास्तविक मूल" } },
+        { "id": "d", "text": { "en": "Denominator is 4ac instead of 2a", "hi": "हर 2a के बजाय 4ac होता है" } }
+      ],
+      "correct_option_id": "b",
+      "explanation": {
+        "en": "Stepping into the fraction tree makes it unmistakable: 2a sits below the entire numerator (-b ± √(b² - 4ac)), and D < 0 gives no real roots.",
+        "hi": "भिन्न ट्री में जाने से स्पष्ट होता है कि 2a पूरे अंश (-b ± √(b² - 4ac)) के नीचे है, और D < 0 होने पर कोई वास्तविक मूल नहीं होता।"
+      }
+    }
+  ]
+}

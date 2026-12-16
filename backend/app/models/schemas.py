@@ -1,0 +1,307 @@
+"""Strict Pydantic v2 schemas for EchoSTEM unified STEM representations."""
+from __future__ import annotations
+
+from typing import Literal, Optional, Union
+from pydantic import BaseModel, Field, field_validator
+
+
+LanguageCode = Literal["en", "hi"]
+
+
+class BilingualText(BaseModel):
+    en: str = Field(..., min_length=1, description="Indian English clear spoken text")
+    hi: str = Field(..., min_length=1, description="Natural Hindi (Devanagari) spoken text")
+
+
+# ---------------------------------------------------------------------------
+# 1. DiagramGraph (Circuits, Optics, Biology Pathways)
+# ---------------------------------------------------------------------------
+class DiagramNode(BaseModel):
+    id: str = Field(..., min_length=1)
+    label: BilingualText
+    role: str = Field(default="component", description="Semantic category e.g. power_source, resistor, chamber, organ")
+    description: BilingualText
+    x: float = Field(..., ge=0.0, le=1.0, description="Normalized horizontal position (0=left, 1=right) for stereo pan")
+    y: float = Field(..., ge=0.0, le=1.0, description="Normalized vertical position (0=top, 1=bottom)")
+    bbox: list[float] = Field(default_factory=lambda: [0.0, 0.0, 0.1, 0.1], min_length=4, max_length=4)
+    value: Optional[str] = None
+    confidence: float = Field(default=0.95, ge=0.0, le=1.0)
+    needs_review: bool = False
+    teacher_verified: bool = False
+
+
+class DiagramEdge(BaseModel):
+    source: str = Field(..., alias="from", min_length=1)
+    target: str = Field(..., alias="to", min_length=1)
+    relation: BilingualText
+    direction: Literal["forward", "bidirectional"] = "forward"
+
+    model_config = {"populate_by_name": True}
+
+
+class GraphValidationReport(BaseModel):
+    schema_valid: bool = True
+    connected_components: int = 1
+    dangling_edges: int = 0
+    isolated_nodes: int = 0
+    low_confidence_nodes: list[str] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+
+
+class DiagramGraph(BaseModel):
+    id: str
+    type: Literal["diagram_graph"] = "diagram_graph"
+    title: BilingualText
+    figure_ref: str = ""
+    summary: BilingualText
+    static_alt_text: BilingualText = Field(
+        ..., description="Baseline passive alt-text used in Before/Control comparison"
+    )
+    nodes: list[DiagramNode] = Field(..., min_length=1)
+    edges: list[DiagramEdge] = Field(default_factory=list)
+    validation: GraphValidationReport = Field(default_factory=GraphValidationReport)
+
+
+# ---------------------------------------------------------------------------
+# 2. PlotSeries (2D Physics / Math Coordinate Graphs)
+# ---------------------------------------------------------------------------
+class PlotAxis(BaseModel):
+    label: BilingualText
+    min_val: float = Field(..., alias="min")
+    max_val: float = Field(..., alias="max")
+    unit: str = ""
+
+    model_config = {"populate_by_name": True}
+
+
+class PlotPoint(BaseModel):
+    x: float
+    y: float
+    landmark: Optional[BilingualText] = None
+    landmark_kind: Optional[Literal["root", "vertex_min", "vertex_max", "intercept", "inflection", "linear_point"]] = None
+
+
+class PlotValidationReport(BaseModel):
+    schema_valid: bool = True
+    monotonic_x: bool = True
+    point_count: int = 0
+    landmark_count: int = 0
+    warnings: list[str] = Field(default_factory=list)
+
+
+class PlotSeries(BaseModel):
+    id: str
+    type: Literal["plot_series"] = "plot_series"
+    title: BilingualText
+    figure_ref: str = ""
+    equation_hint: str = ""
+    x_axis: PlotAxis
+    y_axis: PlotAxis
+    points: list[PlotPoint] = Field(..., min_length=2)
+    trend_summary: BilingualText
+    static_alt_text: BilingualText
+    confidence: float = Field(default=0.95, ge=0.0, le=1.0)
+    needs_review: bool = False
+    validation: PlotValidationReport = Field(default_factory=PlotValidationReport)
+
+
+# ---------------------------------------------------------------------------
+# 3. EquationTree (Hierarchical Navigable MathML / AST)
+# ---------------------------------------------------------------------------
+class EquationNode(BaseModel):
+    id: str
+    kind: str = Field(..., description="e.g. equality, fraction, numerator, denominator, sqrt, power, term, variable")
+    label: BilingualText
+    spoken: BilingualText
+    latex_fragment: str = ""
+    children: list["EquationNode"] = Field(default_factory=list)
+
+
+EquationNode.model_rebuild()
+
+
+class EquationValidationReport(BaseModel):
+    schema_valid: bool = True
+    sympy_verified: bool = False
+    sympy_expression: Optional[str] = None
+    node_count: int = 0
+    max_depth: int = 0
+    warnings: list[str] = Field(default_factory=list)
+
+
+class EquationTree(BaseModel):
+    id: str
+    type: Literal["equation_tree"] = "equation_tree"
+    title: BilingualText
+    figure_ref: str = ""
+    latex: str
+    sympy_raw: str = Field(default="", description="Python/SymPy-parseable expression for deterministic verification")
+    summary: BilingualText
+    static_alt_text: BilingualText
+    confidence: float = Field(default=0.96, ge=0.0, le=1.0)
+    needs_review: bool = False
+    root: EquationNode
+    validation: EquationValidationReport = Field(default_factory=EquationValidationReport)
+
+
+StemElement = Union[DiagramGraph, PlotSeries, EquationTree]
+
+
+# ---------------------------------------------------------------------------
+# 4. Chapter Pack & Comprehension Quiz
+# ---------------------------------------------------------------------------
+class QuizOption(BaseModel):
+    id: str
+    text: BilingualText
+
+
+class QuizQuestion(BaseModel):
+    id: str
+    element_id: str
+    prompt: BilingualText
+    options: list[QuizOption]
+    correct_option_id: str
+    explanation: BilingualText
+
+
+class RawAccessibilityBaseline(BaseModel):
+    screen_reader_output: str
+    total_visual_elements: int
+    accessible_before: int
+    accessible_after: int
+    before_coverage_pct: float
+    after_coverage_pct: float
+
+
+class ChapterPack(BaseModel):
+    id: str
+    subject: Literal["Physics", "Biology", "Mathematics", "Chemistry", "General STEM"]
+    grade: str = "NCERT Class 10"
+    chapter_number: str
+    title: BilingualText
+    description: BilingualText
+    source_citation: str
+    baseline: RawAccessibilityBaseline
+    elements: list[StemElement] = Field(..., min_length=1)
+    quiz_questions: list[QuizQuestion] = Field(default_factory=list)
+
+
+# ---------------------------------------------------------------------------
+# 5. API Request & Response Contracts
+# ---------------------------------------------------------------------------
+class CompileResponse(BaseModel):
+    provider_used: str
+    page_number: int = 1
+    raw_screen_reader_before: str
+    audit_before_pct: float
+    audit_after_pct: float
+    self_repaired: bool = False
+    element: StemElement
+    preview_image_base64: Optional[str] = None
+
+
+class NodeUpdateRequest(BaseModel):
+    label_en: Optional[str] = None
+    label_hi: Optional[str] = None
+    description_en: Optional[str] = None
+    description_hi: Optional[str] = None
+    teacher_verified: bool = True
+
+
+class TutorTurn(BaseModel):
+    role: Literal["user", "assistant"]
+    text: str
+
+
+class TutorRequest(BaseModel):
+    pack_id: Optional[str] = None
+    element: StemElement
+    focused_node_id: str
+    language: LanguageCode = "en"
+    question: str = Field(..., min_length=1, max_length=600)
+    history: list[TutorTurn] = Field(default_factory=list)
+
+
+class TutorResponse(BaseModel):
+    answer: str
+    socratic_followup: str
+    spoken_text: str
+    focused_node_id: str
+    language: LanguageCode
+    provider_used: str
+    grounded_facts_used: list[str] = Field(default_factory=list)
+
+
+class TTSRequest(BaseModel):
+    text: str = Field(..., min_length=1, max_length=1500)
+    language: LanguageCode = "en"
+    rate: str = "+0%"
+
+
+class TTSResponse(BaseModel):
+    audio_url: Optional[str] = None
+    cached: bool = False
+    engine: Literal["edge-tts", "browser-fallback"] = "edge-tts"
+    voice: str = ""
+
+
+class PageAuditDetail(BaseModel):
+    page: int
+    char_count: int
+    image_count: int
+    math_symbol_anomalies: int
+    raw_excerpt: str
+    inaccessible_visuals: int
+
+
+class PdfAuditReport(BaseModel):
+    filename: str
+    total_pages: int
+    total_images_detected: int
+    total_math_anomalies: int
+    tagged_alt_text_count: int
+    before_visual_access_pct: float
+    projected_echostem_access_pct: float
+    pages: list[PageAuditDetail]
+    summary: str
+
+
+class BenchmarkRunCreate(BaseModel):
+    participant_code: str = Field(default="P-Anon", max_length=32)
+    pack_id: str
+    mode: Literal["control_static_alt", "echostem_spatial"]
+    language: LanguageCode = "en"
+    total_questions: int = Field(..., ge=1)
+    correct_answers: int = Field(..., ge=0)
+    total_time_sec: float = Field(..., gt=0.0)
+    cognitive_load_rating: int = Field(..., ge=1, le=5, description="1=very low effort, 5=very high mental strain")
+
+    @field_validator("correct_answers")
+    @classmethod
+    def check_correct_lte_total(cls, v: int, info) -> int:
+        total = info.data.get("total_questions")
+        if total is not None and v > total:
+            raise ValueError("correct_answers cannot exceed total_questions")
+        return v
+
+
+class BenchmarkRunRecord(BenchmarkRunCreate):
+    id: str
+    accuracy_pct: float
+    avg_time_per_q_sec: float
+    recorded_at: str
+
+
+class BenchmarkAggregate(BaseModel):
+    total_runs: int
+    control_runs: int
+    echostem_runs: int
+    control_avg_accuracy_pct: float
+    echostem_avg_accuracy_pct: float
+    accuracy_gain_pct: float
+    control_avg_time_sec: float
+    echostem_avg_time_sec: float
+    time_reduction_pct: float
+    control_avg_cognitive_load: float
+    echostem_avg_cognitive_load: float
+    runs: list[BenchmarkRunRecord]

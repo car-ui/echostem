@@ -1,0 +1,9 @@
+{
+  "name": "EchoSTEM — Accessible Spatial-Audio STEM",
+  "short_name": "EchoSTEM",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#020617",
+  "theme_color": "#020617",
+  "description": "Offline-ready spatial-audio STEM diagram, graph, and equation navigator for blind and low-vision learners."
+}

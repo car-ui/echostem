@@ -1,0 +1,149 @@
+"""Pluggable Multimodal & Text LLM Provider (Gemini 2.5 Flash, OpenAI, OpenRouter, Demo)."""
+from __future__ import annotations
+
+import base64
+import json
+import re
+from typing import Any, Optional
+
+from app.config import settings
+
+
+def _extract_json_block(text: str) -> dict[str, Any]:
+    """Robustly parse JSON from an LLM response, stripping markdown code fences if present."""
+    cleaned = text.strip()
+    fence_match = re.search(r"```(?:json)?\s*(\{.*\})\s*```", cleaned, flags=re.DOTALL)
+    if fence_match:
+        cleaned = fence_match.group(1)
+    else:
+        start = cleaned.find("{")
+        end = cleaned.rfind("}")
+        if start != -1 and end != -1 and end > start:
+            cleaned = cleaned[start : end + 1]
+    return json.loads(cleaned)
+
+
+class LLMProvider:
+    """Unified interface across Gemini, OpenAI, OpenRouter, and deterministic Demo fallback."""
+
+    def __init__(self) -> None:
+        self.provider = settings.resolved_provider()
+
+    def active_provider_name(self) -> str:
+        self.provider = settings.resolved_provider()
+        return self.provider
+
+    async def generate_json_from_image(
+        self,
+        prompt: str,
+        image_bytes: bytes,
+        mime_type: str = "image/png",
+    ) -> tuple[dict[str, Any], str]:
+        provider = self.active_provider_name()
+
+        if provider == "gemini":
+            from google import genai
+            from google.genai import types
+
+            client = genai.Client(api_key=settings.gemini_api_key)
+            resp = client.models.generate_content(
+                model=settings.gemini_model,
+                contents=[
+                    types.Part.from_bytes(data=image_bytes, mime_type=mime_type),
+                    prompt,
+                ],
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    temperature=0.1,
+                ),
+            )
+            return _extract_json_block(resp.text or "{}"), f"gemini:{settings.gemini_model}"
+
+        if provider in ("openai", "openrouter"):
+            from openai import AsyncOpenAI
+
+            if provider == "openrouter":
+                client = AsyncOpenAI(
+                    api_key=settings.openrouter_api_key,
+                    base_url="https://openrouter.ai/api/v1",
+                )
+                model = settings.openrouter_model
+            else:
+                client = AsyncOpenAI(api_key=settings.openai_api_key)
+                model = settings.openai_model
+
+            b64 = base64.b64encode(image_bytes).decode("ascii")
+            completion = await client.chat.completions.create(
+                model=model,
+                temperature=0.1,
+                response_format={"type": "json_object"},
+                messages=[
+                    {
+                        "role": "user",
+                        "content": [
+                            {"type": "text", "text": prompt},
+                            {
+                                "type": "image_url",
+                                "image_url": {"url": f"data:{mime_type};base64,{b64}"},
+                            },
+                        ],
+                    }
+                ],
+            )
+            content = completion.choices[0].message.content or "{}"
+            return _extract_json_block(content), f"{provider}:{model}"
+
+        raise RuntimeError("No live LLM API key configured; using demo fallback.")
+
+    async def generate_json_from_text(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+    ) -> tuple[dict[str, Any], str]:
+        provider = self.active_provider_name()
+
+        if provider == "gemini":
+            from google import genai
+            from google.genai import types
+
+            client = genai.Client(api_key=settings.gemini_api_key)
+            resp = client.models.generate_content(
+                model=settings.gemini_model,
+                contents=user_prompt,
+                config=types.GenerateContentConfig(
+                    system_instruction=system_prompt,
+                    response_mime_type="application/json",
+                    temperature=0.2,
+                ),
+            )
+            return _extract_json_block(resp.text or "{}"), f"gemini:{settings.gemini_model}"
+
+        if provider in ("openai", "openrouter"):
+            from openai import AsyncOpenAI
+
+            if provider == "openrouter":
+                client = AsyncOpenAI(
+                    api_key=settings.openrouter_api_key,
+                    base_url="https://openrouter.ai/api/v1",
+                )
+                model = settings.openrouter_model
+            else:
+                client = AsyncOpenAI(api_key=settings.openai_api_key)
+                model = settings.openai_model
+
+            completion = await client.chat.completions.create(
+                model=model,
+                temperature=0.2,
+                response_format={"type": "json_object"},
+                messages=[
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_prompt},
+                ],
+            )
+            content = completion.choices[0].message.content or "{}"
+            return _extract_json_block(content), f"{provider}:{model}"
+
+        raise RuntimeError("No live LLM API key configured; using demo fallback.")
+
+
+llm_provider = LLMProvider()

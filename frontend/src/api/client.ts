@@ -1,0 +1,160 @@
+import type {
+  BenchmarkAggregate,
+  BenchmarkRunRecord,
+  ChapterPack,
+  CompileResponse,
+  DiagramGraph,
+  LanguageCode,
+  PdfAuditReport,
+  StemElement,
+  TutorResponse,
+  TutorTurn,
+} from '../types/stem';
+import { cacheChapterPacks, loadCachedChapterPacks, saveSingleCachedPack } from '../storage/offlineStore';
+
+const API_BASE = '';
+
+export async function fetchHealth(): Promise<{ status: string; llm_provider: string }> {
+  const res = await fetch(`${API_BASE}/api/health`);
+  if (!res.ok) throw new Error('Backend unavailable');
+  return res.json();
+}
+
+export async function fetchChapterPacks(): Promise<{ packs: ChapterPack[]; fromOfflineCache: boolean }> {
+  try {
+    const res = await fetch(`${API_BASE}/api/packs`);
+    if (!res.ok) throw new Error('Failed to load packs');
+    const packs = (await res.json()) as ChapterPack[];
+    await cacheChapterPacks(packs);
+    return { packs, fromOfflineCache: false };
+  } catch {
+    const cached = await loadCachedChapterPacks();
+    return { packs: cached, fromOfflineCache: true };
+  }
+}
+
+export async function verifyNodeLabel(
+  packId: string,
+  elementId: string,
+  nodeId: string,
+  payload: {
+    label_en?: string;
+    label_hi?: string;
+    description_en?: string;
+    description_hi?: string;
+    teacher_verified: boolean;
+  }
+): Promise<DiagramGraph> {
+  const res = await fetch(`${API_BASE}/api/packs/${packId}/elements/${elementId}/nodes/${nodeId}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) throw new Error('Failed to verify node');
+  const updated = (await res.json()) as DiagramGraph;
+  // Refresh cached pack in background
+  fetch(`${API_BASE}/api/packs/${packId}`)
+    .then((r) => (r.ok ? r.json() : null))
+    .then((p) => {
+      if (p) saveSingleCachedPack(p as ChapterPack);
+    })
+    .catch(() => {});
+  return updated;
+}
+
+export async function compileUploadFile(
+  file: File,
+  pageNumber: number,
+  targetType: 'auto' | 'diagram_graph' | 'plot_series' | 'equation_tree'
+): Promise<CompileResponse> {
+  const form = new FormData();
+  form.append('file', file);
+  form.append('page_number', String(pageNumber));
+  form.append('target_type', targetType);
+
+  const res = await fetch(`${API_BASE}/api/compile`, {
+    method: 'POST',
+    body: form,
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: 'Compilation failed' }));
+    throw new Error(err.detail || 'Compilation failed');
+  }
+  return res.json();
+}
+
+export async function askSocraticTutor(params: {
+  packId?: string;
+  element: StemElement;
+  focusedNodeId: string;
+  language: LanguageCode;
+  question: string;
+  history: TutorTurn[];
+}): Promise<TutorResponse> {
+  const res = await fetch(`${API_BASE}/api/tutor/ask`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      pack_id: params.packId,
+      element: params.element,
+      focused_node_id: params.focusedNodeId,
+      language: params.language,
+      question: params.question,
+      history: params.history,
+    }),
+  });
+  if (!res.ok) throw new Error('Tutor request failed');
+  return res.json();
+}
+
+export async function requestNeuralTTS(
+  text: string,
+  language: LanguageCode
+): Promise<{ audio_url: string | null; engine: string; voice: string }> {
+  const res = await fetch(`${API_BASE}/api/tts`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text, language }),
+  });
+  if (!res.ok) throw new Error('TTS request failed');
+  return res.json();
+}
+
+export async function auditPdfFile(file: File): Promise<PdfAuditReport> {
+  const form = new FormData();
+  form.append('file', file);
+  const res = await fetch(`${API_BASE}/api/audit/pdf`, {
+    method: 'POST',
+    body: form,
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: 'PDF audit failed' }));
+    throw new Error(err.detail || 'PDF audit failed');
+  }
+  return res.json();
+}
+
+export async function fetchBenchmarks(): Promise<BenchmarkAggregate> {
+  const res = await fetch(`${API_BASE}/api/audit/benchmarks`);
+  if (!res.ok) throw new Error('Failed to load benchmarks');
+  return res.json();
+}
+
+export async function submitBenchmarkRun(payload: {
+  participant_code: string;
+  pack_id: string;
+  mode: 'control_static_alt' | 'echostem_spatial';
+  language: LanguageCode;
+  total_questions: number;
+  correct_answers: number;
+  total_time_sec: number;
+  cognitive_load_rating: number;
+}): Promise<BenchmarkRunRecord> {
+  const res = await fetch(`${API_BASE}/api/audit/benchmarks`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) throw new Error('Failed to submit benchmark run');
+  return res.json();
+}
