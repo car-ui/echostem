@@ -345,7 +345,7 @@ export function App() {
                         <span className="block text-[10px] uppercase text-slate-400">
                           {pack.subject} • {pack.chapter_number}
                         </span>
-                        {pack.title[language].slice(0, 42)}
+                        {pack.title[language]}
                       </button>
                     );
                   })}
@@ -370,7 +370,7 @@ export function App() {
                         }`}
                       >
                         {el.type === 'diagram_graph' ? 'Diagram' : el.type === 'plot_series' ? '2D Graph' : 'Equation'}:{' '}
-                        {el.title[language].slice(0, 28)}
+                        {el.title[language]}
                       </button>
                     ))}
                   </div>

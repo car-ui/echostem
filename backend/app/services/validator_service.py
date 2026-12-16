@@ -18,6 +18,39 @@ from app.models.schemas import (
 )
 
 
+_ALLOWED_FUNCS = {"Eq", "sqrt", "Rational", "Abs"}
+
+
+def _assert_safe_expression(expr: str, known_names: set[str]) -> None:
+    """
+    sympify() uses eval(), and `sympy_raw` can come from an LLM (untrusted).
+    Whitelist the AST before evaluating so only plain math is ever executed.
+    """
+    import ast
+
+    if len(expr) > 400:
+        raise ValueError("expression too long")
+    tree = ast.parse(expr, mode="eval")
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call):
+            if not (isinstance(node.func, ast.Name) and node.func.id in _ALLOWED_FUNCS):
+                raise ValueError("function call not allowed in sympy_raw")
+            if node.keywords:
+                raise ValueError("keyword arguments not allowed")
+        elif isinstance(node, ast.Name):
+            if node.id not in known_names and node.id not in _ALLOWED_FUNCS:
+                raise ValueError(f"unknown symbol '{node.id}'")
+        elif isinstance(node, ast.Constant):
+            if not isinstance(node.value, (int, float)):
+                raise ValueError("only numeric constants allowed")
+        elif not isinstance(
+            node,
+            (ast.Expression, ast.BinOp, ast.UnaryOp, ast.Load, ast.Add, ast.Sub,
+             ast.Mult, ast.Div, ast.Pow, ast.USub, ast.UAdd),
+        ):
+            raise ValueError(f"disallowed syntax: {type(node).__name__}")
+
+
 def validate_diagram_graph(graph: DiagramGraph) -> DiagramGraph:
     """Validate node/edge topology using NetworkX and flag low-confidence labels."""
     threshold = settings.confidence_review_threshold
@@ -135,6 +168,7 @@ def validate_equation_tree(eq_tree: EquationTree) -> EquationTree:
                     ]
                 },
             }
+            _assert_safe_expression(raw_expr, set(local_ns))
             parsed = sympify(raw_expr, locals=local_ns)
             sympy_ok = parsed is not None
             sympy_repr = str(parsed)

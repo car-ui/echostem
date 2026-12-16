@@ -26,3 +26,5 @@ backend/app/data/benchmarks/runs.json
 Thumbs.db
 .vscode/
 .idea/
+
+*.tsbuildinfo

@@ -40,7 +40,9 @@ export const CompilerStudio: React.FC<CompilerStudioProps> = ({
       const resp = await compileUploadFile(file, pageNumber, targetType);
       setResult(resp);
       onAnnounce(
-        `Compiled ${resp.element.title[language]} cleanly! Accessibility jumped from ${resp.audit_before_pct}% to ${resp.audit_after_pct}%.`
+        resp.is_demo_sample
+          ? 'Demo sample shown. It was not read from your upload because no API key is configured.'
+          : `Compiled ${resp.element.title[language]}. ${resp.audit_after_pct}% of this visual is verified and navigable.`
       );
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Compilation failed';
@@ -136,6 +138,12 @@ export const CompilerStudio: React.FC<CompilerStudioProps> = ({
 
       {result && (
         <section className="hc-card rounded-2xl border border-slate-700 bg-slate-900/80 p-6 shadow-xl space-y-5">
+          {result.is_demo_sample && (
+            <p role="alert" className="rounded-xl border border-amber-500/50 bg-amber-950/50 p-3 text-sm text-amber-100">
+              <strong>Demo sample:</strong> no LLM API key is configured, so this output was NOT read from your upload.
+              Add <code>GEMINI_API_KEY</code> to <code>.env</code> and restart the backend for real compilation.
+            </p>
+          )}
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
             <div>
               <p className="text-xs font-mono text-slate-400">Engine: {result.provider_used}</p>

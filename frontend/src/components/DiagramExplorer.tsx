@@ -14,6 +14,7 @@ import {
 import type { DiagramGraph, DiagramNode, LanguageCode } from '../types/stem';
 import { spatialAudio } from '../audio/spatialAudioEngine';
 import { speechEngine } from '../audio/speechEngine';
+import { shortLabel } from '../utils/format';
 
 interface DiagramExplorerProps {
   graph: DiagramGraph;
@@ -327,11 +328,11 @@ export const DiagramExplorer: React.FC<DiagramExplorerProps> = ({
                         x={node.x * 100}
                         y={Math.max(6, node.y * 100 - 6)}
                         textAnchor="middle"
-                        fontSize="3.2"
+                        fontSize="2.8"
                         fontWeight={isActive ? '700' : '500'}
                         fill={isActive ? '#fef08a' : '#e2e8f0'}
                       >
-                        {node.label[language].slice(0, 26)}
+                        {isActive ? node.label[language].slice(0, 30) : shortLabel(node.label[language])}
                       </text>
                     </g>
                   );

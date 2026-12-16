@@ -46,7 +46,7 @@ class LLMProvider:
             from google.genai import types
 
             client = genai.Client(api_key=settings.gemini_api_key)
-            resp = client.models.generate_content(
+            resp = await client.aio.models.generate_content(
                 model=settings.gemini_model,
                 contents=[
                     types.Part.from_bytes(data=image_bytes, mime_type=mime_type),
@@ -107,7 +107,7 @@ class LLMProvider:
             from google.genai import types
 
             client = genai.Client(api_key=settings.gemini_api_key)
-            resp = client.models.generate_content(
+            resp = await client.aio.models.generate_content(
                 model=settings.gemini_model,
                 contents=user_prompt,
                 config=types.GenerateContentConfig(

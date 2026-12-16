@@ -30,18 +30,20 @@ export const SocraticTutorPanel: React.FC<SocraticTutorPanelProps> = ({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const stopListenRef = useRef<(() => void) | null>(null);
 
-  const quickPrompts =
-    language === 'hi'
-      ? [
-          'इस भाग का मुख्य कार्य क्या है?',
-          'अगर इस प्रतिरोध को हटा दें तो क्या होगा?',
-          'इसे आसान उदाहरण से समझाओ।',
-        ]
-      : [
-          'What is the role of this focused part?',
-          'What happens if this resistor is removed or doubled?',
-          'Explain this step simply with an analogy.',
-        ];
+  const quickPrompts = (() => {
+    const hi = language === 'hi';
+    if (element.type === 'plot_series')
+      return hi
+        ? ['इस ग्राफ का आकार समझाओ।', 'इस बिंदु का क्या महत्व है?', 'ढाल से हमें क्या पता चलता है?']
+        : ['Describe the shape of this graph.', 'Why is this point important?', 'What does the slope tell us?'];
+    if (element.type === 'equation_tree')
+      return hi
+        ? ['इस पद का क्या अर्थ है?', 'यह पद बढ़ने पर क्या होगा?', 'इसे आसान उदाहरण से समझाओ।']
+        : ['What does this term mean?', 'What happens if this term increases?', 'Explain this with a simple example.'];
+    return hi
+      ? ['इस भाग का मुख्य कार्य क्या है?', 'अगर इस भाग को हटा दें तो क्या होगा?', 'इसे आसान उदाहरण से समझाओ।']
+      : ['What is the role of this focused part?', 'What happens if this part is removed?', 'Explain this simply with an analogy.'];
+  })();
 
   const handleAsk = async (rawQ: string) => {
     const trimmed = rawQ.trim();

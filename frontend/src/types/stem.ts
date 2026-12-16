@@ -163,6 +163,7 @@ export interface CompileResponse {
   audit_before_pct: number;
   audit_after_pct: number;
   self_repaired: boolean;
+  is_demo_sample?: boolean;
   element: StemElement;
   preview_image_base64?: string | null;
 }

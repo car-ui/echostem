@@ -12,6 +12,7 @@ import {
 import type { EquationNode, EquationTree, LanguageCode } from '../types/stem';
 import { spatialAudio } from '../audio/spatialAudioEngine';
 import { speechEngine } from '../audio/speechEngine';
+import { prettyLatex } from '../utils/format';
 
 interface EquationExplorerProps {
   equation: EquationTree;
@@ -153,7 +154,7 @@ export const EquationExplorer: React.FC<EquationExplorerProps> = ({
             {node.label[language]}
           </span>
           {node.latex_fragment && (
-            <span className="font-mono text-xs text-slate-400">{node.latex_fragment}</span>
+            <span className="font-mono text-xs text-slate-400">{prettyLatex(node.latex_fragment)}</span>
           )}
         </button>
         {node.children.map((child) => renderTree(child, depth + 1))}
@@ -241,7 +242,7 @@ export const EquationExplorer: React.FC<EquationExplorerProps> = ({
             <h3 className="mt-1 text-lg font-bold text-white">{activeNode.label[language]}</h3>
             {activeNode.latex_fragment && (
               <div className="mt-2 rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 font-mono text-sm text-amber-300">
-                {activeNode.latex_fragment}
+                {prettyLatex(activeNode.latex_fragment)}
               </div>
             )}
             <p className="mt-3 text-sm leading-relaxed text-slate-200">{activeNode.spoken[language]}</p>

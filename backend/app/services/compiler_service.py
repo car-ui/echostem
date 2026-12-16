@@ -332,6 +332,14 @@ def _build_demo_compiled_element(filename: str, target_type: CompilerTargetType)
     return validate_stem_element(diag)
 
 
+def _measured_access_pct(element: StemElement) -> float:
+    """Share of the compiled visual that is verified (not flagged for teacher review)."""
+    if isinstance(element, DiagramGraph):
+        ok = sum(1 for n in element.nodes if not (n.needs_review and not n.teacher_verified))
+        return round(100.0 * ok / max(1, len(element.nodes)), 1)
+    return 0.0 if element.needs_review else 100.0
+
+
 async def compile_stem_upload(
     file_bytes: bytes,
     filename: str,
@@ -355,13 +363,18 @@ async def compile_stem_upload(
 
     if provider == "demo":
         element = _build_demo_compiled_element(filename, target_type)
+        element.title = BilingualText(
+            en=f"[DEMO SAMPLE - not read from your upload] {element.title.en}",
+            hi=f"[डेमो नमूना - आपके अपलोड से नहीं] {element.title.hi}",
+        )
         return CompileResponse(
-            provider_used="demo-offline-compiler (add GEMINI_API_KEY in .env for live VLM)",
+            provider_used="demo-offline-compiler (set GEMINI_API_KEY in .env for real compilation)",
             page_number=page_number,
             raw_screen_reader_before=raw_before,
             audit_before_pct=before_pct,
-            audit_after_pct=100.0,
+            audit_after_pct=0.0,
             self_repaired=False,
+            is_demo_sample=True,
             element=element,
             preview_image_base64=preview_b64,
         )
@@ -395,7 +408,7 @@ async def compile_stem_upload(
         page_number=page_number,
         raw_screen_reader_before=raw_before,
         audit_before_pct=before_pct,
-        audit_after_pct=96.0,
+        audit_after_pct=_measured_access_pct(element),
         self_repaired=self_repaired,
         element=element,
         preview_image_base64=preview_b64,

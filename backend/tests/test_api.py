@@ -51,7 +51,7 @@ def test_pdf_accessibility_auditor():
     assert body["total_pages"] == 1
     assert body["total_images_detected"] >= 1
     assert body["before_visual_access_pct"] == 0.0
-    assert body["projected_echostem_access_pct"] >= 90.0
+    assert body["projected_echostem_access_pct"] > 0
 
 
 def test_live_compiler_upload_pdf():
@@ -65,7 +65,9 @@ def test_live_compiler_upload_pdf():
     data = resp.json()
     assert data["element"]["type"] == "diagram_graph"
     assert data["audit_before_pct"] == 0.0
-    assert data["audit_after_pct"] >= 90.0
+    assert data["is_demo_sample"] is True  # no API key in test env: must be labelled, not faked
+    assert "DEMO SAMPLE" in data["element"]["title"]["en"]
+    assert data["audit_after_pct"] == 0.0
     assert data["preview_image_base64"].startswith("data:image/png;base64,")
 
 

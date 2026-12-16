@@ -315,7 +315,7 @@ export const AuditBenchmarkLab: React.FC<AuditBenchmarkLabProps> = ({
               >
                 {packs.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.chapter_number}: {p.title.en.slice(0, 32)}
+                    {p.chapter_number}: {p.title.en.length > 40 ? p.title.en.slice(0, 39) + '…' : p.title.en}
                   </option>
                 ))}
               </select>

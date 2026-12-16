@@ -196,6 +196,7 @@ class CompileResponse(BaseModel):
     audit_before_pct: float
     audit_after_pct: float
     self_repaired: bool = False
+    is_demo_sample: bool = False
     element: StemElement
     preview_image_base64: Optional[str] = None
 
