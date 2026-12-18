@@ -53,7 +53,10 @@ def test_pdf_accessibility_auditor():
     assert body["projected_echostem_access_pct"] > 0
 
 
-def test_live_compiler_upload_pdf():
+def test_live_compiler_upload_pdf(monkeypatch):
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "llm_provider", "demo")
     pdf_bytes = _make_sample_untagged_ncert_pdf()
     resp = client.post(
         "/api/compile",
@@ -64,11 +67,9 @@ def test_live_compiler_upload_pdf():
     data = resp.json()
     assert data["element"]["type"] == "diagram_graph"
     assert data["audit_before_pct"] == 0.0
-    if data["is_demo_sample"]:
-        assert "DEMO SAMPLE" in data["element"]["title"]["en"]
-        assert data["audit_after_pct"] == 0.0
-    else:
-        assert 0.0 <= data["audit_after_pct"] <= 100.0
+    assert data["is_demo_sample"] is True
+    assert "DEMO SAMPLE" in data["element"]["title"]["en"]
+    assert data["audit_after_pct"] == 0.0
     assert data["preview_image_base64"].startswith("data:image/png;base64,")
 
 
