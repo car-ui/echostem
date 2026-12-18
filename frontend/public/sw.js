@@ -1,5 +1,5 @@
-const CACHE_NAME = 'echostem-v1';
-const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest'];
+const CACHE_NAME = 'echostem-v2';
+const APP_SHELL = ['/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -21,8 +21,14 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET') return;
 
-  // Network-first for API, cache-first for static assets & audio
-  if (url.pathname.startsWith('/api/')) {
+  // Always network-first for API calls, HTML navigations, and dev module requests
+  const isApi = url.pathname.startsWith('/api/');
+  const isHtml = event.request.mode === 'navigate' || (event.request.headers.get('accept') || '').includes('text/html');
+  const isDevAsset = url.pathname.startsWith('/src/') || url.pathname.startsWith('/@');
+
+  if (isDevAsset) return;
+
+  if (isApi || isHtml) {
     event.respondWith(
       fetch(event.request)
         .then((res) => {

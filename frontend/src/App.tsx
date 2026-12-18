@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { SlidersHorizontal, VolumeX } from 'lucide-react';
 import { fetchChapterPacks, fetchHealth, verifyNodeLabel } from './api/client';
 import { speechEngine } from './audio/speechEngine';
 import { spatialAudio } from './audio/spatialAudioEngine';
@@ -18,8 +19,6 @@ import type { ChapterPack, LanguageCode, StemElement } from './types/stem';
 type TabId = 'home' | 'explorer' | 'compiler' | 'audit';
 type Theme = 'system' | 'light' | 'dark' | 'contrast';
 
-const WELCOME_KEY = 'echostem.welcome.dismissed';
-
 export function App() {
   const [packs, setPacks] = useState<ChapterPack[]>([]);
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
@@ -34,14 +33,15 @@ export function App() {
   const [fontScale, setFontScale] = useState(1);
   const [speechRate, setSpeechRate] = useState(1.0);
   const [spatialMode, setSpatialMode] = useState(true);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [savedOfflineKb, setSavedOfflineKb] = useState<Record<string, number>>({});
   const [offline, setOffline] = useState(false);
   const [llmProvider, setLlmProvider] = useState('');
   const [caption, setCaption] = useState('');
-  const [welcomeOpen, setWelcomeOpen] = useState(() => localStorage.getItem(WELCOME_KEY) !== '1');
 
   const [focusedNodeId, setFocusedNodeId] = useState('');
   const [focusedPointIdx, setFocusedPointIdx] = useState(0);
+  const popoverRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     document.documentElement.style.setProperty('--font-scale', String(fontScale));
@@ -60,6 +60,16 @@ export function App() {
     else document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem('echostem.theme', theme);
   }, [theme]);
+
+  useEffect(() => {
+    const onOutside = (e: MouseEvent) => {
+      if (settingsOpen && popoverRef.current && !popoverRef.current.contains(e.target as Node)) {
+        setSettingsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onOutside);
+    return () => document.removeEventListener('mousedown', onOutside);
+  }, [settingsOpen]);
 
   useEffect(() => {
     let mounted = true;
@@ -113,8 +123,8 @@ export function App() {
     setCurtainMode((prev) => {
       const next = !prev;
       const msg = next
-        ? 'Curtain on. The picture is hidden; navigate by sound.'
-        : 'Curtain off. The picture is visible again.';
+        ? 'Curtain on. The visual panel is hidden; navigate by sound.'
+        : 'Curtain off. The visual panel is visible again.';
       setCaption(msg);
       speechEngine.speak(msg, 'en', 0.5);
       return next;
@@ -172,9 +182,6 @@ export function App() {
     );
   };
 
-  const kindWord = (el: StemElement) =>
-    el.type === 'diagram_graph' ? (language === 'hi' ? 'आरेख' : 'Diagram') : el.type === 'plot_series' ? (language === 'hi' ? 'ग्राफ' : 'Graph') : language === 'hi' ? 'समीकरण' : 'Equation';
-
   return (
     <>
       <a href="#main" className="skip-link">{t(language, 'skip')}</a>
@@ -182,10 +189,16 @@ export function App() {
 
       <header className="topbar">
         <div className="topbar-in">
-          <div className="brand">
+          <button type="button" className="brand-btn" onClick={() => setActiveTab('home')}>
+            <span className="brand-mark" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                <circle cx="4" cy="8" r="2" fill="currentColor" />
+                <path d="M8 4.5C9.5 6 9.5 10 8 11.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+                <path d="M11 2.5C13.6 5 13.6 11 11 13.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+              </svg>
+            </span>
             EchoSTEM
-            <small>{language === 'hi' ? 'सुनकर सीखें: विज्ञान और गणित' : 'Hear your science and maths textbook'}</small>
-          </div>
+          </button>
 
           <nav className="nav" aria-label="Main">
             {([
@@ -200,54 +213,88 @@ export function App() {
             ))}
           </nav>
 
-          <div className="tools">
+          <div className="tools" ref={popoverRef}>
             <div className="seg" role="group" aria-label={t(language, 'language')}>
-              <button type="button" aria-pressed={language === 'en'} onClick={() => language !== 'en' && toggleLanguage('en')} lang="en">English</button>
-              <button type="button" aria-pressed={language === 'hi'} onClick={() => language !== 'hi' && toggleLanguage('hi')} lang="hi">हिंदी</button>
+              <button type="button" aria-pressed={language === 'en'} onClick={() => language !== 'en' && toggleLanguage('en')} lang="en">EN</button>
+              <button type="button" aria-pressed={language === 'hi'} onClick={() => language !== 'hi' && toggleLanguage('hi')} lang="hi">हिं</button>
             </div>
-            <label className="sr-only" htmlFor="theme">{t(language, 'theme')}</label>
-            <select id="theme" aria-label={t(language, 'theme')} value={theme} onChange={(e) => setTheme(e.target.value as Theme)}>
-              <option value="system">{t(language, 'themeSystem')}</option>
-              <option value="light">{t(language, 'themeLight')}</option>
-              <option value="dark">{t(language, 'themeDark')}</option>
-              <option value="contrast">{t(language, 'themeContrast')}</option>
-            </select>
-            <div className="seg" role="group" aria-label={t(language, 'textSize')}>
-              <button type="button" aria-label={language === 'hi' ? 'छोटा टेक्स्ट' : 'Smaller text'} onClick={() => setFontScale((s) => Math.max(0.9, +(s - 0.1).toFixed(1)))}>A−</button>
-              <button type="button" aria-label={language === 'hi' ? 'बड़ा टेक्स्ट' : 'Larger text'} onClick={() => setFontScale((s) => Math.min(1.5, +(s + 0.1).toFixed(1)))}>A+</button>
-            </div>
-            <label className="sr-only" htmlFor="speech-rate">{language === 'hi' ? 'बोलने की गति' : 'Speech speed'}</label>
-            <select
-              id="speech-rate"
-              aria-label={language === 'hi' ? 'बोलने की गति' : 'Speech speed'}
-              value={speechRate}
-              onChange={(e) => setSpeechRate(Number(e.target.value))}
-              title={language === 'hi' ? 'बोलने की गति' : 'Speech speed'}
-            >
-              <option value={0.8}>0.8×</option>
-              <option value={1}>1.0×</option>
-              <option value={1.25}>1.25×</option>
-              <option value={1.5}>1.5×</option>
-            </select>
+
             <button
               type="button"
               className="btn btn-sm"
-              aria-pressed={!spatialMode}
-              onClick={() => setSpatialMode((s) => !s)}
-              title={language === 'hi' ? 'मोनो या स्टीरियो ऑडियो बदलें' : 'Toggle Stereo Spatial vs Mono Center audio'}
+              aria-expanded={settingsOpen}
+              aria-haspopup="dialog"
+              onClick={() => setSettingsOpen((o) => !o)}
             >
-              {spatialMode ? (language === 'hi' ? 'स्टीरियो' : 'Stereo') : (language === 'hi' ? 'मोनो' : 'Mono')}
+              <SlidersHorizontal size={14} aria-hidden="true" />
+              {language === 'hi' ? 'सेटिंग्स' : 'Display & Audio'}
             </button>
-            <button
-              type="button"
-              className="btn btn-sm"
-              onClick={() => {
-                speechEngine.stop();
-                spatialAudio.stopSweep();
-              }}
-            >
-              {t(language, 'stopAudio')}
-            </button>
+
+            {settingsOpen && (
+              <div className="popover" role="dialog" aria-label={language === 'hi' ? 'डिस्प्ले और ऑडियो सेटिंग्स' : 'Display and audio settings'}>
+                <div className="popover-row">
+                  <label htmlFor="theme">{t(language, 'theme')}</label>
+                  <select id="theme" aria-label={t(language, 'theme')} value={theme} onChange={(e) => setTheme(e.target.value as Theme)}>
+                    <option value="system">{t(language, 'themeSystem')}</option>
+                    <option value="light">{t(language, 'themeLight')}</option>
+                    <option value="dark">{t(language, 'themeDark')}</option>
+                    <option value="contrast">{t(language, 'themeContrast')}</option>
+                  </select>
+                </div>
+
+                <div className="popover-row">
+                  <span className="lbl">{t(language, 'textSize')}</span>
+                  <div className="seg" role="group" aria-label={t(language, 'textSize')}>
+                    <button type="button" aria-label={language === 'hi' ? 'छोटा टेक्स्ट' : 'Smaller text'} onClick={() => setFontScale((s) => Math.max(0.9, +(s - 0.1).toFixed(1)))}>A−</button>
+                    <button type="button" aria-label={language === 'hi' ? 'बड़ा टेक्स्ट' : 'Larger text'} onClick={() => setFontScale((s) => Math.min(1.5, +(s + 0.1).toFixed(1)))}>A+</button>
+                  </div>
+                </div>
+
+                <div className="popover-row">
+                  <label htmlFor="speech-rate">{language === 'hi' ? 'बोलने की गति' : 'Speech speed'}</label>
+                  <select
+                    id="speech-rate"
+                    aria-label={language === 'hi' ? 'बोलने की गति' : 'Speech speed'}
+                    value={speechRate}
+                    onChange={(e) => setSpeechRate(Number(e.target.value))}
+                  >
+                    <option value={0.8}>0.8×</option>
+                    <option value={1}>1.0×</option>
+                    <option value={1.25}>1.25×</option>
+                    <option value={1.5}>1.5×</option>
+                  </select>
+                </div>
+
+                <div className="popover-row">
+                  <span className="lbl">{language === 'hi' ? 'ऑडियो मोड' : 'Audio mode'}</span>
+                  <div className="seg" role="group" aria-label={language === 'hi' ? 'ऑडियो मोड' : 'Audio mode'}>
+                    <button type="button" aria-pressed={spatialMode} onClick={() => setSpatialMode(true)}>
+                      {language === 'hi' ? 'स्टीरियो' : 'Stereo'}
+                    </button>
+                    <button type="button" aria-pressed={!spatialMode} onClick={() => setSpatialMode(false)}>
+                      {language === 'hi' ? 'मोनो' : 'Mono'}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="popover-row" style={{ borderTop: '1px solid var(--line)', paddingTop: '.75rem' }}>
+                  <span className="meta" style={{ fontSize: '.78rem' }}>
+                    {offline ? t(language, 'offline') : `${t(language, 'online')}${llmProvider ? ` · ${llmProvider}` : ''}`}
+                  </span>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() => {
+                      speechEngine.stop();
+                      spatialAudio.stopSweep();
+                    }}
+                  >
+                    <VolumeX size={13} aria-hidden="true" />
+                    {t(language, 'stopAudio')}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </header>
@@ -256,7 +303,7 @@ export function App() {
         {status === 'loading' && (
           <div className="stack" aria-busy="true">
             <p className="meta">{t(language, 'loading')}</p>
-            <div className="skeleton" style={{ height: 36, width: '40%' }} />
+            <div className="skeleton" style={{ height: 40, width: '45%' }} />
             <div className="skeleton" style={{ height: 320 }} />
           </div>
         )}
@@ -321,8 +368,8 @@ export function App() {
                   );
                 })}
               </ol>
-              {offline && <p className="meta" style={{ marginTop: '1.25rem' }}>{t(language, 'offlineNote')}</p>}
-              <div style={{ marginTop: '1.1rem' }}>
+              {offline && <p className="meta" style={{ marginTop: '1.1rem' }}>{t(language, 'offlineNote')}</p>}
+              <div style={{ marginTop: '1.15rem' }}>
                 <button
                   type="button"
                   className="btn btn-sm"
@@ -349,27 +396,6 @@ export function App() {
             </aside>
 
             <div className="stack" style={{ minWidth: 0 }}>
-              {welcomeOpen && (
-                <section className="card" aria-labelledby="welcome-h">
-                  <h2 id="welcome-h" style={{ fontSize: '1.35rem' }}>{t(language, 'welcomeTitle')}</h2>
-                  <p style={{ marginTop: '.5rem', maxWidth: '44rem' }}>{t(language, 'welcomeBody')}</p>
-                  <p className="meta" style={{ marginTop: '.5rem' }}>{t(language, 'welcomeTry')}</p>
-                  <div className="row" style={{ marginTop: '.9rem' }}>
-                    <button type="button" className="btn btn-primary" onClick={toggleCurtain}>{t(language, 'curtain')}: {curtainMode ? t(language, 'on') : t(language, 'off')}</button>
-                    <button
-                      type="button"
-                      className="btn"
-                      onClick={() => {
-                        localStorage.setItem(WELCOME_KEY, '1');
-                        setWelcomeOpen(false);
-                      }}
-                    >
-                      {t(language, 'dismiss')}
-                    </button>
-                  </div>
-                </section>
-              )}
-
               {activeElement?.type === 'diagram_graph' && (
                 <DiagramExplorer
                   graph={activeElement}
@@ -449,13 +475,11 @@ export function App() {
         {activeTab === 'audit' && <AuditBenchmarkLab packs={packs} language={language} onAnnounce={setCaption} />}
       </main>
 
-      {activeTab === 'explorer' && (
+      {activeTab === 'explorer' && caption && (
         <div className="captions" aria-hidden="true">
+          <span className="captions-dot" />
           <b>{t(language, 'captions')}</b>
-          {caption || '—'}
-          <span style={{ float: 'right', opacity: 0.7, fontSize: '.8rem' }}>
-            {offline ? t(language, 'offline') : `${t(language, 'online')}${llmProvider ? ` · ${llmProvider}` : ''}`}
-          </span>
+          <span className="captions-text">{caption}</span>
         </div>
       )}
     </>
