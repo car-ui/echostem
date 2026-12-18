@@ -108,9 +108,72 @@ class SpatialAudioEngine {
     osc.stop(now + 0.12);
   }
 
+  private playNegativeHush(pan: number, startTime: number, dur: number): void {
+    // Desmos Audio Trace-inspired soft band-passed noise signaling y < 0 (below x-axis)
+    const ctx = this.ensureContext();
+    const len = Math.max(1, Math.floor(ctx.sampleRate * dur));
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      data[i] = (Math.random() * 2 - 1) * 0.25;
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(1400, startTime);
+    filter.Q.setValueAtTime(1.8, startTime);
+
+    const gain = ctx.createGain();
+    const panner = ctx.createStereoPanner();
+    panner.pan.setValueAtTime(pan, startTime);
+    gain.gain.setValueAtTime(0.001, startTime);
+    gain.gain.linearRampToValueAtTime(0.075, startTime + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.001, startTime + dur);
+
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(panner);
+    panner.connect(ctx.destination);
+    src.start(startTime);
+    src.stop(startTime + dur + 0.02);
+  }
+
+  /**
+   * Stereo & Pitch calibration test (inspired by chart2music / MAIDR onboarding).
+   */
+  public async playStereoCalibration(): Promise<void> {
+    const cues: Array<[number, number]> = [
+      [0.05, 440], // Left ear
+      [0.5, 440],  // Center
+      [0.95, 440], // Right ear
+    ];
+    for (const [normX, freq] of cues) {
+      const ctx = this.ensureContext();
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const panner = ctx.createStereoPanner();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now);
+      panner.pan.setValueAtTime(this.xToPan(normX), now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.18, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+      osc.connect(gain);
+      gain.connect(panner);
+      panner.connect(ctx.destination);
+      this.trackOsc(osc);
+      osc.start(now);
+      osc.stop(now + 0.27);
+      await new Promise((r) => setTimeout(r, 340));
+    }
+  }
+
   /**
    * Play a stereo-panned pitch tone for a single 2D plot coordinate point,
-   * plus a distinct chime if the point is a root or vertex landmark.
+   * plus a Desmos-inspired soft hush when y < 0, and distinct landmark chimes.
    */
   public playPlotPoint(plot: PlotSeries, point: PlotPoint, durationSec = 0.26): void {
     const ctx = this.ensureContext();
@@ -137,6 +200,11 @@ class SpatialAudioEngine {
     this.trackOsc(osc);
     osc.start(now);
     osc.stop(now + durationSec + 0.02);
+
+    // Acoustic cue when curve drops below x-axis (y < 0)
+    if (point.y < 0) {
+      this.playNegativeHush(pan, now, durationSec);
+    }
 
     // Distinct landmark chimes
     if (point.landmark_kind === 'root') {

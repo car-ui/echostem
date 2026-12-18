@@ -295,6 +295,24 @@ export function App() {
                   </div>
                 </div>
 
+                <div className="popover-row">
+                  <span className="lbl">{language === 'hi' ? 'स्टीरियो जाँच' : 'Calibration'}</span>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() => {
+                      spatialAudio.playStereoCalibration();
+                      setCaption(
+                        language === 'hi'
+                          ? 'बाएँ, मध्य और दाएँ ऑडियो की जाँच।'
+                          : 'Testing left, center, and right audio cues.'
+                      );
+                    }}
+                  >
+                    {language === 'hi' ? 'L · C · R सुनें' : 'Test L · C · R'}
+                  </button>
+                </div>
+
                 <div className="popover-row" style={{ borderTop: '1px solid var(--line)', paddingTop: '.75rem' }}>
                   <span className="meta" style={{ fontSize: '.78rem' }}>
                     {offline ? t(language, 'offline') : `${t(language, 'online')}${llmProvider ? ` · ${llmProvider}` : ''}`}

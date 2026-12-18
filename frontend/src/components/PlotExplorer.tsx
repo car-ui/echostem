@@ -3,7 +3,7 @@ import type { LanguageCode, PlotSeries } from '../types/stem';
 import { spatialAudio } from '../audio/spatialAudioEngine';
 import { speechEngine } from '../audio/speechEngine';
 import { t } from '../i18n';
-import { localizeCatalogue, prettyLatex } from '../utils/format';
+import { localizeCatalogue, prettyLatex, toBrailleCurve } from '../utils/format';
 
 interface Props {
   plot: PlotSeries;
@@ -144,8 +144,14 @@ export const PlotExplorer: React.FC<Props> = ({ plot, language, curtainMode, onT
           )}
         </div>
         <div className="stage-bar">
-          <span className="meta">{language === 'hi' ? 'पिच' : 'Pitch'}: {hz} Hz · {language === 'hi' ? 'ऊँचा स्वर = ऊँचा मान' : 'higher tone = higher value'}</span>
+          <span className="meta">
+            {language === 'hi' ? 'पिच' : 'Pitch'}: {hz} Hz
+            {pt.y < 0 ? (language === 'hi' ? ' · ऋणात्मक (हल्का हश ध्वनि)' : ' · negative y (soft hush)') : ''}
+          </span>
           <div className="row">
+            <span className="meta" title={language === 'hi' ? 'ब्रेल डिस्प्ले पैटर्न (MAIDR-प्रेरित)' : 'Unicode Braille curve pattern (MAIDR-inspired)'} style={{ fontSize: '1.05rem', letterSpacing: '0.06em', color: 'var(--ink)' }}>
+              {toBrailleCurve(plot.points, ys.min, ys.max)}
+            </span>
             <button type="button" className="btn btn-sm" aria-pressed={curtainMode} aria-keyshortcuts="Control+B" onClick={onToggleCurtain}>{t(language, 'curtain')}: {curtainMode ? t(language, 'on') : t(language, 'off')}</button>
             <button type="button" className="btn btn-sm btn-primary" aria-keyshortcuts="P" onClick={sweep}>{sweeping ? t(language, 'stopSweep') : t(language, 'sweep')}</button>
           </div>

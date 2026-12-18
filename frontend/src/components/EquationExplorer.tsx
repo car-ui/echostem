@@ -108,7 +108,33 @@ export const EquationExplorer: React.FC<Props> = ({
         <h2 id="fig-title">{equation.title[language]}</h2>
         <p style={{ marginTop: '.4rem', maxWidth: '46rem' }}>{equation.summary[language]}</p>
         {!curtainMode && (
-          <p className="equation-line" aria-hidden="true">{prettyLatex(equation.latex)}</p>
+          <div className="equation-line" role="math" aria-label={equation.root.spoken[language]}>
+            {equation.id === 'math-quad-formula' ? (
+              <math display="block">
+                <mi>x</mi>
+                <mo>=</mo>
+                <mfrac>
+                  <mrow>
+                    <mo>−</mo><mi>b</mi><mo>±</mo>
+                    <msqrt><msup><mi>b</mi><mn>2</mn></msup><mo>−</mo><mn>4</mn><mi>a</mi><mi>c</mi></msqrt>
+                  </mrow>
+                  <mrow><mn>2</mn><mi>a</mi></mrow>
+                </mfrac>
+              </math>
+            ) : equation.id === 'elec-parallel-eq' ? (
+              <math display="block">
+                <mfrac><mn>1</mn><msub><mi>R</mi><mi>p</mi></msub></mfrac>
+                <mo>=</mo>
+                <mfrac><mn>1</mn><msub><mi>R</mi><mn>1</mn></msub></mfrac>
+                <mo>+</mo>
+                <mfrac><mn>1</mn><msub><mi>R</mi><mn>2</mn></msub></mfrac>
+                <mo>+</mo>
+                <mfrac><mn>1</mn><msub><mi>R</mi><mn>3</mn></msub></mfrac>
+              </math>
+            ) : (
+              prettyLatex(equation.latex)
+            )}
+          </div>
         )}
       </header>
 

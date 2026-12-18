@@ -63,3 +63,32 @@ export function localizeCatalogue(text: string, lang: 'en' | 'hi'): string {
   if (lang !== 'hi') return text;
   return text.replace('Class', 'कक्षा').replace('Chapter', 'अध्याय');
 }
+
+/**
+ * MAIDR-inspired tactile Unicode Braille sparkline for a 2D plot curve.
+ * Uses Braille dot patterns (U+2800..U+28FF) pairing consecutive points vertically
+ * so refreshable Braille displays and low-vision learners can feel the curve shape.
+ */
+export function toBrailleCurve(
+  points: Array<{ x: number; y: number }>,
+  yMin: number,
+  yMax: number
+): string {
+  if (points.length === 0) return '';
+  const span = Math.max(1e-6, yMax - yMin);
+  // Left-column dots bottom->top: 0x40 (dot7), 0x04 (dot3), 0x02 (dot2), 0x01 (dot1)
+  // Right-column dots bottom->top: 0x80 (dot8), 0x20 (dot6), 0x10 (dot5), 0x08 (dot4)
+  const leftDots = [0x40, 0x04, 0x02, 0x01];
+  const rightDots = [0x80, 0x20, 0x10, 0x08];
+  const level = (y: number) => Math.max(0, Math.min(3, Math.round(((y - yMin) / span) * 3)));
+
+  let out = '';
+  for (let i = 0; i < points.length; i += 2) {
+    let bits = leftDots[level(points[i].y)];
+    if (i + 1 < points.length) {
+      bits |= rightDots[level(points[i + 1].y)];
+    }
+    out += String.fromCharCode(0x2800 + bits);
+  }
+  return out;
+}
