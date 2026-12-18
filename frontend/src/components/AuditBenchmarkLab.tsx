@@ -102,12 +102,12 @@ export const AuditBenchmarkLab: React.FC<Props> = ({ packs, language, onAnnounce
 
       <section className="card stack" aria-labelledby="audit-h">
         <h3 id="audit-h" style={{ fontSize: '1.2rem' }}>
-          {hi ? '1. आज एक पाठ्यपुस्तक PDF कितनी सुगम है?' : '1. How accessible is a textbook PDF today?'}
+          {hi ? '1. PDF दृश्य सुगम्यता ट्राइएज (Triage)' : '1. PDF Visual Accessibility Triage'}
         </h3>
         <p className="meta">
           {hi
-            ? 'एक NCERT अध्याय PDF अपलोड करें। हम बिना विवरण वाले चित्र और स्क्रीन रीडर द्वारा बिगाड़े जाने वाले समीकरण गिनते हैं।'
-            : 'Upload an NCERT chapter. We count figures with no text description and equations a screen reader would garble.'}
+            ? 'एक NCERT अध्याय PDF अपलोड करें। हम बिना /Alt टैग वाले चित्र और संभावित गणित-पठन विसंगतियाँ गिनते हैं (यह स्क्रीन-रीडर प्रॉक्सी जाँच है)।'
+            : 'Upload an NCERT chapter PDF. Counts untagged figures and math-pattern anomalies as a triage proxy before per-page compilation.'}
         </p>
         <form className="row" onSubmit={runAudit}>
           <input type="file" accept=".pdf" aria-label={hi ? 'NCERT अध्याय PDF' : 'NCERT chapter PDF'} onChange={(e) => setPdf(e.target.files?.[0] || null)} />
@@ -160,9 +160,16 @@ export const AuditBenchmarkLab: React.FC<Props> = ({ packs, language, onAnnounce
 
       <section className="card stack" aria-labelledby="trial-h">
         <div className="row-between">
-          <h3 id="trial-h" style={{ fontSize: '1.2rem' }}>
-            {hi ? '2. वही प्रश्न, EchoSTEM के साथ और बिना' : '2. Same questions, with and without EchoSTEM'}
-          </h3>
+          <div>
+            <h3 id="trial-h" style={{ fontSize: '1.2rem' }}>
+              {hi ? '2. प्रोटोटाइप मूल्यांकन रनर (नियंत्रित तुलना)' : '2. Prototype Evaluation Runner (Controlled Comparison)'}
+            </h3>
+            <p className="meta" style={{ marginTop: '.2rem' }}>
+              {hi
+                ? 'प्रोटोटाइप परीक्षण हेतु; अंतिम प्रभाव दावों के लिए दृष्टिबाधित छात्रों के साथ वास्तविक उपयोगिता अध्ययन आवश्यक है।'
+                : 'For structured prototype testing; real learner trials with blind/low-vision students are required before claiming comprehension impact.'}
+            </p>
+          </div>
           <a className="btn btn-sm" href="/api/audit/benchmarks/export.csv">
             {hi ? 'परिणाम डाउनलोड करें (CSV)' : 'Download results (CSV)'}
           </a>

@@ -33,6 +33,7 @@ export function App() {
   const [theme, setTheme] = useState<Theme>(() => (localStorage.getItem('echostem.theme') as Theme) || 'system');
   const [fontScale, setFontScale] = useState(1);
   const [speechRate, setSpeechRate] = useState(1.0);
+  const [spatialMode, setSpatialMode] = useState(true);
   const [savedOfflineKb, setSavedOfflineKb] = useState<Record<string, number>>({});
   const [offline, setOffline] = useState(false);
   const [llmProvider, setLlmProvider] = useState('');
@@ -49,6 +50,10 @@ export function App() {
   useEffect(() => {
     speechEngine.playbackRate = speechRate;
   }, [speechRate]);
+
+  useEffect(() => {
+    spatialAudio.spatialEnabled = spatialMode;
+  }, [spatialMode]);
 
   useEffect(() => {
     if (theme === 'system') document.documentElement.removeAttribute('data-theme');
@@ -214,6 +219,7 @@ export function App() {
             <label className="sr-only" htmlFor="speech-rate">{language === 'hi' ? 'बोलने की गति' : 'Speech speed'}</label>
             <select
               id="speech-rate"
+              aria-label={language === 'hi' ? 'बोलने की गति' : 'Speech speed'}
               value={speechRate}
               onChange={(e) => setSpeechRate(Number(e.target.value))}
               title={language === 'hi' ? 'बोलने की गति' : 'Speech speed'}
@@ -223,6 +229,15 @@ export function App() {
               <option value={1.25}>1.25×</option>
               <option value={1.5}>1.5×</option>
             </select>
+            <button
+              type="button"
+              className="btn btn-sm"
+              aria-pressed={!spatialMode}
+              onClick={() => setSpatialMode((s) => !s)}
+              title={language === 'hi' ? 'मोनो या स्टीरियो ऑडियो बदलें' : 'Toggle Stereo Spatial vs Mono Center audio'}
+            >
+              {spatialMode ? (language === 'hi' ? 'स्टीरियो' : 'Stereo') : (language === 'hi' ? 'मोनो' : 'Mono')}
+            </button>
             <button
               type="button"
               className="btn btn-sm"

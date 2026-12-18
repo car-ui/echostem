@@ -362,21 +362,9 @@ async def compile_stem_upload(
     self_repaired = False
 
     if provider == "demo":
-        element = _build_demo_compiled_element(filename, target_type)
-        element.title = BilingualText(
-            en=f"[DEMO SAMPLE - not read from your upload] {element.title.en}",
-            hi=f"[डेमो नमूना - आपके अपलोड से नहीं] {element.title.hi}",
-        )
-        return CompileResponse(
-            provider_used="demo-offline-compiler (set GEMINI_API_KEY in .env for real compilation)",
-            page_number=page_number,
-            raw_screen_reader_before=raw_before,
-            audit_before_pct=before_pct,
-            audit_after_pct=0.0,
-            self_repaired=False,
-            is_demo_sample=True,
-            element=element,
-            preview_image_base64=preview_b64,
+        raise ValueError(
+            "Live compilation requires an AI provider key (GEMINI_API_KEY, OPENAI_API_KEY, or OPENROUTER_API_KEY in .env). "
+            "Without a key, arbitrary uploads are not compiled — explore the verified NCERT chapters in the Explore tab instead."
         )
 
     prompt = _COMPILER_PROMPT_TEMPLATE.format(target_type=target_type)

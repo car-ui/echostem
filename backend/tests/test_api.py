@@ -50,14 +50,34 @@ def test_pdf_accessibility_auditor():
     assert body["total_pages"] == 1
     assert body["total_images_detected"] >= 1
     assert body["before_visual_access_pct"] == 0.0
-    assert body["projected_echostem_access_pct"] > 0
+    assert body["projected_echostem_access_pct"] == 0.0  # triage never fabricates post-compile coverage
 
 
 def test_live_compiler_upload_pdf(monkeypatch):
     from app.config import settings
+    from app.services import llm_provider as lp
 
+    # Without an API key, arbitrary uploads must fail honestly instead of returning canned output
     monkeypatch.setattr(settings, "llm_provider", "demo")
     pdf_bytes = _make_sample_untagged_ncert_pdf()
+    no_key_resp = client.post(
+        "/api/compile",
+        files={"file": ("ncert_circuit.pdf", pdf_bytes, "application/pdf")},
+        data={"page_number": "1", "target_type": "diagram_graph"},
+    )
+    assert no_key_resp.status_code == 422
+    assert "API" in no_key_resp.json()["detail"]
+
+    # With a valid provider response, compilation returns verified output
+    sample_el = client.get("/api/packs/ncert-10-electricity").json()["elements"][0]
+
+    async def fake_vision(*args, **kwargs):
+        return sample_el, "mock-vision:test"
+
+    monkeypatch.setattr(settings, "llm_provider", "gemini")
+    monkeypatch.setattr(settings, "gemini_api_key", "test-key")
+    monkeypatch.setattr(lp.llm_provider, "generate_json_from_image", fake_vision)
+
     resp = client.post(
         "/api/compile",
         files={"file": ("ncert_circuit.pdf", pdf_bytes, "application/pdf")},
@@ -67,9 +87,8 @@ def test_live_compiler_upload_pdf(monkeypatch):
     data = resp.json()
     assert data["element"]["type"] == "diagram_graph"
     assert data["audit_before_pct"] == 0.0
-    assert data["is_demo_sample"] is True
-    assert "DEMO SAMPLE" in data["element"]["title"]["en"]
-    assert data["audit_after_pct"] == 0.0
+    assert data["is_demo_sample"] is False
+    assert data["audit_after_pct"] > 0.0
     assert data["preview_image_base64"].startswith("data:image/png;base64,")
 
 

@@ -121,16 +121,12 @@ def audit_pdf_accessibility(file_bytes: bytes, filename: str) -> PdfAuditReport:
         total_stem_visuals = max(1, total_images + total_math_anomalies)
         accessible_before = min(tagged_alt_count, total_stem_visuals)
         before_pct = round((accessible_before / total_stem_visuals) * 100.0, 1)
-        # NOTE: this is a TARGET estimate, not a measurement. Real "after" coverage is
-        # measured per figure when each one is compiled in the Compiler Studio.
-        projected_after = 90.0 if (total_images + total_math_anomalies) > 0 else 100.0
 
         summary = (
-            f"Audited {total_pages} page(s) of '{filename}': detected {total_images} embedded STEM "
-            f"figure(s) and {total_math_anomalies} raw math-reading anomaly region(s), with only "
-            f"{tagged_alt_count} tagged Alt description(s). Measured screen-reader visual coverage is "
-            f"{before_pct}%. EchoSTEM target coverage after compiling each figure: ~{projected_after}% "
-            f"(estimate; verify per figure in the Compiler Studio)."
+            f"Triaged {total_pages} page(s) of '{filename}': detected {total_images} embedded/vector figure(s) "
+            f"and {total_math_anomalies} raw math-reading anomaly region(s), with {tagged_alt_count} PDF /Alt tag(s). "
+            f"Measured baseline visual tag coverage is {before_pct}%. Compile individual pages in the Compiler "
+            f"to measure verified post-compilation coverage."
         )
 
         return PdfAuditReport(
@@ -140,7 +136,7 @@ def audit_pdf_accessibility(file_bytes: bytes, filename: str) -> PdfAuditReport:
             total_math_anomalies=total_math_anomalies,
             tagged_alt_text_count=tagged_alt_count,
             before_visual_access_pct=before_pct,
-            projected_echostem_access_pct=projected_after,
+            projected_echostem_access_pct=0.0,
             pages=pages_detail,
             summary=summary,
         )

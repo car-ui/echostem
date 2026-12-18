@@ -10,6 +10,7 @@ import type { PlotPoint, PlotSeries } from '../types/stem';
 class SpatialAudioEngine {
   private ctx: AudioContext | null = null;
   private sweepCancelToken = 0;
+  public spatialEnabled = true;
 
   public ensureContext(): AudioContext {
     if (!this.ctx) {
@@ -23,6 +24,7 @@ class SpatialAudioEngine {
   }
 
   public xToPan(normX: number): number {
+    if (!this.spatialEnabled) return 0;
     return Math.max(-0.95, Math.min(0.95, normX * 2 - 1));
   }
 

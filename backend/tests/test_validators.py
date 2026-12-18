@@ -13,6 +13,7 @@ from app.services.pack_store import pack_store
 from app.services.validator_service import (
     validate_diagram_graph,
     validate_equation_tree,
+    validate_plot_series,
 )
 
 
@@ -97,3 +98,20 @@ def test_equation_validator_verifies_sympy_and_catches_invalid_syntax():
     res_bad = validate_equation_tree(bad_eq)
     assert res_bad.validation.sympy_verified is False
     assert res_bad.needs_review is True
+
+
+def test_plot_validator_detects_unsorted_x_before_sorting():
+    from app.models.schemas import PlotAxis, PlotPoint, PlotSeries
+
+    plot = PlotSeries(
+        id="unsorted-plot",
+        title=BilingualText(en="Test", hi="परीक्षण"),
+        x_axis=PlotAxis(label=BilingualText(en="x", hi="x"), min=0, max=4),
+        y_axis=PlotAxis(label=BilingualText(en="y", hi="y"), min=0, max=4),
+        points=[PlotPoint(x=3, y=3), PlotPoint(x=1, y=1)],
+        trend_summary=BilingualText(en="Linear", hi="रैखिक"),
+        static_alt_text=BilingualText(en="Alt", hi="ऑल्ट"),
+    )
+    validated = validate_plot_series(plot)
+    assert validated.validation.monotonic_x is False
+    assert [p.x for p in validated.points] == [1, 3]

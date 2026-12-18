@@ -114,8 +114,11 @@ def validate_diagram_graph(graph: DiagramGraph) -> DiagramGraph:
 def validate_plot_series(plot: PlotSeries) -> PlotSeries:
     """Validate 2D coordinate plot monotonicity, bounds, and landmark count."""
     warnings: list[str] = []
-    pts = sorted(plot.points, key=lambda p: p.x)
-    monotonic = all(pts[i].x <= pts[i + 1].x for i in range(len(pts) - 1))
+    raw_pts = plot.points
+    monotonic = all(raw_pts[i].x <= raw_pts[i + 1].x for i in range(len(raw_pts) - 1))
+    if not monotonic:
+        warnings.append("Input X coordinates were out of order and have been sorted ascending.")
+    pts = sorted(raw_pts, key=lambda p: p.x)
     plot.points = pts
 
     landmarks = sum(1 for p in pts if p.landmark is not None)

@@ -1,65 +1,74 @@
 # EchoSTEM — Spatial-Audio & Semantic Graph Navigator for Blind & Low-Vision STEM Learners
 
 > **AnitaB.org India — GHCI 27 Hackathon** | Problem Statement 2: *Accessible Learning*  
-> **One Learner Group:** Blind & low-vision Class 9–12 STEM learners in India  
-> **One Real Barrier:** Visual STEM diagrams (circuits, biology pathways, 2D plots) and multi-step equations in NCERT/DIKSHA PDFs read out as `"Image"` or garbled text by screen readers.
+> **Target Learner Group:** Blind & low-vision Class 9–12 STEM learners in India  
+> **Target Barrier:** Visual STEM diagrams (circuits, biology pathways, 2D plots) and multi-step equations in NCERT/DIKSHA PDFs announced as `"Image"` or garbled text by screen readers.
 
 ---
 
 ## Key Capabilities
 
-1. **Multimodal Visual-to-Semantic-Graph Compiler:** Converts static NCERT PDF pages or textbook photos into strictly validated JSON representations — **Node-Edge Scene Graphs**, **2D Coordinate Plot Series**, and **Hierarchical Equation ASTs** — with 1-shot automated self-repair, automatic Gemini model fallback (`gemini-2.5-flash` → `gemini-3.5-flash-lite`), and **Save & open in explorer** persistence.
-2. **Deterministic Verification Gate (Zero Silent Hallucination):** Validates topology with **NetworkX**, equations with **SymPy** (behind an AST expression whitelist), schemas with **Pydantic v2**, and flags uncertain labels (`confidence < 0.80`) for **Inline Educator Edit & Verification**.
-3. **Web Audio Spatial-Audio & Pitch Sonification:**
-   - **Stereo Panning (`StereoPannerNode`)** maps diagram node X-position left-to-right in standard earphones (both earcons and spoken Hindi/English voice pan spatially!).
-   - **Logarithmic Pitch Sonification (`220 Hz – 880 Hz`)** lets learners literally *hear* 2D physics/math curves rise, chime at roots (`y = 0`), pulse at vertices, and fall.
-   - **Blindfold / Screen Curtain Mode (`Ctrl + B`)** blacks out visuals so sighted judges can experience true non-visual navigation.
-4. **Context-Locked Bilingual Socratic Voice Tutor (`en-IN` / `hi-IN`):** Press `Space` at any focused node or math term to ask voice doubts in **Hindi or English**, strictly grounded in the verified graph topology, spoken with natural neural audio (`edge-tts` + Web Speech offline fallback) and adjustable **Speech Speed (`0.8×–1.5×`)**.
-5. **Automated PDF Access Audit & Before-vs-After Comprehension Lab:** Audits real NCERT PDFs via `PyMuPDF` and runs timed Control (Static Alt-Text) vs. EchoSTEM comprehension benchmarks with one-click CSV export.
-6. **Editorial Overview & Offline-First PWA:** Includes an Overview landing page, 1-click **Save chapter offline** (IndexedDB + Service Worker), and Light / Dark / AAA High-Contrast themes.
+1. **Verified NCERT Class 10 Chapters (English & Hindi):** Pre-compiled, hand-verified chapters (*Electricity*, *Life Processes*, *Quadratic Equations*) ready to explore immediately with zero API key or network.
+2. **Multimodal Visual-to-Semantic-Graph Compiler:** Converts uploaded NCERT PDF pages or textbook photos into structured JSON (**Diagram Scene Graphs**, **2D Coordinate Plots**, and **Hierarchical Equation ASTs**) when configured with `GEMINI_API_KEY`, `OPENAI_API_KEY`, or `OPENROUTER_API_KEY` (with automatic Gemini model fallback `gemini-2.5-flash` → `gemini-3.5-flash-lite` and 1-shot schema self-repair). Without a key, arbitrary uploads are explicitly blocked rather than returning canned outputs.
+3. **Structural Validation & Educator Review Flags:**
+   - **What is checked:** Pydantic v2 JSON schema, NetworkX graph connectivity & dangling-edge pruning, AST-whitelisted SymPy expression parsing, and `< 0.80` extraction confidence flagging.
+   - **What is NOT checked automatically:** Semantic accuracy against the printed textbook image (e.g., whether an AI misread `30 Ω` as `80 Ω`) — which is why flagged and verified nodes support **Inline Educator Edit & Confirmation**.
+4. **Web Audio Spatial-Audio, Mono Mode & Pitch Sonification:**
+   - **Stereo Panning (`StereoPannerNode`)** maps diagram node X-position left-to-right in earphones, paired with verbal position cues (`"on the left"`, `"in the center"`, `"on the right"`).
+   - **Mono Toggle:** One-click **Stereo / Mono** switch in the header centers audio for mono earphones or single-ear hearing differences while keeping verbal spatial cues.
+   - **Logarithmic Pitch Sonification (`220 Hz – 880 Hz`)** lets learners hear 2D curves rise, chime at roots (`y = 0`), pulse at vertices, and fall.
+   - **Blindfold / Screen Curtain Mode (`Ctrl + B`)** hides the visual canvas for non-visual demonstration.
+5. **Context-Locked Bilingual Socratic Tutor (`en-IN` / `hi-IN`):** Press `Space` at any focused node or math term to ask voice or typed doubts grounded in the active node's verified graph facts, spoken via `edge-tts` (when online) or browser Web Speech API (offline), with adjustable **Speech Speed (`0.8×–1.5×`)**. Without an LLM key, the tutor falls back to deterministic template replies built from the focused node's verified data.
+6. **PDF Visual Accessibility Triage & Prototype Evaluation Runner:** `PyMuPDF` triage counts untagged figures, `/Alt` tags, and math-pattern anomalies per page; the timed runner logs prototype comparison trials to CSV.
+7. **Offline-First PWA:** 1-click **Save chapter offline** caches chapter JSON in IndexedDB (`~20–30 KB` per chapter) alongside a Service Worker app shell.
 
 ---
 
-## Quick Start
+## Quick Start (2-Minute Setup)
 
-### 1. Configure Optional LLM API Key
-Copy `.env.example` to `.env` in `D:\EchoSTEM\`:
 ```bash
-copy .env.example .env
-```
-Add your preferred key (`GEMINI_API_KEY` recommended for Gemini 2.5 Flash, or `OPENAI_API_KEY` / `OPENROUTER_API_KEY`).  
-*Even without an API key, EchoSTEM runs immediately in Demo Mode with 3 pre-compiled NCERT Class 10 chapters (*Electricity*, *Life Processes*, *Quadratic Equations*), live upload compilation, and grounded bilingual tutoring.*
-
-### 2. Run Backend & Frontend
-Option A — One-command launcher (Windows PowerShell):
-```powershell
-.\start_dev.ps1
+git clone https://github.com/car-ui/echostem.git
+cd echostem
 ```
 
-Option B — Manual two terminals:
+### 1. Backend Setup (Python 3.11+)
 ```powershell
-# Terminal 1: Backend (http://127.0.0.1:8000)
-cd D:\EchoSTEM\backend
+cd backend
+python -m venv .venv
+.\.venv\Scripts\pip install -r requirements.txt
 .\.venv\Scripts\uvicorn.exe app.main:app --reload --port 8000
+```
+*(Optional for live PDF/photo compilation & generative tutoring: copy `.env.example` to `.env` in the repo root and set `GEMINI_API_KEY=...`.)*
 
-# Terminal 2: Frontend (http://localhost:5173)
-cd D:\EchoSTEM\frontend
+### 2. Frontend Setup (Node 20+)
+```powershell
+cd frontend
+npm install
 npm run dev
 ```
+Open **`http://localhost:5173`** (or run `.\start_dev.ps1` from the repo root on Windows).
 
 ### 3. Run Automated Tests
 ```powershell
-cd D:\EchoSTEM\backend
+cd backend
 .\.venv\Scripts\pytest.exe -v
 ```
+*(Tested on Windows 11, Python 3.11.9, Node v25.3.0, Chromium/Edge desktop & 420 px mobile viewport.)*
 
 ---
 
-## WCAG 2.2 AA Keyboard Shortcuts
+## Keyboard Shortcuts (Explore View)
 - `←` / `→` : Step across diagram nodes, plot points, or sibling equation terms
 - `↑` / `↓` : Follow circuit/organ flow, jump curve landmarks (roots/vertices), or drill into equation children
-- `P` : Play guided spatial tour / continuous 2D curve pitch sweep
+- `P` : Play guided spatial tour / continuous 2D curve pitch sweep / full equation
 - `R` : Repeat active node/point/term
-- `L` : Toggle language (`English en-IN` ↔ `हिंदी hi-IN`)
-- `Space` : Push-to-Talk Bilingual Socratic Voice Tutor
-- `Ctrl + B` : Toggle Blindfold / Screen Curtain Mode
+- `L` : Toggle language (`English` ↔ `हिंदी`)
+- `Space` : Push-to-Talk Bilingual Socratic Tutor
+- `Ctrl + B` : Toggle Screen Curtain Mode
+
+---
+
+## Known Limitations & Data Privacy
+- **Live Compilation Requires an API Key:** Uploaded pages and voice-transcribed questions are sent to the configured LLM provider (`GEMINI_API_KEY` / `OPENAI_API_KEY` / `OPENROUTER_API_KEY`) when online; `edge-tts` calls Microsoft's public TTS endpoint when online and falls back to local browser speech offline. No student accounts or PII are collected.
+- **Usability Validation Status:** The Comprehension Lab is a prototype evaluation runner; controlled usability trials with blind and low-vision learners using their own screen readers (NVDA / TalkBack) are required before claiming comprehension gains.
+- **Storage:** Chapter packs and benchmark runs are stored as local JSON files for single-user prototype execution, not a multi-user database.
