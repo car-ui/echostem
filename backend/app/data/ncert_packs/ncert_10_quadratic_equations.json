@@ -79,7 +79,7 @@
       },
       "figure_ref": "NCERT Class 10 Math Ch. 4 Section 4.4",
       "latex": "x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}",
-      "sympy_raw": "Eq(x, (-b + sqrt(b**2 - 4*a*c)) / (2*a))",
+      "sympy_raw": "Tuple(Eq(x, (-b + sqrt(b**2 - 4*a*c)) / (2*a)), Eq(x, (-b - sqrt(b**2 - 4*a*c)) / (2*a)))",
       "summary": {
         "en": "Solves any quadratic equation a x squared + b x + c = 0. The discriminant (b squared minus 4 a c) inside the square root determines whether roots are two distinct real numbers, equal, or non-real.",
         "hi": "किसी भी द्विघात समीकरण ax² + bx + c = 0 के मूल ज्ञात करता है। वर्गमूल के अंदर स्थित विविक्तकर (b² - 4ac) तय करता है कि मूल दो भिन्न वास्तविक, समान, या अवास्तविक होंगे।"

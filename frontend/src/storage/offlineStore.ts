@@ -43,10 +43,6 @@ export async function loadCachedChapterPacks(): Promise<ChapterPack[]> {
 }
 
 export async function saveSingleCachedPack(pack: ChapterPack): Promise<void> {
-  try {
-    const db = await getDb();
-    await db.put(PACK_STORE, pack);
-  } catch {
-    // Graceful no-op
-  }
+  const db = await getDb();
+  await db.put(PACK_STORE, pack);
 }

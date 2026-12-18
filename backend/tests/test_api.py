@@ -169,6 +169,38 @@ def test_upload_magic_bytes_out_of_range_page_and_tts_rate_validation():
     assert bad_focus.status_code == 400
 
 
+def test_tutor_distinguishes_battery_resistor_and_voltmeter_removal(monkeypatch):
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "llm_provider", "demo")
+    elec = client.get("/api/packs/ncert-10-electricity").json()
+    circuit = elec["elements"][0]
+
+    def ask(node_id: str) -> str:
+        r = client.post(
+            "/api/tutor/ask",
+            json={
+                "pack_id": elec["id"],
+                "element": circuit,
+                "focused_node_id": node_id,
+                "language": "en",
+                "question": "What happens if this is disconnected?",
+                "history": [],
+            },
+        )
+        assert r.status_code == 200
+        return r.json()["answer"].lower()
+
+    bat_ans = ask("battery")
+    assert "breaks the entire circuit" in bat_ans and "zero" in bat_ans
+
+    res_ans = ask("resistor_r2")
+    assert "without stopping the other parallel branches" in res_ans
+
+    vm_ans = ask("voltmeter")
+    assert "does not break the circuit" in vm_ans and "voltage reading" in vm_ans
+
+
 def test_benchmark_recording_and_csv_export():
     client.delete("/api/audit/benchmarks")
 

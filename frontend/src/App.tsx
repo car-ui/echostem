@@ -203,7 +203,7 @@ export function App() {
   return (
     <>
       <a href="#main" className="skip-link">{t(language, 'skip')}</a>
-      <div role="status" aria-live="assertive" aria-atomic="true" className="sr-only">{caption}</div>
+      <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">{caption}</div>
 
       <header className="topbar">
         <div className="topbar-in">

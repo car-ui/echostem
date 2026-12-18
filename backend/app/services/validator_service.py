@@ -18,7 +18,7 @@ from app.models.schemas import (
 )
 
 
-_ALLOWED_FUNCS = {"Eq", "sqrt", "Rational", "Abs"}
+_ALLOWED_FUNCS = {"Eq", "sqrt", "Rational", "Abs", "Tuple"}
 
 
 def _assert_safe_expression(expr: str, known_names: set[str]) -> None:
@@ -199,8 +199,11 @@ def validate_equation_tree(eq_tree: EquationTree) -> EquationTree:
     raw_expr = (eq_tree.sympy_raw or "").strip()
     if raw_expr:
         try:
+            from sympy import Tuple
+
             local_ns = {
                 "Eq": Eq,
+                "Tuple": Tuple,
                 **{
                     name: Symbol(name)
                     for name in [

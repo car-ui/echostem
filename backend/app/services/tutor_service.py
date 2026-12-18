@@ -105,19 +105,58 @@ def _demo_socratic_reply(req: TutorRequest, focus_label: str, facts: list[str]) 
 
         if any(w in q_low for w in ("remove", "disconnect", "hata", "cut", "double", "dugna", "badha")):
             if req.element.id == "elec-parallel-circuit":
-                if lang == "hi":
-                    ans = (
-                        f"आप अभी {node.label.hi} पर हैं। समांतर परिपथ में हर शाखा स्वतंत्र रूप से पूरा 6 वोल्ट विभवांतर पाती है। "
-                        f"यदि एक शाखा का प्रतिरोध बढ़ता है या उसे हटाया जाता है, तो उस शाखा की धारा घटती या शून्य हो जाती है, "
-                        f"पर बाकी समांतर शाखाएँ सामान्य रूप से काम करती रहती हैं।"
-                    )
-                    follow = "क्या आप अनुमान लगा सकते हैं कि कुल ऐमीटर धारा I बढ़ेगी या घटेगी?"
+                if node.role == "resistor":
+                    if lang == "hi":
+                        ans = (
+                            f"आप अभी {node.label.hi} पर हैं। समांतर परिपथ में हर शाखा स्वतंत्र रूप से पूरा 6 वोल्ट विभवांतर पाती है। "
+                            f"यदि इस प्रतिरोधक का मान बढ़ता है या इसे हटाया जाता है, तो केवल इसी शाखा की धारा घटती या शून्य हो जाती है, "
+                            f"जबकि बाकी समांतर शाखाएँ 6 वोल्ट पर सामान्य रूप से काम करती रहती हैं।"
+                        )
+                        follow = "क्या आप अनुमान लगा सकते हैं कि कुल ऐमीटर धारा I बढ़ेगी या घटेगी?"
+                    else:
+                        ans = (
+                            f"You are focused on {node.label.en}. Because every parallel branch independently receives the full 6 volts, "
+                            f"increasing or disconnecting this resistor lowers only its own branch current without stopping the other parallel branches."
+                        )
+                        follow = "Based on that, do you think the main ammeter reading will increase or decrease?"
+                elif node.id in ("battery", "plug_key", "ammeter"):
+                    if lang == "hi":
+                        ans = (
+                            f"सावधानी: आप अभी {node.label.hi} पर हैं, जो मुख्य श्रेणी पथ में है। "
+                            f"इसे हटाने या खोलने पर पूरा परिपथ खुल जाता है और तीनों प्रतिरोधकों (R1, R2, R3) में धारा शून्य हो जाती है।"
+                        )
+                        follow = "यदि इसके बजाय केवल एक समांतर शाखा (जैसे R2) हटाई जाती, तो क्या होता?"
+                    else:
+                        ans = (
+                            f"Careful: you are focused on {node.label.en}, which sits in the main series path. "
+                            f"Disconnecting or opening it breaks the entire circuit, so current through all three resistors (R1, R2, and R3) drops to zero."
+                        )
+                        follow = "How would that differ from disconnecting just one parallel branch like R2?"
+                elif node.id == "voltmeter":
+                    if lang == "hi":
+                        ans = (
+                            f"आप {node.label.hi} पर हैं, जो X और Y के समांतर जुड़ा मापक यंत्र है। "
+                            f"वोल्टमीटर हटाने पर परिपथ बंद रहता है और तीनों प्रतिरोधक 6 वोल्ट पर काम करते रहते हैं — केवल विभवांतर की रीडिंग नहीं दिखती।"
+                        )
+                        follow = "क्या वोल्टमीटर के समांतर जुड़े होने के कारण मुख्य धारा उस से होकर गुजरती है?"
+                    else:
+                        ans = (
+                            f"You are focused on {node.label.en}, a measurement instrument wired across X and Y. "
+                            f"Removing the voltmeter does not break the circuit — R1, R2, and R3 all continue running at 6 volts; you only lose the voltage reading."
+                        )
+                        follow = "Does main circuit current pass through the ideal voltmeter or through the resistor branches?"
                 else:
-                    ans = (
-                        f"You are focused on {node.label.en}. Because every parallel branch independently receives the full 6 volts, "
-                        f"increasing or disconnecting this resistor lowers its own branch current without stopping the other parallel branches."
-                    )
-                    follow = "Based on that, do you think the main ammeter reading will increase or decrease?"
+                    if lang == "hi":
+                        ans = (
+                            f"आप अभी {node.label.hi} पर हैं: {desc}। इसे हटाने का प्रभाव इस पर निर्भर करेगा कि यह मुख्य पथ में है या समांतर शाखा में।"
+                        )
+                        follow = "क्या आप तीर कुंजी से इसके जुड़े घटकों की जाँच करना चाहेंगे?"
+                    else:
+                        ans = (
+                            f"You are focused on {node.label.en}: {desc} "
+                            f"The effect of removing this component depends on whether it interrupts the main loop or a single branch."
+                        )
+                        follow = "Would you like to check its connected components with the arrow keys?"
             else:
                 if lang == "hi":
                     ans = (
