@@ -1,46 +1,122 @@
-# EchoSTEM — Spatial-Audio & Semantic Graph Navigator for Blind & Low-Vision STEM Learners
+<div align="center">
 
-> **AnitaB.org India — GHCI 27 Hackathon** | Problem Statement 2: *Accessible Learning*  
-> **Target Learner Group:** Blind & low-vision Class 9–12 STEM learners in India  
-> **Target Barrier:** Visual STEM diagrams (circuits, biology pathways, 2D plots) and multi-step equations in NCERT/DIKSHA PDFs announced as `"Image"` or garbled text by screen readers.
+# EchoSTEM
 
----
+**Turn selected Indian STEM diagrams, graphs, and equations into structured, navigable audio experiences.**
 
-## Key Capabilities
+Built for **AnitaB.org India — GHCI 27 Hackathon** · *Problem Statement 2: Accessible Learning*
 
-1. **Verified NCERT Class 10 Chapters (English & Hindi):** Pre-compiled, hand-verified chapters (*Electricity*, *Life Processes*, *Quadratic Equations*) ready to explore immediately with zero API key or network.
-2. **Multimodal Visual-to-Semantic-Graph Compiler:** Converts uploaded NCERT PDF pages or textbook photos into structured JSON (**Diagram Scene Graphs**, **2D Coordinate Plots**, and **Hierarchical Equation ASTs**) when configured with `GEMINI_API_KEY`, `OPENAI_API_KEY`, or `OPENROUTER_API_KEY` (with automatic Gemini model fallback `gemini-2.5-flash` → `gemini-3.5-flash-lite` and 1-shot schema self-repair). Without a key, arbitrary uploads are explicitly blocked rather than returning canned outputs.
-3. **Structural Validation & Educator Review Flags:**
-   - **What is checked:** Pydantic v2 JSON schema, NetworkX graph connectivity & dangling-edge pruning, AST-whitelisted SymPy expression parsing, and `< 0.80` extraction confidence flagging.
-   - **What is NOT checked automatically:** Semantic accuracy against the printed textbook image (e.g., whether an AI misread `30 Ω` as `80 Ω`) — which is why flagged and verified nodes support **Inline Educator Edit & Confirmation**.
-4. **Web Audio Spatial-Audio, Mono Mode & Pitch Sonification:**
-   - **Stereo Panning (`StereoPannerNode`)** maps diagram node X-position left-to-right in earphones, paired with verbal position cues (`"on the left"`, `"in the center"`, `"on the right"`).
-   - **Mono Toggle:** One-click **Stereo / Mono** switch in the header centers audio for mono earphones or single-ear hearing differences while keeping verbal spatial cues.
-   - **Logarithmic Pitch Sonification (`220 Hz – 880 Hz`)** lets learners hear 2D curves rise, chime at roots (`y = 0`), pulse at vertices, and fall.
-   - **Blindfold / Screen Curtain Mode (`Ctrl + B`)** hides the visual canvas for non-visual demonstration.
-5. **Context-Locked Bilingual Socratic Tutor (`en-IN` / `hi-IN`):** Press `Space` at any focused node or math term to ask voice or typed doubts grounded in the active node's verified graph facts, spoken via `edge-tts` (when online) or browser Web Speech API (offline), with adjustable **Speech Speed (`0.8×–1.5×`)**. Without an LLM key, the tutor falls back to deterministic template replies built from the focused node's verified data.
-6. **PDF Visual Accessibility Triage & Prototype Evaluation Runner:** `PyMuPDF` triage counts untagged figures, `/Alt` tags, and math-pattern anomalies per page; the timed runner logs prototype comparison trials to CSV.
-7. **Offline-First PWA:** 1-click **Save chapter offline** caches chapter JSON in IndexedDB (`~20–30 KB` per chapter) alongside a Service Worker app shell.
+[![CI](https://github.com/car-ui/echostem/actions/workflows/ci.yml/badge.svg)](https://github.com/car-ui/echostem/actions/workflows/ci.yml)
+![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688?logo=fastapi&logoColor=white)
+![React 19](https://img.shields.io/badge/React-19-20232A?logo=react&logoColor=61DAFB)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?logo=typescript&logoColor=white)
+![Bilingual](https://img.shields.io/badge/Language-English%20%7C%20%E0%A4%B9%E0%A4%BF%E0%A4%82%E0%A4%A6%E0%A5%80-1d4ed8)
+
+[Overview](#overview) · [Architecture](#architecture) · [Core Modalities](#core-modalities) · [Quick Start](#quick-start) · [Keyboard Controls](#keyboard-controls) · [Validation & Limits](#validation-privacy--known-limitations)
+
+</div>
 
 ---
 
-## Quick Start (2-Minute Setup)
+## Overview
+
+When assistive technology encounters a circuit diagram, coordinate plot, or multi-step equation in an Indian digital textbook (NCERT/DIKSHA), screen readers often expose only `"Image"` or flattened, ambiguous math text. Flat alt-text paragraphs can describe *what* is pictured, but they make it hard to trace connections, hear a curve cross zero, or step inside a fraction.
+
+**EchoSTEM** replaces passive descriptions with **structured, keyboard-first, bilingual (English & Hindi) exploration** — running in any modern browser with standard earphones and zero specialized hardware.
+
+| Dimension | Standard Screen Reader on Untagged PDF | EchoSTEM |
+| :--- | :--- | :--- |
+| **Diagrams (Circuits, Biology)** | Announces `"Image"` or flat paragraph | Node-edge scene graph with **stereo/mono cues**, verbal `top/middle/bottom + left/center/right` position, and typed incoming/outgoing branches |
+| **2D Plots (V–I, Parabolas)** | Static image, curve shape hidden | **Logarithmic pitch sonification** (`220–880 Hz`), Desmos-inspired soft **hush noise when `y < 0`**, landmark chimes, and **Unicode Braille curve strip** |
+| **Equations** | Flat string (boundaries lost) | **Native `<math>` MathML** + drillable AST tree (`numerator` → `sqrt` → `discriminant`) |
+| **Doubt Resolution** | None built in | Node-focused **English / Hindi Socratic tutor** with editable voice transcripts and adjustable speech rate (`0.8×–1.5×`) |
+| **Uncertainty & Errors** | Silent | Low-confidence labels trigger audible cautions and **inline educator edit + confirmation** |
+
+---
+
+## Core Modalities
+
+### 1. Diagram Scene Graphs
+Walk node by node through electrical circuits and biology pathways using arrow keys. Each edge carries a **semantic type** (`current_flow`, `measures_across`, `anatomical_flow`, `structural_boundary`) so a voltmeter connected *across* a parallel network is never narrated as a series current-flow step.
+
+### 2. Pitch-Sonified 2D Plots + Braille Strip
+- **Pitch:** Logarithmic frequency scaling (`220 Hz` → `880 Hz`, two clean octaves) maps `y`-values directly to tone height.
+- **Negative `y` Texture:** Soft band-passed noise signals the exact moment a curve dips below the x-axis (`y < 0`).
+- **Landmarks:** Double chimes mark roots (`y = 0`); harmonic bells mark turning points (vertices).
+- **Tactile Braille Output:** A live **Unicode Braille sparkline** (`U+2800–U+28FF`) mirrors the curve shape for refreshable Braille displays.
+- **Calibration:** One-click **`Test L · C · R`** stereo check inside *Display & Audio*, plus a **Mono** toggle for single-ear listening or mono earphones.
+
+### 3. Hierarchical Equation Trees & Native MathML
+Rendered with native semantic **`<math display="block">` MathML** for screen readers (NVDA/MathCAT, VoiceOver, TalkBack) alongside an interactive AST tree you can drill into (`↑` parent, `↓` child, `←/→` sibling terms).
+
+### 4. Bundled NCERT Class 10 Chapters (English & Hindi)
+Ready to explore immediately with zero API key or network:
+- **Physics — Chapter 11 (Electricity):** Resistors in Parallel (Fig 11.6), Ohm's Law V–I Graph (Fig 11.3), Equivalent Resistance Equation (Eq 11.18)
+- **Biology — Chapter 5 (Life Processes):** Human Heart Double Circulation (Fig 5.10–5.11), Nephron Simplified Overview (Fig 5.14)
+- **Mathematics — Chapter 4 (Quadratic Equations):** Parabola `y = x² − 3x − 4` with roots & vertex, Quadratic Formula (both `±` root branches encoded symbolically)
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+    U["Learner / Educator<br/>(Keyboard · Earphones · Voice)"] --> FE["React 19 + TS PWA<br/>(Newsreader / Inter / Hindi)"]
+    FE --> DSP["Web Audio DSP<br/>(Stereo/Mono · Pitch · Hush · Braille)"]
+    FE --> IDB["IndexedDB Cache<br/>(Saved Offline Chapters)"]
+
+    FE -->|"/api/*"| API["FastAPI Gateway<br/>(X-Request-ID · Streaming Caps)"]
+    API --> ING["PyMuPDF & Pillow<br/>(Magic Bytes · Pixel Limits)"]
+    ING --> VLM["Multimodal Compiler<br/>(Gemini / OpenAI / OpenRouter)"]
+    VLM --> VAL["Structural Validation Gate<br/>(Pydantic · NetworkX · SymPy AST)"]
+    VAL --> STORE["Atomic Pack Store<br/>(Provenance · Educator Review)"]
+    API --> TUTOR["Node-Focused Tutor<br/>(Canonical Server Lookup)"]
+    API --> TTS["Neural Bilingual TTS<br/>(edge-tts · Atomic Disk Cache)"]
+```
+
+### API Surface
+| Method | Endpoint | Purpose |
+| :--- | :--- | :--- |
+| `GET` | `/api/health` | Service status, version, active provider, loaded pack count, storage health |
+| `GET` | `/api/packs` | List bundled & saved chapter packs (deep-copied reads) |
+| `POST` | `/api/packs/compiled` | Persist a compiled element into the local Custom Compiled Library |
+| `PATCH` | `/api/packs/{pack_id}/elements/{el_id}/nodes/{node_id}` | Inline educator label/description edit & verification (preserves original model confidence + `verified_at`) |
+| `POST` | `/api/compile` | Stream-capped PDF page or image → structured JSON + `SourceProvenance` + structural checks |
+| `POST` | `/api/tutor/ask` | Node-focused bilingual Socratic response (canonical server-side element lookup; HTTP `400` on invalid focus ID) |
+| `POST` | `/api/tts` | Neural `en-IN` / `hi-IN` speech with regex-validated rate and atomic disk cache (`200`-clip cap) |
+| `POST` | `/api/audit/pdf` | Heuristic PDF visual accessibility triage (`50`-page cap, thread-pool execution) |
+| `GET/POST/DELETE` | `/api/audit/benchmarks` | Prototype task-trial logger, weighted aggregates, CSV export (`DELETE` guarded by `ADMIN_TOKEN` / disabled in `production`) |
+
+---
+
+## Research & Open-Source Inspiration
+
+EchoSTEM builds on established accessibility patterns from the open-source community:
+- **[`xability/maidr`](https://github.com/xability/maidr)** *(UIUC)* — Multimodal Braille + Text + Sonification plot representation.
+- **Desmos Audio Trace** — Acoustic negative-`y` noise texture ("hush") and curve-sweep pitch intuition.
+- **[`julianna-langston/chart2music`](https://github.com/julianna-langston/chart2music)** — Audio-first onboarding and stereo/pitch calibration cues.
+- **[`daisy/MathCAT`](https://github.com/daisy/MathCAT)** & **Speech-Rule-Engine** — Native semantic `<math>` MathML presentation for assistive technologies.
+
+---
+
+## Quick Start
 
 ```bash
 git clone https://github.com/car-ui/echostem.git
 cd echostem
 ```
 
-### 1. Backend Setup (Python 3.11+)
+### 1. Backend (Python 3.11+)
 ```powershell
 cd backend
 python -m venv .venv
 .\.venv\Scripts\pip install -r requirements.txt
 .\.venv\Scripts\uvicorn.exe app.main:app --reload --port 8000
 ```
-*(Optional for live PDF/photo compilation & generative tutoring: copy `.env.example` to `.env` in the repo root and set `GEMINI_API_KEY=...`.)*
+*(Optional for live PDF/photo compilation & generative tutoring: copy `.env.example` to `.env` in the repo root and set `GEMINI_API_KEY`, `OPENAI_API_KEY`, or `OPENROUTER_API_KEY`.)*
 
-### 2. Frontend Setup (Node 20+)
+### 2. Frontend (Node 20+)
 ```powershell
 cd frontend
 npm install
@@ -48,27 +124,45 @@ npm run dev
 ```
 Open **`http://localhost:5173`** (or run `.\start_dev.ps1` from the repo root on Windows).
 
-### 3. Run Automated Tests
+### 3. Tests & Type-Checks
 ```powershell
+# Backend (22 automated tests — API, validators, security, tutor physics)
 cd backend
 .\.venv\Scripts\pytest.exe -v
+
+# Frontend (strict TypeScript + English/Hindi i18n parity + Vite build)
+cd ..\frontend
+npx tsc --noEmit && npm run build
 ```
-*(Tested on Windows 11, Python 3.11.9, Node v25.3.0, Chromium/Edge desktop & 420 px mobile viewport.)*
 
 ---
 
-## Keyboard Shortcuts (Explore View)
-- `←` / `→` : Step across diagram nodes, plot points, or sibling equation terms
-- `↑` / `↓` : Follow circuit/organ flow, jump curve landmarks (roots/vertices), or drill into equation children
-- `P` : Play guided spatial tour / continuous 2D curve pitch sweep / full equation
-- `R` : Repeat active node/point/term
-- `L` : Toggle language (`English` ↔ `हिंदी`)
-- `Space` : Push-to-Talk Bilingual Socratic Tutor
-- `Ctrl + B` : Toggle Screen Curtain Mode
+## Keyboard Controls
+
+| Shortcut | Action |
+| :--- | :--- |
+| `←` / `→` | Previous / next diagram node, plot point, or equation term |
+| `↑` / `↓` | Follow connection, jump curve landmark (root/vertex), or climb/drill equation tree |
+| `P` | Guided spatial tour, continuous curve pitch sweep, or read full equation |
+| `R` | Repeat current node, point, or sub-expression |
+| `L` | Toggle language (`English` ↔ `हिंदी`) |
+| `Space` | Push-to-talk voice capture (populates editable input before sending) |
+| `Ctrl + B` | Toggle **Curtain Mode** (hides visual panel / equation tree for non-visual practice) |
+| `Escape` | Close *Display & Audio* popover |
 
 ---
 
-## Known Limitations & Data Privacy
-- **Live Compilation Requires an API Key:** Uploaded pages and voice-transcribed questions are sent to the configured LLM provider (`GEMINI_API_KEY` / `OPENAI_API_KEY` / `OPENROUTER_API_KEY`) when online; `edge-tts` calls Microsoft's public TTS endpoint when online and falls back to local browser speech offline. No student accounts or PII are collected.
-- **Usability Validation Status:** The Comprehension Lab is a prototype evaluation runner; controlled usability trials with blind and low-vision learners using their own screen readers (NVDA / TalkBack) are required before claiming comprehension gains.
-- **Storage:** Chapter packs and benchmark runs are stored as local JSON files for single-user prototype execution, not a multi-user database.
+## Validation, Privacy & Known Limitations
+
+- **Structural validation ≠ visual verification:** Pydantic validates JSON shape, `bbox` finiteness, axis bounds, and unique IDs; NetworkX checks connectivity and flags dangling edges; AST-whitelisted SymPy (rejecting `bool`, unsafe calls, and exponents `> 12`) confirms symbolic parseability — *not* that the extracted diagram matches the printed textbook image. Uncertain nodes are flagged for educator review.
+- **Offline vs. online capabilities:** *Offline* supports navigating saved chapter packs (cached in IndexedDB via **Save chapter offline**), spatial tones, pitch sweeps, and browser speech synthesis fallback. *Online* is required for live multimodal compilation, cloud LLM tutoring, neural `edge-tts`, and network-backed browser speech recognition.
+- **Heuristic PDF triage:** The PDF triage tool counts embedded/vector figures, `/Alt` tags, and math-pattern anomalies as a diagnostic proxy. It does **not** report a measured screen-reader accessibility percentage.
+- **Evaluation status:** The *Prototype Evaluation Runner* collects anonymous timed task trials and computes weighted accuracy (`sum(correct) / sum(total)`). Structured usability sessions with blind and low-vision learners on NVDA/TalkBack are required before claiming learning gains.
+- **Privacy & storage:** No student accounts or PII are required. When live compilation or tutoring is enabled, uploaded pages and typed/transcribed questions are sent to the configured LLM provider. Persistence uses atomic local JSON files intended for single-user prototype execution.
+- **Tested environment:** Windows 11, Python 3.11.9, Node v25.3.0, Chromium/Edge desktop (`1280×800`) and mobile viewport (`420×800`).
+
+---
+
+<div align="center">
+<sub>EchoSTEM · Built for the AnitaB.org India GHCI 27 Hackathon · MIT-style open hackathon prototype</sub>
+</div>
