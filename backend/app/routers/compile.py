@@ -1,12 +1,17 @@
 """Live NCERT PDF Page / Textbook Photo Compilation endpoint."""
 from __future__ import annotations
 
+import io
 import logging
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from PIL import Image, UnidentifiedImageError
 
 from app.config import settings
 from app.models.schemas import CompileResponse
 from app.services.compiler_service import CompilerTargetType, compile_stem_upload
+
+# Guard against decompression-bomb images (e.g. tiny PNG expanding to gigabytes)
+Image.MAX_IMAGE_PIXELS = 25_000_000
 
 
 logger = logging.getLogger(__name__)
@@ -64,6 +69,17 @@ async def compile_upload(
         raise HTTPException(status_code=400, detail="Uploaded file is empty.")
     if not _has_valid_magic_bytes(raw_bytes, filename):
         raise HTTPException(status_code=400, detail="File contents do not match its file extension.")
+
+    if not filename.lower().endswith(".pdf"):
+        try:
+            with Image.open(io.BytesIO(raw_bytes)) as img:
+                w, h = img.size
+                if w > 8000 or h > 8000:
+                    raise HTTPException(status_code=400, detail="Image dimensions exceed 8000x8000 limit.")
+        except Image.DecompressionBombError:
+            raise HTTPException(status_code=400, detail="Image exceeds safe pixel limit.")
+        except (UnidentifiedImageError, OSError):
+            raise HTTPException(status_code=400, detail="Uploaded image is corrupted or unreadable.")
 
     try:
         return await compile_stem_upload(

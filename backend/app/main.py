@@ -1,7 +1,8 @@
 """EchoSTEM FastAPI Application Entrypoint."""
 from __future__ import annotations
 
-from fastapi import FastAPI
+import uuid
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
@@ -26,6 +27,14 @@ app.add_middleware(
 
 # Mount cached neural MP3 files
 app.mount("/audio", StaticFiles(directory=str(AUDIO_CACHE_DIR)), name="audio")
+
+
+@app.middleware("http")
+async def add_request_id_header(request: Request, call_next):
+    req_id = request.headers.get("X-Request-ID") or uuid.uuid4().hex[:12]
+    response = await call_next(request)
+    response.headers["X-Request-ID"] = req_id
+    return response
 
 app.include_router(packs.router)
 app.include_router(compile_router.router)

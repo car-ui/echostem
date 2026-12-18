@@ -119,7 +119,24 @@ export const PlotExplorer: React.FC<Props> = ({ plot, language, curtainMode, onT
               })}
               <polyline className="svg-curve" points={plot.points.map((p) => `${mx(p.x)},${my(p.y)}`).join(' ')} />
               {plot.points.map((p, i) => (
-                <circle key={i} className={`svg-dot${p.landmark ? ' mark' : ''}${i === idx ? ' on' : ''}`} cx={mx(p.x)} cy={my(p.y)} r={i === idx ? 2.6 : p.landmark ? 1.9 : 1.2} onClick={() => { onFocusPoint(i); speakPoint(i); }} />
+                <circle
+                  key={`${p.x}-${p.y}-${i}`}
+                  className={`svg-dot${p.landmark ? ' mark' : ''}${i === idx ? ' on' : ''}`}
+                  cx={mx(p.x)}
+                  cy={my(p.y)}
+                  r={i === idx ? 2.6 : p.landmark ? 1.9 : 1.2}
+                  tabIndex={0}
+                  role="button"
+                  aria-label={`${xs.label[language]} ${p.x}${xs.unit ? ' ' + xs.unit : ''}, ${ys.label[language]} ${p.y}${ys.unit ? ' ' + ys.unit : ''}${p.landmark ? ', ' + p.landmark[language] : ''}`}
+                  onClick={() => { onFocusPoint(i); speakPoint(i); }}
+                  onKeyDown={(ev) => {
+                    if (ev.key === 'Enter' || ev.key === ' ') {
+                      ev.preventDefault();
+                      onFocusPoint(i);
+                      speakPoint(i);
+                    }
+                  }}
+                />
               ))}
               <text className="svg-text" x="53" y="95" textAnchor="middle">{xs.label[language]}{xs.unit ? ` (${xs.unit})` : ''}</text>
               <text className="svg-text" x="4" y="49" textAnchor="middle" transform="rotate(-90 4 49)">{ys.label[language]}{ys.unit ? ` (${ys.unit})` : ''}</text>

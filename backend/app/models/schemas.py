@@ -8,6 +8,14 @@ from pydantic import BaseModel, Field, field_validator
 LanguageCode = Literal["en", "hi"]
 
 
+class SourceProvenance(BaseModel):
+    filename: Optional[str] = None
+    page_number: Optional[int] = None
+    provider: Optional[str] = None
+    schema_version: str = "1.0"
+    compiled_at: Optional[str] = None
+
+
 class BilingualText(BaseModel):
     en: str = Field(..., min_length=1, description="Indian English clear spoken text")
     hi: str = Field(..., min_length=1, description="Natural Hindi (Devanagari) spoken text")
@@ -83,6 +91,7 @@ class DiagramGraph(BaseModel):
     )
     nodes: list[DiagramNode] = Field(..., min_length=1)
     edges: list[DiagramEdge] = Field(default_factory=list)
+    provenance: Optional[SourceProvenance] = None
     validation: GraphValidationReport = Field(default_factory=GraphValidationReport)
 
     @field_validator("nodes")
@@ -151,6 +160,7 @@ class PlotSeries(BaseModel):
     static_alt_text: BilingualText
     confidence: float = Field(default=0.95, ge=0.0, le=1.0)
     needs_review: bool = False
+    provenance: Optional[SourceProvenance] = None
     validation: PlotValidationReport = Field(default_factory=PlotValidationReport)
 
 
@@ -191,6 +201,7 @@ class EquationTree(BaseModel):
     static_alt_text: BilingualText
     confidence: float = Field(default=0.96, ge=0.0, le=1.0)
     needs_review: bool = False
+    provenance: Optional[SourceProvenance] = None
     root: EquationNode
     validation: EquationValidationReport = Field(default_factory=EquationValidationReport)
 

@@ -391,6 +391,16 @@ async def compile_stem_upload(
         element = _parse_element_dict(repaired_json)
         self_repaired = True
 
+    from datetime import datetime, timezone
+    from app.models.schemas import SourceProvenance
+
+    element.provenance = SourceProvenance(
+        filename=filename,
+        page_number=page_number,
+        provider=provider_used,
+        schema_version="1.0",
+        compiled_at=datetime.now(timezone.utc).isoformat(),
+    )
     return CompileResponse(
         provider_used=provider_used,
         page_number=page_number,

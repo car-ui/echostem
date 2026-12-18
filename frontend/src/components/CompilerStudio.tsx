@@ -126,7 +126,9 @@ export const CompilerStudio: React.FC<Props> = ({ language, onOpenCompiledElemen
               <p className="meta" style={{ marginTop: '.3rem' }}>
                 {result.is_demo_sample
                   ? hi ? 'मापा नहीं गया (डेमो नमूना)' : 'Not measured (demo sample)'
-                  : hi ? `${result.audit_after_pct}% दृश्य सत्यापित है` : `${result.audit_after_pct}% of this visual is verified`}
+                  : hi
+                  ? `संरचनात्मक रूप से जाँचा गया · स्रोत सटीकता हेतु मानव समीक्षा आवश्यक (${result.audit_after_pct}% नोड बिना चेतावनी के)`
+                  : `Structurally validated · human source review still required (${result.audit_after_pct}% nodes unflagged)`}
                 {result.self_repaired && (hi ? ' · जाँच विफल होने के बाद स्वतः सुधारा गया' : ' · fixed automatically after a failed check')}
               </p>
               <p className="meta" style={{ marginTop: '.2rem' }}>{hi ? 'इंजन' : 'Engine'}: {result.provider_used}</p>

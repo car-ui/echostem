@@ -122,8 +122,13 @@ export const AuditBenchmarkLab: React.FC<Props> = ({ packs, language, onAnnounce
             <div className="grid-3">
               <div className="stat"><div className="meta">{hi ? 'पृष्ठ' : 'Pages'}</div><div className="big">{report.total_pages}</div></div>
               <div className="stat"><div className="meta">{hi ? 'बिना विवरण वाले चित्र' : 'Figures without a description'}</div><div className="big">{report.total_images_detected}</div></div>
-              <div className="stat"><div className="meta">{hi ? 'मापा गया स्क्रीन-रीडर कवरेज' : 'Measured screen-reader coverage'}</div><div className="big">{report.before_visual_access_pct}%</div></div>
+              <div className="stat"><div className="meta">{hi ? 'PDF /Alt टैग मिले' : 'PDF /Alt tags detected'}</div><div className="big">{report.tagged_alt_text_count}</div></div>
             </div>
+            <p className="meta" style={{ fontSize: '.83rem' }}>
+              {hi
+                ? 'स्क्रीन-रीडर परीक्षण पूर्ण: नहीं · दृश्य सटीकता समीक्षा: लंबित (यह केवल अनुमानित ट्राइएज स्कैन है)'
+                : 'Screen-reader testing completed: No · Source correctness reviewed: Pending (heuristic triage scan only)'}
+            </p>
           </div>
         )}
 

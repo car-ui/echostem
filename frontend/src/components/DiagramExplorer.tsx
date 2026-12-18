@@ -285,12 +285,27 @@ export const DiagramExplorer: React.FC<Props> = ({
             {outgoing.map((e) => {
               const target = byId.get(e.to);
               return target ? (
-                <button key={`${e.from}-${e.to}`} type="button" onClick={() => go(target)}>
+                <button key={`out-${e.from}-${e.to}`} type="button" onClick={() => go(target)}>
                   <span className="meta">{e.relation[language]}</span><br /><strong>{target.label[language]}</strong>
                 </button>
               ) : null;
             })}
           </div>
+          {incoming.length > 0 && (
+            <>
+              <p className="eyebrow" style={{ marginTop: '.9rem' }}>{language === 'hi' ? 'पीछे से जुड़ा हुआ' : 'Comes from'}</p>
+              <div className="links">
+                {incoming.map((e) => {
+                  const src = byId.get(e.from);
+                  return src ? (
+                    <button key={`in-${e.from}-${e.to}`} type="button" onClick={() => go(src)}>
+                      <strong>{src.label[language]}</strong> <span className="meta">({e.relation[language]})</span>
+                    </button>
+                  ) : null;
+                })}
+              </div>
+            </>
+          )}
           <div className="row" style={{ marginTop: '1rem' }}>
             <button type="button" className="btn btn-sm" onClick={() => step(-1)}>← {t(language, 'previous')}</button>
             <button type="button" className="btn btn-sm btn-primary" onClick={() => step(1)}>{t(language, 'next')} →</button>

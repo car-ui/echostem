@@ -66,7 +66,20 @@ export const SocraticTutorPanel: React.FC<Props> = ({ packId, element, focusedNo
     setError(null);
     setListening(true);
     onAnnounce(t(language, 'listening'));
-    stopRef.current = speechEngine.listenOnce(language, (tr) => { setListening(false); ask(tr); }, (m) => { setListening(false); setError(m); }, () => setListening(false));
+    stopRef.current = speechEngine.listenOnce(
+      language,
+      (tr) => {
+        setListening(false);
+        setQuestion(tr);
+        onAnnounce(
+          hi
+            ? `सुना गया: ${tr}। भेजने के लिए पूछें दबाएँ।`
+            : `Captured: ${tr}. Edit if needed and press Ask to send.`
+        );
+      },
+      (m) => { setListening(false); setError(m); },
+      () => setListening(false)
+    );
   };
 
   useEffect(() => {
