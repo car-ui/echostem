@@ -203,30 +203,33 @@ def test_benchmark_recording_and_csv_export():
 
 
 def test_educator_inline_edit_and_save_compiled_library(tmp_path):
+    import shutil
+    from app.config import NCERT_PACKS_DIR
     from app.services.pack_store import PackStore
     from app.routers import packs as packs_router
 
-    # Verify PATCH node endpoint updates label & clears needs_review
-    orig = client.get("/api/packs/ncert-10-electricity").json()
-    r3_before = next(n for n in orig["elements"][0]["nodes"] if n["id"] == "resistor_r3")
-    patch_resp = client.patch(
-        "/api/packs/ncert-10-electricity/elements/elec-parallel-circuit/nodes/resistor_r3",
-        json={
-            "label_en": r3_before["label"]["en"],
-            "label_hi": r3_before["label"]["hi"],
-            "teacher_verified": True,
-        },
-    )
-    assert patch_resp.status_code == 200
-    r3_after = next(n for n in patch_resp.json()["nodes"] if n["id"] == "resistor_r3")
-    assert r3_after["teacher_verified"] is True
-    assert r3_after["needs_review"] is False
-
-    # Verify POST /api/packs/compiled persists a compiled element in an isolated store
+    shutil.copy(NCERT_PACKS_DIR / "ncert_10_electricity.json", tmp_path / "ncert_10_electricity.json")
     isolated_store = PackStore(packs_dir=tmp_path)
     orig_store = packs_router.pack_store
     packs_router.pack_store = isolated_store
     try:
+        orig = client.get("/api/packs/ncert-10-electricity").json()
+        r3_before = next(n for n in orig["elements"][0]["nodes"] if n["id"] == "resistor_r3")
+        patch_resp = client.patch(
+            "/api/packs/ncert-10-electricity/elements/elec-parallel-circuit/nodes/resistor_r3",
+            json={
+                "label_en": r3_before["label"]["en"],
+                "label_hi": r3_before["label"]["hi"],
+                "teacher_verified": True,
+            },
+        )
+        assert patch_resp.status_code == 200
+        r3_after = next(n for n in patch_resp.json()["nodes"] if n["id"] == "resistor_r3")
+        assert r3_after["teacher_verified"] is True
+        assert r3_after["needs_review"] is False
+        assert r3_after["confidence"] == r3_before["confidence"]  # model confidence preserved
+        assert r3_after["verified_at"] is not None
+
         circuit = orig["elements"][0]
         save_resp = client.post("/api/packs/compiled", json=circuit)
         assert save_resp.status_code == 200

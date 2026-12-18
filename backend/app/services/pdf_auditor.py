@@ -24,7 +24,7 @@ def extract_page_for_compiler(
     """
     lower = filename.lower()
     if lower.endswith(".pdf"):
-        doc = pymupdf.open(stream=file_bytes, filetype="pdf")
+        doc = fitz.open(stream=file_bytes, filetype="pdf")
         try:
             if page_number < 1 or page_number > len(doc):
                 raise ValueError(f"Page number {page_number} is out of range (PDF has {len(doc)} page(s)).")
