@@ -31,7 +31,11 @@ def _extract_focus_context(element: StemElement, focused_node_id: str, lang: str
     facts: list[str] = []
 
     if isinstance(element, DiagramGraph):
-        node = next((n for n in element.nodes if n.id == focused_node_id), element.nodes[0])
+        if not element.nodes:
+            raise ValueError("Diagram has no nodes to focus on.")
+        node = next((n for n in element.nodes if n.id == focused_node_id), None)
+        if node is None:
+            raise ValueError(f"Unknown diagram node ID '{focused_node_id}'. Please select a valid node.")
         facts.append(f"Diagram: {element.title.en} ({element.figure_ref})")
         facts.append(f"Active Node: {node.label.en} | Role: {node.role} | Value: {node.value or 'N/A'}")
         facts.append(f"Position: x={node.x:.2f} (0=left, 1=right), y={node.y:.2f} (0=top, 1=bottom)")
@@ -50,12 +54,16 @@ def _extract_focus_context(element: StemElement, focused_node_id: str, lang: str
         return node.label.hi if lang == "hi" else node.label.en, facts
 
     if isinstance(element, PlotSeries):
-        idx = 0
-        if focused_node_id.startswith("pt_"):
-            try:
-                idx = max(0, min(int(focused_node_id.split("_")[1]), len(element.points) - 1))
-            except ValueError:
-                idx = 0
+        if not element.points:
+            raise ValueError("Plot has no points to focus on.")
+        if not focused_node_id.startswith("pt_"):
+            raise ValueError(f"Invalid plot focus ID '{focused_node_id}'. Expected 'pt_<index>'.")
+        try:
+            idx = int(focused_node_id.split("_", 1)[1])
+        except ValueError as exc:
+            raise ValueError(f"Invalid plot focus ID '{focused_node_id}'.") from exc
+        if idx < 0 or idx >= len(element.points):
+            raise ValueError(f"Plot point index {idx} is out of range (0..{len(element.points) - 1}).")
         pt = element.points[idx]
         facts.append(f"2D Graph: {element.title.en} ({element.equation_hint})")
         facts.append(f"X-Axis: {element.x_axis.label.en} ({element.x_axis.unit}), Y-Axis: {element.y_axis.label.en} ({element.y_axis.unit})")

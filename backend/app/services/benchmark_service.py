@@ -77,8 +77,10 @@ def get_benchmark_aggregate() -> BenchmarkAggregate:
     ctrl = [r for r in runs if r.mode == "control_static_alt"]
     echo = [r for r in runs if r.mode == "echostem_spatial"]
 
-    ctrl_acc = round(sum(r.accuracy_pct for r in ctrl) / len(ctrl), 1) if ctrl else 0.0
-    echo_acc = round(sum(r.accuracy_pct for r in echo) / len(echo), 1) if echo else 0.0
+    ctrl_total_q = sum(r.total_questions for r in ctrl)
+    echo_total_q = sum(r.total_questions for r in echo)
+    ctrl_acc = round((sum(r.correct_answers for r in ctrl) / ctrl_total_q) * 100.0, 1) if ctrl_total_q else 0.0
+    echo_acc = round((sum(r.correct_answers for r in echo) / echo_total_q) * 100.0, 1) if echo_total_q else 0.0
 
     ctrl_time = round(sum(r.total_time_sec for r in ctrl) / len(ctrl), 1) if ctrl else 0.0
     echo_time = round(sum(r.total_time_sec for r in echo) / len(echo), 1) if echo else 0.0

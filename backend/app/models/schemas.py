@@ -33,8 +33,10 @@ class DiagramNode(BaseModel):
     @field_validator("bbox")
     @classmethod
     def check_bbox_bounds(cls, v: list[float]) -> list[float]:
-        if any(coord < 0.0 or coord > 1.0 for coord in v):
-            raise ValueError("bbox coordinates must be normalized in [0, 1]")
+        import math
+
+        if any(not math.isfinite(coord) or coord < 0.0 or coord > 1.0 for coord in v):
+            raise ValueError("bbox coordinates must be finite and normalized in [0, 1]")
         if v[0] > v[2] or v[1] > v[3]:
             raise ValueError("bbox must be ordered [x1, y1, x2, y2] with x1 <= x2 and y1 <= y2")
         return v
@@ -102,6 +104,23 @@ class PlotAxis(BaseModel):
     unit: str = ""
 
     model_config = {"populate_by_name": True}
+
+    @field_validator("min_val", "max_val")
+    @classmethod
+    def check_finite_bound(cls, v: float) -> float:
+        import math
+
+        if not math.isfinite(v):
+            raise ValueError("Axis bounds must be finite numbers")
+        return v
+
+    @field_validator("max_val")
+    @classmethod
+    def check_max_gt_min(cls, v: float, info) -> float:
+        min_v = info.data.get("min_val")
+        if min_v is not None and v <= min_v:
+            raise ValueError("Axis max must be strictly greater than min")
+        return v
 
 
 class PlotPoint(BaseModel):

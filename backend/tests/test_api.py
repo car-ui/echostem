@@ -153,6 +153,21 @@ def test_upload_magic_bytes_out_of_range_page_and_tts_rate_validation():
     bad_tts = client.post("/api/tts", json={"text": "Hello", "language": "en", "rate": "+999%"})
     assert bad_tts.status_code == 422
 
+    # Invalid tutor focus ID rejected with 400 (never silently falls back to node 0)
+    elec = client.get("/api/packs/ncert-10-electricity").json()
+    bad_focus = client.post(
+        "/api/tutor/ask",
+        json={
+            "pack_id": elec["id"],
+            "element": elec["elements"][0],
+            "focused_node_id": "nonexistent_node",
+            "language": "en",
+            "question": "What is this?",
+            "history": [],
+        },
+    )
+    assert bad_focus.status_code == 400
+
 
 def test_benchmark_recording_and_csv_export():
     client.delete("/api/audit/benchmarks")

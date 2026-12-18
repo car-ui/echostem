@@ -63,7 +63,7 @@ const en = {
 
 type Key = keyof typeof en;
 
-const hi: Partial<Record<Key, string>> = {
+const hi: Record<Key, string> = {
   skip: 'मुख्य सामग्री पर जाएँ',
   home: 'परिचय',
   explore: 'अन्वेषण',

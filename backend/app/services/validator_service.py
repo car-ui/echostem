@@ -41,8 +41,12 @@ def _assert_safe_expression(expr: str, known_names: set[str]) -> None:
             if node.id not in known_names and node.id not in _ALLOWED_FUNCS:
                 raise ValueError(f"unknown symbol '{node.id}'")
         elif isinstance(node, ast.Constant):
-            if not isinstance(node.value, (int, float)):
+            if isinstance(node.value, bool) or not isinstance(node.value, (int, float)):
                 raise ValueError("only numeric constants allowed")
+        elif isinstance(node, ast.BinOp) and isinstance(node.op, ast.Pow):
+            if isinstance(node.right, ast.Constant) and isinstance(node.right.value, (int, float)):
+                if abs(node.right.value) > 12:
+                    raise ValueError("exponent magnitude exceeds safe limit (12)")
         elif not isinstance(
             node,
             (ast.Expression, ast.BinOp, ast.UnaryOp, ast.Load, ast.Add, ast.Sub,

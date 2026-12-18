@@ -10,7 +10,13 @@ import type { PlotPoint, PlotSeries } from '../types/stem';
 class SpatialAudioEngine {
   private ctx: AudioContext | null = null;
   private sweepCancelToken = 0;
+  private activeOscs = new Set<OscillatorNode>();
   public spatialEnabled = true;
+
+  private trackOsc(osc: OscillatorNode): void {
+    this.activeOscs.add(osc);
+    osc.onended = () => this.activeOscs.delete(osc);
+  }
 
   public ensureContext(): AudioContext {
     if (!this.ctx) {
@@ -62,6 +68,7 @@ class SpatialAudioEngine {
     gain.connect(panner);
     panner.connect(ctx.destination);
 
+    this.trackOsc(osc);
     osc.start(now);
     osc.stop(now + 0.24);
 
@@ -127,6 +134,7 @@ class SpatialAudioEngine {
     osc.connect(gain);
     gain.connect(panner);
     panner.connect(ctx.destination);
+    this.trackOsc(osc);
     osc.start(now);
     osc.stop(now + durationSec + 0.02);
 
@@ -180,6 +188,14 @@ class SpatialAudioEngine {
 
   public stopSweep(): void {
     this.sweepCancelToken++;
+    for (const osc of this.activeOscs) {
+      try {
+        osc.stop();
+      } catch {
+        // already stopped
+      }
+    }
+    this.activeOscs.clear();
   }
 
   /**

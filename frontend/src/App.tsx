@@ -29,7 +29,10 @@ export function App() {
 
   const [language, setLanguage] = useState<LanguageCode>('en');
   const [curtainMode, setCurtainMode] = useState(false);
-  const [theme, setTheme] = useState<Theme>(() => (localStorage.getItem('echostem.theme') as Theme) || 'system');
+  const [theme, setTheme] = useState<Theme>(() => {
+    const saved = localStorage.getItem('echostem.theme');
+    return saved === 'system' || saved === 'light' || saved === 'dark' || saved === 'contrast' ? saved : 'system';
+  });
   const [fontScale, setFontScale] = useState(1);
   const [speechRate, setSpeechRate] = useState(1.0);
   const [spatialMode, setSpatialMode] = useState(true);
@@ -73,18 +76,22 @@ export function App() {
 
   useEffect(() => {
     let mounted = true;
-    fetchChapterPacks().then(({ packs: loaded, fromOfflineCache }) => {
-      if (!mounted) return;
-      setPacks(loaded);
-      setOffline(fromOfflineCache);
-      if (loaded.length === 0) {
-        setStatus('failed');
-        return;
-      }
-      setSelectedPackId(loaded[0].id);
-      setSelectedElementId(loaded[0].elements[0].id);
-      setStatus('ready');
-    });
+    fetchChapterPacks()
+      .then(({ packs: loaded, fromOfflineCache }) => {
+        if (!mounted) return;
+        setPacks(loaded);
+        setOffline(fromOfflineCache);
+        if (loaded.length === 0) {
+          setStatus('failed');
+          return;
+        }
+        setSelectedPackId(loaded[0].id);
+        setSelectedElementId(loaded[0].elements[0].id);
+        setStatus('ready');
+      })
+      .catch(() => {
+        if (mounted) setStatus('failed');
+      });
     fetchHealth().then((h) => mounted && setLlmProvider(h.llm_provider)).catch(() => {});
     return () => {
       mounted = false;
@@ -133,13 +140,18 @@ export function App() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && settingsOpen) {
+        e.preventDefault();
+        setSettingsOpen(false);
+        return;
+      }
       const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (e.ctrlKey && e.key.toLowerCase() === 'b') {
         e.preventDefault();
         toggleCurtain();
         return;
       }
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (e.key.toLowerCase() === 'l' && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault();
         toggleLanguage();
@@ -147,7 +159,7 @@ export function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [settingsOpen]);
 
   const focusedLabel = useMemo(() => {
     if (!activeElement) return '';
@@ -168,18 +180,24 @@ export function App() {
     descHi?: string
   ) => {
     if (!activePack || !activeElement || activeElement.type !== 'diagram_graph') return;
-    const updated = await verifyNodeLabel(activePack.id, activeElement.id, nodeId, {
-      label_en: labelEn,
-      label_hi: labelHi,
-      description_en: descEn,
-      description_hi: descHi,
-      teacher_verified: true,
-    });
-    setPacks((prev) =>
-      prev.map((p) =>
-        p.id !== activePack.id ? p : { ...p, elements: p.elements.map((el) => (el.id === updated.id ? updated : el)) }
-      )
-    );
+    try {
+      const updated = await verifyNodeLabel(activePack.id, activeElement.id, nodeId, {
+        label_en: labelEn,
+        label_hi: labelHi,
+        description_en: descEn,
+        description_hi: descHi,
+        teacher_verified: true,
+      });
+      setPacks((prev) =>
+        prev.map((p) =>
+          p.id !== activePack.id ? p : { ...p, elements: p.elements.map((el) => (el.id === updated.id ? updated : el)) }
+        )
+      );
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to save verification.';
+      setCaption(msg);
+      throw err;
+    }
   };
 
   return (
@@ -374,14 +392,22 @@ export function App() {
                   type="button"
                   className="btn btn-sm"
                   onClick={async () => {
-                    await saveSingleCachedPack(activePack);
-                    const kb = Math.max(1, Math.round(new Blob([JSON.stringify(activePack)]).size / 1024));
-                    setSavedOfflineKb((prev) => ({ ...prev, [activePack.id]: kb }));
-                    setCaption(
-                      language === 'hi'
-                        ? `अध्याय ऑफ़लाइन सहेजा गया (${kb} KB)।`
-                        : `Chapter saved offline (${kb} KB).`
-                    );
+                    try {
+                      await saveSingleCachedPack(activePack);
+                      const kb = Math.max(1, Math.round(new Blob([JSON.stringify(activePack)]).size / 1024));
+                      setSavedOfflineKb((prev) => ({ ...prev, [activePack.id]: kb }));
+                      setCaption(
+                        language === 'hi'
+                          ? `अध्याय ऑफ़लाइन सहेजा गया (${kb} KB)।`
+                          : `Chapter saved offline (${kb} KB).`
+                      );
+                    } catch {
+                      setCaption(
+                        language === 'hi'
+                          ? 'ऑफ़लाइन सहेजने में त्रुटि आई।'
+                          : 'Could not save chapter offline in this browser.'
+                      );
+                    }
                   }}
                 >
                   {savedOfflineKb[activePack.id]

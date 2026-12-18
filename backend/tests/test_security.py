@@ -33,6 +33,8 @@ def _eq(raw: str) -> EquationTree:
         "x.__class__",
         "Eq(x, lambda: 1)",
         "'a' + 'b'",
+        "Eq(x, True + 1)",
+        "x**999",
     ],
 )
 def test_malicious_sympy_raw_is_rejected(payload):
