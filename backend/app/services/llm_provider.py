@@ -46,18 +46,29 @@ class LLMProvider:
             from google.genai import types
 
             client = genai.Client(api_key=settings.gemini_api_key)
-            resp = await client.aio.models.generate_content(
-                model=settings.gemini_model,
-                contents=[
-                    types.Part.from_bytes(data=image_bytes, mime_type=mime_type),
-                    prompt,
-                ],
-                config=types.GenerateContentConfig(
-                    response_mime_type="application/json",
-                    temperature=0.1,
-                ),
-            )
-            return _extract_json_block(resp.text or "{}"), f"gemini:{settings.gemini_model}"
+            candidates = [settings.gemini_model, "gemini-3.5-flash-lite", "gemini-2.5-flash"]
+            last_err: Exception | None = None
+            for model_name in dict.fromkeys(candidates):
+                try:
+                    resp = await client.aio.models.generate_content(
+                        model=model_name,
+                        contents=[
+                            types.Part.from_bytes(data=image_bytes, mime_type=mime_type),
+                            prompt,
+                        ],
+                        config=types.GenerateContentConfig(
+                            response_mime_type="application/json",
+                            temperature=0.1,
+                        ),
+                    )
+                    return _extract_json_block(resp.text or "{}"), f"gemini:{model_name}"
+                except Exception as exc:
+                    last_err = exc
+                    msg = str(exc)
+                    if any(code in msg for code in ("503", "UNAVAILABLE", "429", "404", "NOT_FOUND")):
+                        continue
+                    raise
+            raise last_err or RuntimeError("Gemini image generation failed")
 
         if provider in ("openai", "openrouter"):
             from openai import AsyncOpenAI
@@ -107,16 +118,27 @@ class LLMProvider:
             from google.genai import types
 
             client = genai.Client(api_key=settings.gemini_api_key)
-            resp = await client.aio.models.generate_content(
-                model=settings.gemini_model,
-                contents=user_prompt,
-                config=types.GenerateContentConfig(
-                    system_instruction=system_prompt,
-                    response_mime_type="application/json",
-                    temperature=0.2,
-                ),
-            )
-            return _extract_json_block(resp.text or "{}"), f"gemini:{settings.gemini_model}"
+            candidates = [settings.gemini_model, "gemini-3.5-flash-lite", "gemini-2.5-flash"]
+            last_err: Exception | None = None
+            for model_name in dict.fromkeys(candidates):
+                try:
+                    resp = await client.aio.models.generate_content(
+                        model=model_name,
+                        contents=user_prompt,
+                        config=types.GenerateContentConfig(
+                            system_instruction=system_prompt,
+                            response_mime_type="application/json",
+                            temperature=0.2,
+                        ),
+                    )
+                    return _extract_json_block(resp.text or "{}"), f"gemini:{model_name}"
+                except Exception as exc:
+                    last_err = exc
+                    msg = str(exc)
+                    if any(code in msg for code in ("503", "UNAVAILABLE", "429", "404", "NOT_FOUND")):
+                        continue
+                    raise
+            raise last_err or RuntimeError("Gemini text generation failed")
 
         if provider in ("openai", "openrouter"):
             from openai import AsyncOpenAI

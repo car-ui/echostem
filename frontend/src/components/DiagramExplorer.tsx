@@ -13,7 +13,13 @@ interface Props {
   focusedNodeId: string;
   onFocusNode: (id: string) => void;
   onAnnounce: (msg: string) => void;
-  onVerifyNode?: (nodeId: string, labelEn: string, labelHi: string) => Promise<void>;
+  onVerifyNode?: (
+    nodeId: string,
+    labelEn: string,
+    labelHi: string,
+    descEn?: string,
+    descHi?: string
+  ) => Promise<void>;
 }
 
 export const DiagramExplorer: React.FC<Props> = ({
@@ -21,11 +27,24 @@ export const DiagramExplorer: React.FC<Props> = ({
 }) => {
   const [touring, setTouring] = useState(false);
   const [verifying, setVerifying] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [editEn, setEditEn] = useState('');
+  const [editHi, setEditHi] = useState('');
+  const [editDescEn, setEditDescEn] = useState('');
+  const [editDescHi, setEditDescHi] = useState('');
 
   const active: DiagramNode = useMemo(
     () => graph.nodes.find((n) => n.id === focusedNodeId) || graph.nodes[0],
     [graph.nodes, focusedNodeId]
   );
+
+  useEffect(() => {
+    setEditing(false);
+    setEditEn(active.label.en);
+    setEditHi(active.label.hi);
+    setEditDescEn(active.description.en);
+    setEditDescHi(active.description.hi);
+  }, [active.id, active.label.en, active.label.hi, active.description.en, active.description.hi]);
   const index = Math.max(0, graph.nodes.findIndex((n) => n.id === active.id));
   const byId = useMemo(() => new Map(graph.nodes.map((n) => [n.id, n])), [graph.nodes]);
   const outgoing = graph.edges.filter((e) => e.from === active.id);
@@ -132,7 +151,7 @@ export const DiagramExplorer: React.FC<Props> = ({
               })}
               {graph.nodes.map((n) => {
                 const on = n.id === active.id;
-                const yPos = n.y > 0.78 ? n.y * 100 - 5 : n.y < 0.16 ? n.y * 100 + 7.5 : n.y * 100 - 5.2;
+                const yPos = n.y < 0.14 ? 4.2 : n.y > 0.78 ? n.y * 100 - 5 : n.y * 100 - 5.2;
                 return (
                   <g key={n.id} onClick={() => go(n)}>
                     {on && <circle className="svg-ring" cx={n.x * 100} cy={n.y * 100} r="5.5" />}
@@ -172,11 +191,11 @@ export const DiagramExplorer: React.FC<Props> = ({
           {flagged(active) ? (
             <div className="note note-warn" style={{ marginTop: '.9rem' }}>
               <strong>{t(language, 'needsReview')}.</strong> {t(language, 'needsReviewBody', { pct: Math.round(active.confidence * 100) })}
-              {onVerifyNode && (
-                <div style={{ marginTop: '.6rem' }}>
+              {onVerifyNode && !editing && (
+                <div className="row" style={{ marginTop: '.6rem' }}>
                   <button
                     type="button"
-                    className="btn btn-sm"
+                    className="btn btn-sm btn-primary"
                     disabled={verifying}
                     onClick={async () => {
                       setVerifying(true);
@@ -190,11 +209,64 @@ export const DiagramExplorer: React.FC<Props> = ({
                   >
                     {verifying ? t(language, 'verifying') : t(language, 'verify')}
                   </button>
+                  <button type="button" className="btn btn-sm" onClick={() => setEditing(true)}>
+                    {language === 'hi' ? 'लेबल संपादित करें' : 'Edit label'}
+                  </button>
                 </div>
               )}
             </div>
           ) : (
-            <p className="meta" style={{ marginTop: '.8rem' }}>✓ {t(language, 'verified')}</p>
+            <div className="row" style={{ marginTop: '.8rem' }}>
+              <span className="meta">✓ {t(language, 'verified')}</span>
+              {onVerifyNode && !editing && (
+                <button type="button" className="btn btn-sm btn-quiet" onClick={() => setEditing(true)}>
+                  {language === 'hi' ? 'संपादित करें' : 'Edit'}
+                </button>
+              )}
+            </div>
+          )}
+
+          {onVerifyNode && editing && (
+            <form
+              className="stack"
+              style={{ marginTop: '.8rem', padding: '.8rem', border: '1px solid var(--line-strong)', borderRadius: '8px', background: 'var(--surface-2)' }}
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setVerifying(true);
+                try {
+                  await onVerifyNode(active.id, editEn.trim() || active.label.en, editHi.trim() || active.label.hi, editDescEn.trim(), editDescHi.trim());
+                  setEditing(false);
+                  onAnnounce(`${editEn}: ${t(language, 'verified')}`);
+                } finally {
+                  setVerifying(false);
+                }
+              }}
+            >
+              <label className="field">
+                {language === 'hi' ? 'अंग्रेज़ी लेबल (English)' : 'Label (English)'}
+                <input type="text" value={editEn} onChange={(e) => setEditEn(e.target.value)} />
+              </label>
+              <label className="field">
+                {language === 'hi' ? 'हिंदी लेबल (Hindi)' : 'Label (Hindi)'}
+                <input type="text" value={editHi} onChange={(e) => setEditHi(e.target.value)} />
+              </label>
+              <label className="field">
+                {language === 'hi' ? 'विवरण (English)' : 'Description (English)'}
+                <input type="text" value={editDescEn} onChange={(e) => setEditDescEn(e.target.value)} />
+              </label>
+              <label className="field">
+                {language === 'hi' ? 'विवरण (Hindi)' : 'Description (Hindi)'}
+                <input type="text" value={editDescHi} onChange={(e) => setEditDescHi(e.target.value)} />
+              </label>
+              <div className="row">
+                <button type="submit" className="btn btn-sm btn-primary" disabled={verifying}>
+                  {verifying ? t(language, 'verifying') : language === 'hi' ? 'सहेजें व पुष्टि करें' : 'Save & verify'}
+                </button>
+                <button type="button" className="btn btn-sm" onClick={() => setEditing(false)}>
+                  {language === 'hi' ? 'रद्द करें' : 'Cancel'}
+                </button>
+              </div>
+            </form>
           )}
         </div>
 

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException
 
-from app.models.schemas import ChapterPack, DiagramGraph, NodeUpdateRequest
+from app.models.schemas import ChapterPack, DiagramGraph, NodeUpdateRequest, StemElement
 from app.services.pack_store import pack_store
 
 
@@ -34,3 +34,9 @@ async def verify_node(
     if not updated:
         raise HTTPException(status_code=404, detail="Diagram element or node not found.")
     return updated
+
+
+@router.post("/compiled", response_model=ChapterPack)
+async def save_compiled_element(element: StemElement) -> ChapterPack:
+    """Save a compiled STEM element into the persistent Custom Compiled Library pack."""
+    return pack_store.add_compiled_element(element)

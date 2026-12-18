@@ -15,6 +15,12 @@ class BilingualSpeechEngine {
   private speechToken = 0;
   private urlCache = new Map<string, string>();
   public preferNeuralTTS = true;
+  public playbackRate = 1.0;
+
+  private edgeRateString(): string {
+    const pct = Math.round((this.playbackRate - 1.0) * 100);
+    return `${pct >= 0 ? '+' : ''}${pct}%`;
+  }
 
   public stop(): void {
     this.speechToken++;
@@ -36,10 +42,11 @@ class BilingualSpeechEngine {
 
     if (this.preferNeuralTTS) {
       try {
-        const cacheKey = `${language}|${cleaned}`;
+        const edgeRate = this.edgeRateString();
+        const cacheKey = `${language}|${edgeRate}|${cleaned}`;
         let audioUrl = this.urlCache.get(cacheKey);
         if (!audioUrl) {
-          const resp = await requestNeuralTTS(cleaned, language);
+          const resp = await requestNeuralTTS(cleaned, language, edgeRate);
           if (token !== this.speechToken) return;
           if (resp.audio_url) {
             audioUrl = resp.audio_url;
@@ -90,7 +97,7 @@ class BilingualSpeechEngine {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     const utter = new SpeechSynthesisUtterance(text);
     utter.lang = language === 'hi' ? 'hi-IN' : 'en-IN';
-    utter.rate = 0.98;
+    utter.rate = this.playbackRate;
 
     const voices = window.speechSynthesis.getVoices();
     const targetPrefix = language === 'hi' ? 'hi' : 'en-IN';

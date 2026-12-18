@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { fetchChapterPacks, fetchHealth, verifyNodeLabel } from './api/client';
 import { speechEngine } from './audio/speechEngine';
 import { spatialAudio } from './audio/spatialAudioEngine';
+import { saveSingleCachedPack } from './storage/offlineStore';
 import { AuditBenchmarkLab } from './components/AuditBenchmarkLab';
 import { CompilerStudio } from './components/CompilerStudio';
 import { DiagramExplorer } from './components/DiagramExplorer';
@@ -31,6 +32,8 @@ export function App() {
   const [curtainMode, setCurtainMode] = useState(false);
   const [theme, setTheme] = useState<Theme>(() => (localStorage.getItem('echostem.theme') as Theme) || 'system');
   const [fontScale, setFontScale] = useState(1);
+  const [speechRate, setSpeechRate] = useState(1.0);
+  const [savedOfflineKb, setSavedOfflineKb] = useState<Record<string, number>>({});
   const [offline, setOffline] = useState(false);
   const [llmProvider, setLlmProvider] = useState('');
   const [caption, setCaption] = useState('');
@@ -42,6 +45,10 @@ export function App() {
   useEffect(() => {
     document.documentElement.style.setProperty('--font-scale', String(fontScale));
   }, [fontScale]);
+
+  useEffect(() => {
+    speechEngine.playbackRate = speechRate;
+  }, [speechRate]);
 
   useEffect(() => {
     if (theme === 'system') document.documentElement.removeAttribute('data-theme');
@@ -138,11 +145,19 @@ export function App() {
     return activeElement.title[language];
   }, [activeElement, focusedNodeId, focusedPointIdx, language]);
 
-  const handleVerifyNode = async (nodeId: string, labelEn: string, labelHi: string) => {
+  const handleVerifyNode = async (
+    nodeId: string,
+    labelEn: string,
+    labelHi: string,
+    descEn?: string,
+    descHi?: string
+  ) => {
     if (!activePack || !activeElement || activeElement.type !== 'diagram_graph') return;
     const updated = await verifyNodeLabel(activePack.id, activeElement.id, nodeId, {
       label_en: labelEn,
       label_hi: labelHi,
+      description_en: descEn,
+      description_hi: descHi,
       teacher_verified: true,
     });
     setPacks((prev) =>
@@ -186,16 +201,28 @@ export function App() {
               <button type="button" aria-pressed={language === 'hi'} onClick={() => language !== 'hi' && toggleLanguage('hi')} lang="hi">हिंदी</button>
             </div>
             <label className="sr-only" htmlFor="theme">{t(language, 'theme')}</label>
-            <select id="theme" value={theme} onChange={(e) => setTheme(e.target.value as Theme)}>
+            <select id="theme" aria-label={t(language, 'theme')} value={theme} onChange={(e) => setTheme(e.target.value as Theme)}>
               <option value="system">{t(language, 'themeSystem')}</option>
               <option value="light">{t(language, 'themeLight')}</option>
               <option value="dark">{t(language, 'themeDark')}</option>
               <option value="contrast">{t(language, 'themeContrast')}</option>
             </select>
             <div className="seg" role="group" aria-label={t(language, 'textSize')}>
-              <button type="button" aria-label="Smaller text" onClick={() => setFontScale((s) => Math.max(0.9, +(s - 0.1).toFixed(1)))}>A−</button>
-              <button type="button" aria-label="Larger text" onClick={() => setFontScale((s) => Math.min(1.5, +(s + 0.1).toFixed(1)))}>A+</button>
+              <button type="button" aria-label={language === 'hi' ? 'छोटा टेक्स्ट' : 'Smaller text'} onClick={() => setFontScale((s) => Math.max(0.9, +(s - 0.1).toFixed(1)))}>A−</button>
+              <button type="button" aria-label={language === 'hi' ? 'बड़ा टेक्स्ट' : 'Larger text'} onClick={() => setFontScale((s) => Math.min(1.5, +(s + 0.1).toFixed(1)))}>A+</button>
             </div>
+            <label className="sr-only" htmlFor="speech-rate">{language === 'hi' ? 'बोलने की गति' : 'Speech speed'}</label>
+            <select
+              id="speech-rate"
+              value={speechRate}
+              onChange={(e) => setSpeechRate(Number(e.target.value))}
+              title={language === 'hi' ? 'बोलने की गति' : 'Speech speed'}
+            >
+              <option value={0.8}>0.8×</option>
+              <option value={1}>1.0×</option>
+              <option value={1.25}>1.25×</option>
+              <option value={1.5}>1.5×</option>
+            </select>
             <button
               type="button"
               className="btn btn-sm"
@@ -280,6 +307,30 @@ export function App() {
                 })}
               </ol>
               {offline && <p className="meta" style={{ marginTop: '1.25rem' }}>{t(language, 'offlineNote')}</p>}
+              <div style={{ marginTop: '1.1rem' }}>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={async () => {
+                    await saveSingleCachedPack(activePack);
+                    const kb = Math.max(1, Math.round(new Blob([JSON.stringify(activePack)]).size / 1024));
+                    setSavedOfflineKb((prev) => ({ ...prev, [activePack.id]: kb }));
+                    setCaption(
+                      language === 'hi'
+                        ? `अध्याय ऑफ़लाइन सहेजा गया (${kb} KB)।`
+                        : `Chapter saved offline (${kb} KB).`
+                    );
+                  }}
+                >
+                  {savedOfflineKb[activePack.id]
+                    ? language === 'hi'
+                      ? `✓ ऑफ़लाइन सहेजा (${savedOfflineKb[activePack.id]} KB)`
+                      : `✓ Saved offline (${savedOfflineKb[activePack.id]} KB)`
+                    : language === 'hi'
+                    ? 'अध्याय ऑफ़लाइन सहेजें'
+                    : 'Save chapter offline'}
+                </button>
+              </div>
             </aside>
 
             <div className="stack" style={{ minWidth: 0 }}>
@@ -359,8 +410,18 @@ export function App() {
         {activeTab === 'compiler' && (
           <CompilerStudio
             language={language}
-            onOpenCompiledElement={(el) => {
-              setCustomElement(el);
+            onOpenCompiledElement={(el, savedPack) => {
+              if (savedPack) {
+                setPacks((prev) => {
+                  const exists = prev.some((p) => p.id === savedPack.id);
+                  return exists ? prev.map((p) => (p.id === savedPack.id ? savedPack : p)) : [...prev, savedPack];
+                });
+                setCustomElement(null);
+                setSelectedPackId(savedPack.id);
+                setSelectedElementId(el.id);
+              } else {
+                setCustomElement(el);
+              }
               setActiveTab('explorer');
               setCaption(`Opened ${el.title[language]}`);
             }}

@@ -62,6 +62,18 @@ export async function verifyNodeLabel(
   return updated;
 }
 
+export async function saveCompiledElementToLibrary(element: StemElement): Promise<ChapterPack> {
+  const res = await fetch(`${API_BASE}/api/packs/compiled`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(element),
+  });
+  if (!res.ok) throw new Error('Failed to save compiled element');
+  const pack = (await res.json()) as ChapterPack;
+  saveSingleCachedPack(pack);
+  return pack;
+}
+
 export async function compileUploadFile(
   file: File,
   pageNumber: number,
@@ -109,12 +121,13 @@ export async function askSocraticTutor(params: {
 
 export async function requestNeuralTTS(
   text: string,
-  language: LanguageCode
+  language: LanguageCode,
+  rate = '+0%'
 ): Promise<{ audio_url: string | null; engine: string; voice: string }> {
   const res = await fetch(`${API_BASE}/api/tts`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text, language }),
+    body: JSON.stringify({ text, language, rate }),
   });
   if (!res.ok) throw new Error('TTS request failed');
   return res.json();
