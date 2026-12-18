@@ -28,6 +28,7 @@ export const DiagramExplorer: React.FC<Props> = ({
   const [touring, setTouring] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
   const [editEn, setEditEn] = useState('');
   const [editHi, setEditHi] = useState('');
   const [editDescEn, setEditDescEn] = useState('');
@@ -233,15 +234,20 @@ export const DiagramExplorer: React.FC<Props> = ({
               onSubmit={async (e) => {
                 e.preventDefault();
                 setVerifying(true);
+                setEditError(null);
                 try {
                   await onVerifyNode(active.id, editEn.trim() || active.label.en, editHi.trim() || active.label.hi, editDescEn.trim(), editDescHi.trim());
                   setEditing(false);
                   onAnnounce(`${editEn}: ${t(language, 'verified')}`);
+                } catch (err) {
+                  const msg = err instanceof Error ? err.message : (language === 'hi' ? 'सहेजने में त्रुटि आई।' : 'Could not save changes.');
+                  setEditError(msg);
                 } finally {
                   setVerifying(false);
                 }
               }}
             >
+              {editError && <p role="alert" className="note note-danger">{editError}</p>}
               <label className="field">
                 {language === 'hi' ? 'अंग्रेज़ी लेबल (English)' : 'Label (English)'}
                 <input type="text" value={editEn} onChange={(e) => setEditEn(e.target.value)} />
@@ -274,10 +280,10 @@ export const DiagramExplorer: React.FC<Props> = ({
           <p className="eyebrow">{t(language, 'connectedTo')}</p>
           <div className="links">
             {outgoing.length === 0 && <p className="meta">{t(language, 'endOfBranch')}</p>}
-            {outgoing.map((e, i) => {
+            {outgoing.map((e) => {
               const target = byId.get(e.to);
               return target ? (
-                <button key={i} type="button" onClick={() => go(target)}>
+                <button key={`${e.from}-${e.to}`} type="button" onClick={() => go(target)}>
                   <span className="meta">{e.relation[language]}</span><br /><strong>{target.label[language]}</strong>
                 </button>
               ) : null;

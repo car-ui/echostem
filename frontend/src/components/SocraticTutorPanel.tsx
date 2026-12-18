@@ -15,7 +15,7 @@ interface Props {
 
 export const SocraticTutorPanel: React.FC<Props> = ({ packId, element, focusedNodeId, focusedLabel, language, onAnnounce }) => {
   const [question, setQuestion] = useState('');
-  const [turns, setTurns] = useState<TutorTurn[]>([]);
+  const [turns, setTurns] = useState<(TutorTurn & { id: string })[]>([]);
   const [loading, setLoading] = useState(false);
   const [listening, setListening] = useState(false);
   const [facts, setFacts] = useState<string[]>([]);
@@ -37,12 +37,20 @@ export const SocraticTutorPanel: React.FC<Props> = ({ packId, element, focusedNo
     if (!q || loading) return;
     setError(null);
     setLoading(true);
-    const next: TutorTurn[] = [...turns, { role: 'user', text: q }];
+    const userTurn = { id: `u-${Date.now()}`, role: 'user' as const, text: q };
+    const next = [...turns, userTurn];
     setTurns(next);
     setQuestion('');
     try {
-      const r = await askSocraticTutor({ packId, element, focusedNodeId, language, question: q, history: turns.slice(-4) });
-      setTurns([...next, { role: 'assistant', text: r.spoken_text }]);
+      const r = await askSocraticTutor({
+        packId,
+        element,
+        focusedNodeId,
+        language,
+        question: q,
+        history: turns.slice(-4).map(({ role, text }) => ({ role, text })),
+      });
+      setTurns([...next, { id: `a-${Date.now()}`, role: 'assistant', text: r.spoken_text }]);
       setFacts(r.grounded_facts_used);
       onAnnounce(r.spoken_text);
       speechEngine.speak(r.spoken_text, language, 0.5);
@@ -86,8 +94,8 @@ export const SocraticTutorPanel: React.FC<Props> = ({ packId, element, focusedNo
 
       {turns.length > 0 && (
         <div className="stack" aria-live="polite">
-          {turns.map((m, i) => (
-            <div key={i} className={`msg ${m.role === 'user' ? 'user' : 'bot'}`}>
+          {turns.map((m) => (
+            <div key={m.id} className={`msg ${m.role === 'user' ? 'user' : 'bot'}`}>
               <div className="who">{m.role === 'user' ? (hi ? 'आप' : 'You') : (hi ? 'ट्यूटर' : 'Tutor')}</div>
               <p>{m.text}</p>
               {m.role === 'assistant' && (

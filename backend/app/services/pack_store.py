@@ -124,42 +124,57 @@ class PackStore:
         """Persist a newly compiled STEM element into the 'Custom Compiled Library' pack."""
         validated_el = validate_stem_element(element.model_copy(deep=True))
         custom_id = "custom-compiled-library"
-        pack = self.get_pack(custom_id)
-        if not pack:
-            pack = ChapterPack(
-                id=custom_id,
-                subject="General STEM",
-                grade="Uploaded Material",
-                chapter_number="Custom",
-                title=BilingualText(
-                    en="Saved Compiled Diagrams & Equations",
-                    hi="सहेजे गए संकलित आरेख और समीकरण",
-                ),
-                description=BilingualText(
-                    en="Textbook pages and diagrams compiled live and saved to your library.",
-                    hi="लाइव संकलित और आपकी लाइब्रेरी में सहेजे गए पाठ्यपुस्तक पृष्ठ व आरेख।",
-                ),
-                source_citation="User-uploaded NCERT/STEM pages",
-                baseline=RawAccessibilityBaseline(
-                    screen_reader_output="[Image — no semantic nodes or MathML]",
-                    total_visual_elements=1,
-                    accessible_before=0,
-                    accessible_after=1,
-                    before_coverage_pct=0.0,
-                    after_coverage_pct=100.0,
-                ),
-                elements=[validated_el],
-                quiz_questions=[],
-            )
-        else:
-            existing_idx = next((i for i, e in enumerate(pack.elements) if e.id == validated_el.id), None)
-            if existing_idx is not None:
-                pack.elements[existing_idx] = validated_el
+        with self._lock:
+            raw_pack = self._cache.get(custom_id)
+            if not raw_pack:
+                pack = ChapterPack(
+                    id=custom_id,
+                    subject="General STEM",
+                    grade="Uploaded Material",
+                    chapter_number="Custom",
+                    title=BilingualText(
+                        en="Saved Compiled Diagrams & Equations",
+                        hi="सहेजे गए संकलित आरेख और समीकरण",
+                    ),
+                    description=BilingualText(
+                        en="Textbook pages and diagrams compiled live and saved to your library.",
+                        hi="लाइव संकलित और आपकी लाइब्रेरी में सहेजे गए पाठ्यपुस्तक पृष्ठ व आरेख।",
+                    ),
+                    source_citation="User-uploaded NCERT/STEM pages",
+                    baseline=RawAccessibilityBaseline(
+                        screen_reader_output="[Uploaded visual — not audited against a screen reader]",
+                        total_visual_elements=1,
+                        accessible_before=0,
+                        accessible_after=0,
+                        before_coverage_pct=0.0,
+                        after_coverage_pct=0.0,
+                    ),
+                    elements=[validated_el],
+                    quiz_questions=[],
+                )
             else:
-                pack.elements.append(validated_el)
-            pack.baseline.total_visual_elements = len(pack.elements)
-            pack.baseline.accessible_after = len(pack.elements)
-        return self.save_pack(pack)
+                pack = raw_pack.model_copy(deep=True)
+                existing_idx = next((i for i, e in enumerate(pack.elements) if e.id == validated_el.id), None)
+                if existing_idx is not None:
+                    pack.elements[existing_idx] = validated_el
+                else:
+                    pack.elements.append(validated_el)
+
+            # Compute factual educator-verified counts instead of assuming 100%
+            total = len(pack.elements)
+            verified_count = sum(
+                1
+                for e in pack.elements
+                if (
+                    isinstance(e, DiagramGraph)
+                    and all(not (n.needs_review and not n.teacher_verified) for n in e.nodes)
+                )
+                or (not isinstance(e, DiagramGraph) and not e.needs_review)
+            )
+            pack.baseline.total_visual_elements = total
+            pack.baseline.accessible_after = verified_count
+            pack.baseline.after_coverage_pct = round((verified_count / max(1, total)) * 100.0, 1)
+            return self._write_pack_unlocked(pack)
 
 
 pack_store = PackStore()

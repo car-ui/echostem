@@ -36,22 +36,27 @@ def _extract_focus_context(element: StemElement, focused_node_id: str, lang: str
         node = next((n for n in element.nodes if n.id == focused_node_id), None)
         if node is None:
             raise ValueError(f"Unknown diagram node ID '{focused_node_id}'. Please select a valid node.")
-        facts.append(f"Diagram: {element.title.en} ({element.figure_ref})")
-        facts.append(f"Active Node: {node.label.en} | Role: {node.role} | Value: {node.value or 'N/A'}")
+        loc = lambda bt: bt.hi if lang == "hi" else bt.en
+        facts.append(f"Diagram: {loc(element.title)} ({element.figure_ref})")
+        facts.append(f"Active Node: {loc(node.label)} | Role: {node.role} | Value: {node.value or 'N/A'}")
         facts.append(f"Position: x={node.x:.2f} (0=left, 1=right), y={node.y:.2f} (0=top, 1=bottom)")
-        facts.append(f"Node Detail: {node.description.en}")
+        facts.append(f"Node Detail: {loc(node.description)}")
         if node.needs_review and not node.teacher_verified:
-            facts.append("Caution: This node has moderate extraction confidence and is flagged for teacher review.")
+            facts.append(
+                "चेतावनी: इस नोड का निष्कर्षण विश्वास कम/मध्यम है और शिक्षक समीक्षा हेतु चिह्नित है।"
+                if lang == "hi"
+                else "Caution: This node has low/moderate extraction confidence (uncalibrated) and is flagged for teacher review."
+            )
 
-        node_map = {n.id: n.label.en for n in element.nodes}
+        node_map = {n.id: loc(n.label) for n in element.nodes}
         for e in element.edges:
             if e.source == node.id:
-                facts.append(f"Outgoing Edge: {node.label.en} {e.relation.en} {node_map.get(e.target, e.target)}")
+                facts.append(f"Outgoing ({e.edge_type}): {loc(node.label)} {loc(e.relation)} {node_map.get(e.target, e.target)}")
             elif e.target == node.id:
-                facts.append(f"Incoming Edge: {node_map.get(e.source, e.source)} {e.relation.en} {node.label.en}")
+                facts.append(f"Incoming ({e.edge_type}): {node_map.get(e.source, e.source)} {loc(e.relation)} {loc(node.label)}")
 
-        facts.append(f"Overall Summary: {element.summary.en}")
-        return node.label.hi if lang == "hi" else node.label.en, facts
+        facts.append(f"Overall Summary: {loc(element.summary)}")
+        return loc(node.label), facts
 
     if isinstance(element, PlotSeries):
         if not element.points:

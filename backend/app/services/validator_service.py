@@ -129,6 +129,10 @@ def validate_plot_series(plot: PlotSeries) -> PlotSeries:
     for p in raw_pts:
         if not (math.isfinite(p.x) and math.isfinite(p.y)):
             raise ValueError("Plot contains non-finite coordinates.")
+        if p.x < plot.x_axis.min_val or p.x > plot.x_axis.max_val:
+            warnings.append(f"Point x={p.x} lies outside x-axis range [{plot.x_axis.min_val}, {plot.x_axis.max_val}].")
+        if p.y < plot.y_axis.min_val or p.y > plot.y_axis.max_val:
+            warnings.append(f"Point y={p.y} lies outside y-axis range [{plot.y_axis.min_val}, {plot.y_axis.max_val}].")
 
     monotonic = all(raw_pts[i].x <= raw_pts[i + 1].x for i in range(len(raw_pts) - 1))
     if not monotonic:

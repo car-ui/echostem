@@ -23,7 +23,7 @@ def _prune_cache_if_needed() -> None:
             (p for p in AUDIO_CACHE_DIR.glob("*.mp3") if p.is_file()),
             key=lambda p: p.stat().st_mtime,
         )
-        while len(files) >= MAX_CACHE_FILES:
+        while len(files) > MAX_CACHE_FILES:
             oldest = files.pop(0)
             oldest.unlink(missing_ok=True)
     except OSError:
@@ -46,7 +46,6 @@ async def synthesize_speech(text: str, language: LanguageCode = "en", rate: str 
 
     tmp_path = None
     try:
-        _prune_cache_if_needed()
         fd, tmp_path = tempfile.mkstemp(dir=str(AUDIO_CACHE_DIR), suffix=".mp3.tmp")
         os.close(fd)
         communicate = edge_tts.Communicate(text=text, voice=voice, rate=rate)
@@ -54,6 +53,7 @@ async def synthesize_speech(text: str, language: LanguageCode = "en", rate: str 
         if os.path.exists(tmp_path) and os.path.getsize(tmp_path) > 256:
             os.replace(tmp_path, filepath)
             tmp_path = None
+            _prune_cache_if_needed()
             return TTSResponse(
                 audio_url=f"/audio/{filename}",
                 cached=False,

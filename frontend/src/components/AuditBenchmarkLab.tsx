@@ -262,6 +262,10 @@ export const AuditBenchmarkLab: React.FC<Props> = ({ packs, language, onAnnounce
                   <input type="range" min={1} max={5} value={load} onChange={(e) => setLoad(Number(e.target.value))} />
                 </label>
                 <div className="row">
+                  <span className="meta" style={{ fontSize: '.84rem' }}>
+                    {Object.keys(answers).length}/{pack.quiz_questions.length}{' '}
+                    {hi ? 'उत्तरित' : 'answered'}
+                  </span>
                   <button type="button" className="btn" onClick={() => setActive(false)}>{hi ? 'रद्द करें' : 'Cancel'}</button>
                   <button type="button" className="btn btn-primary" disabled={saving} onClick={finish}>
                     {saving ? (hi ? 'सहेज रहे हैं…' : 'Saving…') : hi ? 'परीक्षण जमा करें' : 'Submit trial'}
