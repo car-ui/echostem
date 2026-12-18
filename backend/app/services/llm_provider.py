@@ -77,10 +77,11 @@ class LLMProvider:
                 client = AsyncOpenAI(
                     api_key=settings.openrouter_api_key,
                     base_url="https://openrouter.ai/api/v1",
+                    timeout=45.0,
                 )
                 model = settings.openrouter_model
             else:
-                client = AsyncOpenAI(api_key=settings.openai_api_key)
+                client = AsyncOpenAI(api_key=settings.openai_api_key, timeout=45.0)
                 model = settings.openai_model
 
             b64 = base64.b64encode(image_bytes).decode("ascii")
@@ -147,10 +148,11 @@ class LLMProvider:
                 client = AsyncOpenAI(
                     api_key=settings.openrouter_api_key,
                     base_url="https://openrouter.ai/api/v1",
+                    timeout=45.0,
                 )
                 model = settings.openrouter_model
             else:
-                client = AsyncOpenAI(api_key=settings.openai_api_key)
+                client = AsyncOpenAI(api_key=settings.openai_api_key, timeout=45.0)
                 model = settings.openai_model
 
             completion = await client.chat.completions.create(

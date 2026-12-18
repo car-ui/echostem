@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi import APIRouter, File, Header, HTTPException, UploadFile
 from fastapi.responses import PlainTextResponse
 
 from app.config import settings
@@ -69,6 +69,11 @@ async def download_benchmarks_csv() -> PlainTextResponse:
 
 
 @router.delete("/benchmarks")
-async def clear_benchmarks() -> dict[str, str]:
+async def clear_benchmarks(x_admin_token: str | None = Header(default=None)) -> dict[str, str]:
+    if settings.admin_token:
+        if x_admin_token != settings.admin_token:
+            raise HTTPException(status_code=403, detail="Admin token required to clear benchmarks.")
+    elif settings.app_env.lower() == "production":
+        raise HTTPException(status_code=403, detail="Benchmark reset is disabled in production.")
     reset_benchmarks()
     return {"status": "cleared"}

@@ -30,6 +30,15 @@ class DiagramNode(BaseModel):
     teacher_verified: bool = False
     verified_at: Optional[str] = None
 
+    @field_validator("bbox")
+    @classmethod
+    def check_bbox_bounds(cls, v: list[float]) -> list[float]:
+        if any(coord < 0.0 or coord > 1.0 for coord in v):
+            raise ValueError("bbox coordinates must be normalized in [0, 1]")
+        if v[0] > v[2] or v[1] > v[3]:
+            raise ValueError("bbox must be ordered [x1, y1, x2, y2] with x1 <= x2 and y1 <= y2")
+        return v
+
 
 EdgeRelationType = Literal[
     "current_flow",
@@ -73,6 +82,14 @@ class DiagramGraph(BaseModel):
     nodes: list[DiagramNode] = Field(..., min_length=1)
     edges: list[DiagramEdge] = Field(default_factory=list)
     validation: GraphValidationReport = Field(default_factory=GraphValidationReport)
+
+    @field_validator("nodes")
+    @classmethod
+    def check_unique_node_ids(cls, v: list[DiagramNode]) -> list[DiagramNode]:
+        ids = [n.id for n in v]
+        if len(ids) != len(set(ids)):
+            raise ValueError("DiagramGraph node IDs must be unique")
+        return v
 
 
 # ---------------------------------------------------------------------------
@@ -177,6 +194,14 @@ class QuizQuestion(BaseModel):
     options: list[QuizOption]
     correct_option_id: str
     explanation: BilingualText
+
+    @field_validator("correct_option_id")
+    @classmethod
+    def check_correct_option_exists(cls, v: str, info) -> str:
+        opts = info.data.get("options") or []
+        if opts and v not in {o.id for o in opts}:
+            raise ValueError(f"correct_option_id '{v}' not found in options")
+        return v
 
 
 class RawAccessibilityBaseline(BaseModel):

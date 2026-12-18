@@ -35,6 +35,8 @@ class Settings(BaseSettings):
 
     confidence_review_threshold: float = 0.80
     max_upload_mb: int = 15
+    app_env: str = "development"  # development | production
+    admin_token: str = ""
 
     def resolved_provider(self) -> str:
         choice = self.llm_provider.strip().lower()

@@ -36,9 +36,15 @@ app.include_router(audit.router)
 
 @app.get("/api/health")
 async def health_check() -> dict[str, object]:
+    from app.services.pack_store import pack_store
+
+    packs = pack_store.list_packs()
     return {
         "status": "ok",
         "service": "EchoSTEM",
+        "version": "1.0.0",
         "llm_provider": llm_provider.active_provider_name(),
+        "packs_loaded": len(packs),
+        "storage_ok": AUDIO_CACHE_DIR.exists(),
         "confidence_threshold": settings.confidence_review_threshold,
     }

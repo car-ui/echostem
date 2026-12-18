@@ -1,7 +1,9 @@
-"""Neural Bilingual TTS (edge-tts: Indian English & Hindi) with Disk Cache + Graceful Fallback."""
+"""Neural Bilingual TTS (edge-tts: Indian English & Hindi) with Atomic Disk Cache & Cap."""
 from __future__ import annotations
 
 import hashlib
+import os
+import tempfile
 import edge_tts
 
 from app.config import AUDIO_CACHE_DIR
@@ -12,6 +14,20 @@ VOICE_MAP: dict[LanguageCode, str] = {
     "en": "en-IN-NeerjaNeural",
     "hi": "hi-IN-SwaraNeural",
 }
+MAX_CACHE_FILES = 200
+
+
+def _prune_cache_if_needed() -> None:
+    try:
+        files = sorted(
+            (p for p in AUDIO_CACHE_DIR.glob("*.mp3") if p.is_file()),
+            key=lambda p: p.stat().st_mtime,
+        )
+        while len(files) >= MAX_CACHE_FILES:
+            oldest = files.pop(0)
+            oldest.unlink(missing_ok=True)
+    except OSError:
+        pass
 
 
 async def synthesize_speech(text: str, language: LanguageCode = "en", rate: str = "+0%") -> TTSResponse:
@@ -28,10 +44,16 @@ async def synthesize_speech(text: str, language: LanguageCode = "en", rate: str 
             voice=voice,
         )
 
+    tmp_path = None
     try:
+        _prune_cache_if_needed()
+        fd, tmp_path = tempfile.mkstemp(dir=str(AUDIO_CACHE_DIR), suffix=".mp3.tmp")
+        os.close(fd)
         communicate = edge_tts.Communicate(text=text, voice=voice, rate=rate)
-        await communicate.save(str(filepath))
-        if filepath.exists() and filepath.stat().st_size > 256:
+        await communicate.save(tmp_path)
+        if os.path.exists(tmp_path) and os.path.getsize(tmp_path) > 256:
+            os.replace(tmp_path, filepath)
+            tmp_path = None
             return TTSResponse(
                 audio_url=f"/audio/{filename}",
                 cached=False,
@@ -39,9 +61,14 @@ async def synthesize_speech(text: str, language: LanguageCode = "en", rate: str 
                 voice=voice,
             )
     except Exception:
-        # Offline or network-blocked environment -> gracefully instruct frontend to use browser Web Speech API
-        if filepath.exists():
-            filepath.unlink(missing_ok=True)
+        # Offline or network-blocked environment -> instruct frontend to use browser Web Speech API
+        pass
+    finally:
+        if tmp_path and os.path.exists(tmp_path):
+            try:
+                os.unlink(tmp_path)
+            except OSError:
+                pass
 
     return TTSResponse(
         audio_url=None,

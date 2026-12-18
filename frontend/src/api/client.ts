@@ -14,8 +14,23 @@ import { cacheChapterPacks, loadCachedChapterPacks, saveSingleCachedPack } from 
 
 const API_BASE = '';
 
+async function fetchWithTimeout(input: string, init: RequestInit = {}, timeoutMs = 45000): Promise<Response> {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(input, { ...init, signal: controller.signal });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw new Error('Request timed out. Please try again.');
+    }
+    throw err;
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
 export async function fetchHealth(): Promise<{ status: string; llm_provider: string }> {
-  const res = await fetch(`${API_BASE}/api/health`);
+  const res = await fetchWithTimeout(`${API_BASE}/api/health`, {}, 8000);
   if (!res.ok) throw new Error('Backend unavailable');
   return res.json();
 }
@@ -84,10 +99,10 @@ export async function compileUploadFile(
   form.append('page_number', String(pageNumber));
   form.append('target_type', targetType);
 
-  const res = await fetch(`${API_BASE}/api/compile`, {
+  const res = await fetchWithTimeout(`${API_BASE}/api/compile`, {
     method: 'POST',
     body: form,
-  });
+  }, 60000);
   if (!res.ok) {
     const err = await res.json().catch(() => ({ detail: 'Compilation failed' }));
     throw new Error(err.detail || 'Compilation failed');
@@ -103,7 +118,7 @@ export async function askSocraticTutor(params: {
   question: string;
   history: TutorTurn[];
 }): Promise<TutorResponse> {
-  const res = await fetch(`${API_BASE}/api/tutor/ask`, {
+  const res = await fetchWithTimeout(`${API_BASE}/api/tutor/ask`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -114,7 +129,7 @@ export async function askSocraticTutor(params: {
       question: params.question,
       history: params.history,
     }),
-  });
+  }, 45000);
   if (!res.ok) throw new Error('Tutor request failed');
   return res.json();
 }

@@ -63,9 +63,11 @@ export const SocraticTutorPanel: React.FC<Props> = ({ packId, element, focusedNo
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement)?.tagName;
-      if (['INPUT', 'TEXTAREA', 'BUTTON', 'SELECT', 'SUMMARY'].includes(tag)) return;
-      if (e.code === 'Space') { e.preventDefault(); toggleMic(); }
+      const el = e.target as HTMLElement | null;
+      const tag = el?.tagName;
+      if (['INPUT', 'TEXTAREA', 'BUTTON', 'SELECT', 'SUMMARY', 'DETAILS', 'A'].includes(tag || '')) return;
+      if (el?.getAttribute('role') === 'button') return;
+      if (e.code === 'Space' && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); toggleMic(); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
