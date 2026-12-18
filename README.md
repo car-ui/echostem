@@ -35,6 +35,18 @@ When assistive technology encounters a circuit diagram, coordinate plot, or mult
 
 ---
 
+## Screenshots
+
+| Overview (Playable Stereo Hero) | Diagram Explorer (NCERT Fig 11.6) |
+| :---: | :---: |
+| ![EchoSTEM Overview landing page showing editorial typography and playable parallel circuit preview](docs/screenshots/01-overview.png) | ![EchoSTEM Diagram Explorer showing parallel circuit nodes, stereo panning bar, and connected branches](docs/screenshots/02-circuit-explorer.png) |
+
+| 2D Plot + Sonification + Braille Strip | Native MathML + Equation AST |
+| :---: | :---: |
+| ![EchoSTEM Plot Explorer showing parabola y = x squared minus 3x minus 4 with axis ticks, landmark chips, and Unicode Braille curve strip](docs/screenshots/03-parabola-braille.png) | ![EchoSTEM Equation Explorer showing native MathML Quadratic Formula and interactive expression tree](docs/screenshots/04-equation-mathml.png) |
+
+---
+
 ## Core Modalities
 
 ### 1. Diagram Scene Graphs
