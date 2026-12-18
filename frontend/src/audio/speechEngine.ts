@@ -54,8 +54,8 @@ class BilingualSpeechEngine {
           }
         }
         if (audioUrl) {
-          await this.playSpatialAudioUrl(audioUrl, normX, token);
-          return;
+          const played = await this.playSpatialAudioUrl(audioUrl, normX, token);
+          if (played || token !== this.speechToken) return;
         }
       } catch {
         // Offline or neural TTS unavailable -> seamlessly use browser speechSynthesis
@@ -66,10 +66,10 @@ class BilingualSpeechEngine {
     this.speakWithBrowserSynthesis(cleaned, language);
   }
 
-  private async playSpatialAudioUrl(url: string, normX: number, token: number): Promise<void> {
+  private async playSpatialAudioUrl(url: string, normX: number, token: number): Promise<boolean> {
     return new Promise((resolve) => {
       if (token !== this.speechToken) {
-        resolve();
+        resolve(false);
         return;
       }
       const audio = new Audio(url);
@@ -87,9 +87,9 @@ class BilingualSpeechEngine {
         // Fallback to direct element playback if Web Audio routing blocked
       }
 
-      audio.onended = () => resolve();
-      audio.onerror = () => resolve();
-      audio.play().catch(() => resolve());
+      audio.onended = () => resolve(true);
+      audio.onerror = () => resolve(false);
+      audio.play().catch(() => resolve(false));
     });
   }
 

@@ -8,15 +8,15 @@
 
 ## Key Capabilities
 
-1. **Multimodal Visual-to-Semantic-Graph Compiler:** Converts static NCERT PDF pages or textbook photos into strictly validated JSON representations — **Node-Edge Scene Graphs**, **2D Coordinate Plot Series**, and **Hierarchical Equation ASTs** — with 1-shot automated self-repair.
-2. **Deterministic Verification Gate (Zero Silent Hallucination):** Validates topology with **NetworkX**, equations with **SymPy**, schemas with **Pydantic v2**, and flags uncertain labels (`confidence < 0.80`) for **1-Click Educator Verification**.
+1. **Multimodal Visual-to-Semantic-Graph Compiler:** Converts static NCERT PDF pages or textbook photos into strictly validated JSON representations — **Node-Edge Scene Graphs**, **2D Coordinate Plot Series**, and **Hierarchical Equation ASTs** — with 1-shot automated self-repair, automatic Gemini model fallback (`gemini-2.5-flash` → `gemini-3.5-flash-lite`), and **Save & open in explorer** persistence.
+2. **Deterministic Verification Gate (Zero Silent Hallucination):** Validates topology with **NetworkX**, equations with **SymPy** (behind an AST expression whitelist), schemas with **Pydantic v2**, and flags uncertain labels (`confidence < 0.80`) for **Inline Educator Edit & Verification**.
 3. **Web Audio Spatial-Audio & Pitch Sonification:**
    - **Stereo Panning (`StereoPannerNode`)** maps diagram node X-position left-to-right in standard earphones (both earcons and spoken Hindi/English voice pan spatially!).
    - **Logarithmic Pitch Sonification (`220 Hz – 880 Hz`)** lets learners literally *hear* 2D physics/math curves rise, chime at roots (`y = 0`), pulse at vertices, and fall.
    - **Blindfold / Screen Curtain Mode (`Ctrl + B`)** blacks out visuals so sighted judges can experience true non-visual navigation.
-4. **Context-Locked Bilingual Socratic Voice Tutor (`en-IN` / `hi-IN`):** Press `Space` at any focused node or math term to ask voice doubts in **Hindi or English**, strictly grounded in the verified graph topology, spoken with natural neural audio (`edge-tts` + Web Speech offline fallback).
+4. **Context-Locked Bilingual Socratic Voice Tutor (`en-IN` / `hi-IN`):** Press `Space` at any focused node or math term to ask voice doubts in **Hindi or English**, strictly grounded in the verified graph topology, spoken with natural neural audio (`edge-tts` + Web Speech offline fallback) and adjustable **Speech Speed (`0.8×–1.5×`)**.
 5. **Automated PDF Access Audit & Before-vs-After Comprehension Lab:** Audits real NCERT PDFs via `PyMuPDF` and runs timed Control (Static Alt-Text) vs. EchoSTEM comprehension benchmarks with one-click CSV export.
-6. **Offline-First PWA:** Compiled NCERT chapters cache in **IndexedDB** + Service Worker for zero-bandwidth revision on budget Android phones.
+6. **Editorial Overview & Offline-First PWA:** Includes an Overview landing page, 1-click **Save chapter offline** (IndexedDB + Service Worker), and Light / Dark / AAA High-Contrast themes.
 
 ---
 

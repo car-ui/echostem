@@ -19,7 +19,8 @@ from app.services.validator_service import (
 def test_all_golden_ncert_packs_pass_validation():
     pack_store.reload()
     packs = pack_store.list_packs()
-    assert len(packs) == 3
+    ids = {p.id for p in packs}
+    assert {"ncert-10-electricity", "ncert-10-life-processes", "ncert-10-quadratic-equations"}.issubset(ids)
 
     for pack in packs:
         assert pack.elements
