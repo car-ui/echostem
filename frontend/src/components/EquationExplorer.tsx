@@ -8,6 +8,8 @@ import { localizeCatalogue, prettyLatex } from '../utils/format';
 interface Props {
   equation: EquationTree;
   language: LanguageCode;
+  curtainMode: boolean;
+  onToggleCurtain: () => void;
   focusedNodeId: string;
   onFocusNode: (id: string) => void;
   onAnnounce: (msg: string) => void;
@@ -26,7 +28,15 @@ function index(root: EquationNode): Map<string, Meta> {
   return m;
 }
 
-export const EquationExplorer: React.FC<Props> = ({ equation, language, focusedNodeId, onFocusNode, onAnnounce }) => {
+export const EquationExplorer: React.FC<Props> = ({
+  equation,
+  language,
+  curtainMode,
+  onToggleCurtain,
+  focusedNodeId,
+  onFocusNode,
+  onAnnounce,
+}) => {
   const idx = useMemo(() => index(equation.root), [equation.root]);
   const meta = idx.get(focusedNodeId) || idx.get(equation.root.id)!;
   const active = meta.node;
@@ -97,24 +107,45 @@ export const EquationExplorer: React.FC<Props> = ({ equation, language, focusedN
         <p className="eyebrow">{localizeCatalogue(equation.figure_ref, language)}</p>
         <h2 id="fig-title">{equation.title[language]}</h2>
         <p style={{ marginTop: '.4rem', maxWidth: '46rem' }}>{equation.summary[language]}</p>
-        <p className="equation-line" aria-hidden="true">{prettyLatex(equation.latex)}</p>
+        {!curtainMode && (
+          <p className="equation-line" aria-hidden="true">{prettyLatex(equation.latex)}</p>
+        )}
       </header>
 
       <div className="card">
-        <nav className="crumbs" aria-label="Where you are in the equation">
-          {crumbs.map((c, i) => (
-            <React.Fragment key={c.id}>
-              {i > 0 && <span aria-hidden="true">›</span>}
-              <button type="button" aria-current={c.id === active.id ? 'true' : undefined} onClick={() => go(c.id)}>{c.label[language]}</button>
-            </React.Fragment>
-          ))}
-        </nav>
-        <ul className="tree" style={{ marginTop: '.9rem' }}>{renderNode(equation.root)}</ul>
-        <p className="meta" style={{ marginTop: '.8rem', fontSize: '.82rem' }}>
-          {equation.validation.sympy_verified
-            ? language === 'hi' ? '✓ बीजगणितीय रूप से जाँचा गया (SymPy)' : '✓ Expression checked algebraically (SymPy)'
-            : language === 'hi' ? 'बीजगणितीय जाँच नहीं हुई' : 'Not algebraically checked'}
-        </p>
+        {curtainMode ? (
+          <div className="curtain" style={{ minHeight: '14rem', borderRadius: '8px' }}>
+            <h3>{t(language, 'curtain')}</h3>
+            <p>{t(language, 'curtainHint')}.</p>
+            <p style={{ opacity: 0.85 }}>{active.label[language]}</p>
+          </div>
+        ) : (
+          <>
+            <nav className="crumbs" aria-label="Where you are in the equation">
+              {crumbs.map((c, i) => (
+                <React.Fragment key={c.id}>
+                  {i > 0 && <span aria-hidden="true">›</span>}
+                  <button type="button" aria-current={c.id === active.id ? 'true' : undefined} onClick={() => go(c.id)}>{c.label[language]}</button>
+                </React.Fragment>
+              ))}
+            </nav>
+            <ul className="tree" style={{ marginTop: '.9rem' }}>{renderNode(equation.root)}</ul>
+          </>
+        )}
+        <div className="row-between" style={{ marginTop: '.8rem', alignItems: 'center' }}>
+          <p className="meta" style={{ fontSize: '.82rem' }}>
+            {equation.validation.sympy_parseable ?? equation.validation.sympy_verified
+              ? language === 'hi'
+                ? '✓ SymPy द्वारा प्रतीकात्मक पद पार्स किया गया (दृश्य मिलान हेतु मानव जाँच आवश्यक)'
+                : '✓ SymPy parsed the symbolic expression (structure only; visual match needs human check)'
+              : language === 'hi'
+              ? 'SymPy पार्सिंग उपलब्ध नहीं'
+              : 'Symbolic expression not parsed'}
+          </p>
+          <button type="button" className="btn btn-sm" aria-pressed={curtainMode} aria-keyshortcuts="Control+B" onClick={onToggleCurtain}>
+            {t(language, 'curtain')}: {curtainMode ? t(language, 'on') : t(language, 'off')}
+          </button>
+        </div>
       </div>
 
       <div className="card focus-card">

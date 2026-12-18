@@ -1,6 +1,7 @@
 """Live NCERT PDF Page / Textbook Photo Compilation endpoint."""
 from __future__ import annotations
 
+import logging
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 
 from app.config import settings
@@ -8,9 +9,40 @@ from app.models.schemas import CompileResponse
 from app.services.compiler_service import CompilerTargetType, compile_stem_upload
 
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/compile", tags=["Visual Compiler"])
 
 ALLOWED_EXTENSIONS = (".pdf", ".png", ".jpg", ".jpeg", ".webp")
+
+
+async def _read_bounded(upload: UploadFile, max_bytes: int) -> bytes:
+    chunks: list[bytes] = []
+    total = 0
+    while True:
+        chunk = await upload.read(65536)
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > max_bytes:
+            raise HTTPException(
+                status_code=413,
+                detail=f"File exceeds maximum size of {settings.max_upload_mb} MB.",
+            )
+        chunks.append(chunk)
+    return b"".join(chunks)
+
+
+def _has_valid_magic_bytes(data: bytes, filename: str) -> bool:
+    lower = filename.lower()
+    if lower.endswith(".pdf"):
+        return data.startswith(b"%PDF-")
+    if lower.endswith(".png"):
+        return data.startswith(b"\x89PNG\r\n\x1a\n")
+    if lower.endswith((".jpg", ".jpeg")):
+        return data.startswith(b"\xff\xd8\xff")
+    if lower.endswith(".webp"):
+        return len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP"
+    return False
 
 
 @router.post("", response_model=CompileResponse)
@@ -26,15 +58,12 @@ async def compile_upload(
             detail=f"Unsupported file type. Allowed: {', '.join(ALLOWED_EXTENSIONS)}",
         )
 
-    raw_bytes = await file.read()
     max_bytes = settings.max_upload_mb * 1024 * 1024
+    raw_bytes = await _read_bounded(file, max_bytes)
     if len(raw_bytes) == 0:
         raise HTTPException(status_code=400, detail="Uploaded file is empty.")
-    if len(raw_bytes) > max_bytes:
-        raise HTTPException(
-            status_code=413,
-            detail=f"File exceeds maximum size of {settings.max_upload_mb} MB.",
-        )
+    if not _has_valid_magic_bytes(raw_bytes, filename):
+        raise HTTPException(status_code=400, detail="File contents do not match its file extension.")
 
     try:
         return await compile_stem_upload(
@@ -43,5 +72,8 @@ async def compile_upload(
             page_number=page_number,
             target_type=target_type,
         )
-    except Exception as exc:
-        raise HTTPException(status_code=422, detail=f"Compilation failed: {exc}") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception:
+        logger.exception("Unexpected compilation error for %s", filename)
+        raise HTTPException(status_code=500, detail="Compilation failed due to an upstream or internal error.")

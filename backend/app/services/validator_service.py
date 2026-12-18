@@ -65,7 +65,7 @@ def validate_diagram_graph(graph: DiagramGraph) -> DiagramGraph:
         elif node.teacher_verified:
             node.needs_review = False
 
-    # Filter or count dangling edges
+    # Filter dangling edges and flag for review instead of silently treating as verified
     valid_edges = []
     dangling = 0
     for edge in graph.edges:
@@ -74,7 +74,7 @@ def validate_diagram_graph(graph: DiagramGraph) -> DiagramGraph:
         else:
             dangling += 1
             warnings.append(
-                f"Removed dangling edge '{edge.source}' -> '{edge.target}' referencing missing node."
+                f"Dangling edge '{edge.source}' -> '{edge.target}' references missing node; human review required."
             )
 
     graph.edges = valid_edges
@@ -112,9 +112,20 @@ def validate_diagram_graph(graph: DiagramGraph) -> DiagramGraph:
 
 
 def validate_plot_series(plot: PlotSeries) -> PlotSeries:
-    """Validate 2D coordinate plot monotonicity, bounds, and landmark count."""
+    """Validate 2D coordinate plot monotonicity, finite values, axis bounds, and landmarks."""
+    import math
+
     warnings: list[str] = []
+    if plot.x_axis.max_val <= plot.x_axis.min_val:
+        warnings.append("X-axis max must exceed min.")
+    if plot.y_axis.max_val <= plot.y_axis.min_val:
+        warnings.append("Y-axis max must exceed min.")
+
     raw_pts = plot.points
+    for p in raw_pts:
+        if not (math.isfinite(p.x) and math.isfinite(p.y)):
+            raise ValueError("Plot contains non-finite coordinates.")
+
     monotonic = all(raw_pts[i].x <= raw_pts[i + 1].x for i in range(len(raw_pts) - 1))
     if not monotonic:
         warnings.append("Input X coordinates were out of order and have been sorted ascending.")
@@ -139,27 +150,47 @@ def validate_plot_series(plot: PlotSeries) -> PlotSeries:
     return plot
 
 
-def _walk_equation_tree(node: EquationNode, depth: int = 1) -> tuple[int, int]:
+def _walk_equation_tree(
+    node: EquationNode,
+    depth: int = 1,
+    seen_ids: set[str] | None = None,
+) -> tuple[int, int, list[str]]:
+    if seen_ids is None:
+        seen_ids = set()
+    errs: list[str] = []
+    if depth > 12:
+        errs.append("Equation tree exceeds maximum depth of 12.")
+        return 1, depth, errs
+    if node.id in seen_ids:
+        errs.append(f"Duplicate equation node ID '{node.id}'.")
+    seen_ids.add(node.id)
+
     count = 1
     max_d = depth
     for child in node.children:
-        c, d = _walk_equation_tree(child, depth + 1)
+        c, d, child_errs = _walk_equation_tree(child, depth + 1, seen_ids)
         count += c
         max_d = max(max_d, d)
-    return count, max_d
+        errs.extend(child_errs)
+    return count, max_d, errs
 
 
 def validate_equation_tree(eq_tree: EquationTree) -> EquationTree:
-    """Deterministically verify mathematical expression via SymPy + AST tree checks."""
+    """Deterministically check SymPy parseability and AST bounds (does not prove visual match)."""
     warnings: list[str] = []
-    node_count, max_depth = _walk_equation_tree(eq_tree.root)
+    node_count, max_depth, tree_errs = _walk_equation_tree(eq_tree.root)
+    warnings.extend(tree_errs)
+    if node_count > 120:
+        warnings.append(f"Equation tree has {node_count} nodes (exceeds 120 limit).")
+    if tree_errs or node_count > 120:
+        eq_tree.needs_review = True
+
     sympy_ok = False
     sympy_repr = None
 
     raw_expr = (eq_tree.sympy_raw or "").strip()
     if raw_expr:
         try:
-            # Safe symbol namespace for common NCERT STEM variables
             local_ns = {
                 "Eq": Eq,
                 **{
@@ -176,10 +207,10 @@ def validate_equation_tree(eq_tree: EquationTree) -> EquationTree:
             sympy_ok = parsed is not None
             sympy_repr = str(parsed)
         except Exception as exc:
-            warnings.append(f"SymPy verification failed for '{raw_expr}': {exc}")
+            warnings.append(f"SymPy parsing failed for '{raw_expr}': {exc}")
             eq_tree.needs_review = True
     else:
-        warnings.append("No sympy_raw string provided; symbolic verification skipped.")
+        warnings.append("No sympy_raw string provided; symbolic parsing skipped.")
         eq_tree.needs_review = True
 
     if eq_tree.confidence < settings.confidence_review_threshold:
@@ -188,7 +219,9 @@ def validate_equation_tree(eq_tree: EquationTree) -> EquationTree:
 
     eq_tree.validation = EquationValidationReport(
         schema_valid=True,
+        sympy_parseable=sympy_ok,
         sympy_verified=sympy_ok,
+        visual_grounding_verified=False,
         sympy_expression=sympy_repr,
         node_count=node_count,
         max_depth=max_depth,

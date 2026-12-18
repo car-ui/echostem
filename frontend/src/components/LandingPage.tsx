@@ -37,8 +37,8 @@ export const LandingPage: React.FC<Props> = ({
             </h1>
             <p className="hero-lead">
               {hi
-                ? 'जब स्क्रीन रीडर किसी परिपथ, ग्राफ या समीकरण पर रुककर केवल “इमेज” बोलता है, तो दृष्टिबाधित छात्र STEM से बाहर हो जाते हैं। EchoSTEM NCERT पाठ्यपुस्तक के हर चित्र को स्टीरियो ऑडियो, पिच सोनिफिकेशन और द्विभाषी ट्यूटर में बदलता है—बिना किसी महंगे हार्डवेयर के।'
-                : 'When a screen reader hits a circuit, graph, or equation in an NCERT PDF, it says “Image.” EchoSTEM compiles textbook visuals into verified spatial-audio graphs, pitch-sonified curves, and navigable equation trees—on any browser with standard earphones.'}
+                ? 'EchoSTEM भारतीय डिजिटल पाठ्यपुस्तकों के चयनित STEM आरेखों, ग्राफ और समीकरणों को संरचित, सुनने योग्य ऑडियो अनुभवों में बदलता है—और अनिश्चित लेबल को शिक्षक की समीक्षा के लिए चिह्नित करता है।'
+                : 'EchoSTEM turns selected STEM diagrams, graphs and equations from Indian digital textbooks into structured, navigable audio experiences, with uncertainty surfaced for educator review.'}
             </p>
             <div className="hero-actions">
               <button
@@ -85,8 +85,8 @@ export const LandingPage: React.FC<Props> = ({
               <p style={{ marginTop: '.4rem', fontSize: '.95rem' }}>
                 <strong>{hi ? 'बायाँ कान:' : 'Left ear:'}</strong>{' '}
                 {hi
-                  ? '6V बैटरी → ऐमीटर (2.0 A) → संधि X → शीर्ष शाखा R1 (5 Ω, 1.2 A) · NetworkX व SymPy द्वारा सत्यापित'
-                  : '6V Battery → Ammeter (2.0 A) → Junction X → Top Branch R1 (5 Ω, 1.2 A) · Verified via NetworkX & SymPy'}
+                  ? '6V बैटरी → ऐमीटर (2.0 A) → संधि X → शीर्ष शाखा R1 (5 Ω, 1.2 A) · नेटवर्क व सिम्पी संरचना जाँच'
+                  : '6V Battery → Ammeter (2.0 A) → Junction X → Top Branch R1 (5 Ω, 1.2 A) · Structurally checked (NetworkX)'}
               </p>
               <div className="panbar" aria-hidden="true" style={{ marginTop: '.7rem' }}>
                 <i style={{ left: '55%' }} />
@@ -135,8 +135,8 @@ export const LandingPage: React.FC<Props> = ({
             <h3>{hi ? 'चरणबद्ध समीकरण व हिंदी ट्यूटर' : 'Equation Trees & Bilingual Tutor'}</h3>
             <p className="meta">
               {hi
-                ? 'अंश, हर और विविक्तकर के भीतर जाएँ। SymPy बीजगणित जाँचता है, और Space दबाने पर हिंदी/अंग्रेज़ी ट्यूटर केवल सत्यापित तथ्यों से उत्तर देता है।'
-                : 'Drill cleanly into numerators, denominators, and discriminants verified by SymPy. Press Space for a grounded Hindi/English Socratic tutor.'}
+                ? 'अंश, हर और विविक्तकर के भीतर जाएँ। SymPy प्रतीकात्मक पद पार्स करता है, और Space दबाने पर हिंदी/अंग्रेज़ी ट्यूटर चुने हुए नोड से उत्तर देता है।'
+                : 'Drill into numerators, denominators, and discriminants. SymPy parses the symbolic expression, and Space opens a node-focused Hindi/English tutor.'}
             </p>
           </article>
         </div>

@@ -28,11 +28,24 @@ class DiagramNode(BaseModel):
     confidence: float = Field(default=0.95, ge=0.0, le=1.0)
     needs_review: bool = False
     teacher_verified: bool = False
+    verified_at: Optional[str] = None
+
+
+EdgeRelationType = Literal[
+    "current_flow",
+    "electrical_connection",
+    "measures_across",
+    "contains",
+    "anatomical_flow",
+    "structural_boundary",
+    "optical_ray",
+]
 
 
 class DiagramEdge(BaseModel):
     source: str = Field(..., alias="from", min_length=1)
     target: str = Field(..., alias="to", min_length=1)
+    edge_type: EdgeRelationType = "electrical_connection"
     relation: BilingualText
     direction: Literal["forward", "bidirectional"] = "forward"
 
@@ -122,7 +135,9 @@ EquationNode.model_rebuild()
 
 class EquationValidationReport(BaseModel):
     schema_valid: bool = True
-    sympy_verified: bool = False
+    sympy_parseable: bool = False
+    sympy_verified: bool = False  # deprecated alias kept for compatibility; equals sympy_parseable
+    visual_grounding_verified: bool = False
     sympy_expression: Optional[str] = None
     node_count: int = 0
     max_depth: int = 0
@@ -236,7 +251,7 @@ class TutorResponse(BaseModel):
 class TTSRequest(BaseModel):
     text: str = Field(..., min_length=1, max_length=1500)
     language: LanguageCode = "en"
-    rate: str = "+0%"
+    rate: str = Field(default="+0%", pattern=r"^[+-]?(?:[0-9]|[1-8][0-9]|90)%$")
 
 
 class TTSResponse(BaseModel):

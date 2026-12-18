@@ -1,9 +1,12 @@
-"""Controlled Before-vs-After Comprehension Benchmark Storage, Analytics & CSV Export."""
+"""Controlled Prototype Benchmark Storage (Thread-safe Atomic JSON + Corruption Backup) & CSV Export."""
 from __future__ import annotations
 
 import csv
 import io
 import json
+import os
+import tempfile
+import threading
 import uuid
 from datetime import datetime, timezone
 
@@ -16,6 +19,7 @@ from app.models.schemas import (
 
 
 RUNS_FILE = BENCHMARKS_DIR / "runs.json"
+_LOCK = threading.Lock()
 
 
 def _load_runs() -> list[BenchmarkRunRecord]:
@@ -25,35 +29,51 @@ def _load_runs() -> list[BenchmarkRunRecord]:
         raw = json.loads(RUNS_FILE.read_text(encoding="utf-8"))
         return [BenchmarkRunRecord.model_validate(item) for item in raw]
     except Exception:
+        # Preserve corrupted file instead of silently overwriting it
+        ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        backup = BENCHMARKS_DIR / f"runs.corrupt.{ts}.json"
+        try:
+            os.replace(RUNS_FILE, backup)
+        except OSError:
+            pass
         return []
 
 
 def _save_runs(runs: list[BenchmarkRunRecord]) -> None:
-    RUNS_FILE.write_text(
-        json.dumps([r.model_dump() for r in runs], indent=2),
-        encoding="utf-8",
-    )
+    BENCHMARKS_DIR.mkdir(parents=True, exist_ok=True)
+    payload = json.dumps([r.model_dump() for r in runs], indent=2)
+    fd, tmp_name = tempfile.mkstemp(dir=str(BENCHMARKS_DIR), suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(payload)
+        os.replace(tmp_name, RUNS_FILE)
+    except Exception:
+        if os.path.exists(tmp_name):
+            os.unlink(tmp_name)
+        raise
 
 
 def record_benchmark_run(payload: BenchmarkRunCreate) -> BenchmarkRunRecord:
-    runs = _load_runs()
-    accuracy = round((payload.correct_answers / payload.total_questions) * 100.0, 1)
-    avg_time = round(payload.total_time_sec / payload.total_questions, 1)
+    with _LOCK:
+        runs = _load_runs()
+        accuracy = round((payload.correct_answers / payload.total_questions) * 100.0, 1)
+        avg_time = round(payload.total_time_sec / payload.total_questions, 1)
 
-    record = BenchmarkRunRecord(
-        **payload.model_dump(),
-        id=f"run-{uuid.uuid4().hex[:8]}",
-        accuracy_pct=accuracy,
-        avg_time_per_q_sec=avg_time,
-        recorded_at=datetime.now(timezone.utc).isoformat(),
-    )
-    runs.append(record)
-    _save_runs(runs)
-    return record
+        record = BenchmarkRunRecord(
+            **payload.model_dump(),
+            id=f"run-{uuid.uuid4().hex[:8]}",
+            accuracy_pct=accuracy,
+            avg_time_per_q_sec=avg_time,
+            recorded_at=datetime.now(timezone.utc).isoformat(),
+        )
+        runs.append(record)
+        _save_runs(runs)
+        return record
 
 
 def get_benchmark_aggregate() -> BenchmarkAggregate:
-    runs = _load_runs()
+    with _LOCK:
+        runs = _load_runs()
     ctrl = [r for r in runs if r.mode == "control_static_alt"]
     echo = [r for r in runs if r.mode == "echostem_spatial"]
 
@@ -86,7 +106,8 @@ def get_benchmark_aggregate() -> BenchmarkAggregate:
 
 
 def export_benchmarks_csv() -> str:
-    runs = _load_runs()
+    with _LOCK:
+        runs = _load_runs()
     buf = io.StringIO()
     writer = csv.writer(buf)
     writer.writerow([
@@ -104,5 +125,6 @@ def export_benchmarks_csv() -> str:
 
 
 def reset_benchmarks() -> None:
-    if RUNS_FILE.exists():
-        RUNS_FILE.unlink()
+    with _LOCK:
+        if RUNS_FILE.exists():
+            RUNS_FILE.unlink()

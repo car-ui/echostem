@@ -1,6 +1,8 @@
-"""Automated PDF Access Auditor & Controlled Before-vs-After Comprehension Benchmark routes."""
+"""Automated PDF Visual Triage & Prototype Evaluation Benchmark routes."""
 from __future__ import annotations
 
+import asyncio
+import logging
 from fastapi import APIRouter, File, HTTPException, UploadFile
 from fastapi.responses import PlainTextResponse
 
@@ -11,6 +13,7 @@ from app.models.schemas import (
     BenchmarkRunRecord,
     PdfAuditReport,
 )
+from app.routers.compile import _read_bounded
 from app.services.benchmark_service import (
     export_benchmarks_csv,
     get_benchmark_aggregate,
@@ -20,25 +23,29 @@ from app.services.benchmark_service import (
 from app.services.pdf_auditor import audit_pdf_accessibility
 
 
-router = APIRouter(prefix="/api/audit", tags=["Accessibility Audit & Benchmarks"])
+logger = logging.getLogger(__name__)
+router = APIRouter(prefix="/api/audit", tags=["Accessibility Triage & Benchmarks"])
 
 
 @router.post("/pdf", response_model=PdfAuditReport)
 async def audit_pdf(file: UploadFile = File(...)) -> PdfAuditReport:
     filename = file.filename or "chapter.pdf"
     if not filename.lower().endswith(".pdf"):
-        raise HTTPException(status_code=400, detail="PDF audit requires a .pdf file.")
+        raise HTTPException(status_code=400, detail="PDF triage requires a .pdf file.")
 
-    raw_bytes = await file.read()
+    raw_bytes = await _read_bounded(file, settings.max_upload_mb * 1024 * 1024)
     if not raw_bytes:
         raise HTTPException(status_code=400, detail="Uploaded PDF is empty.")
-    if len(raw_bytes) > settings.max_upload_mb * 1024 * 1024:
-        raise HTTPException(status_code=413, detail=f"PDF exceeds {settings.max_upload_mb} MB limit.")
+    if not raw_bytes.startswith(b"%PDF-"):
+        raise HTTPException(status_code=400, detail="Uploaded file is not a valid PDF.")
 
     try:
-        return audit_pdf_accessibility(raw_bytes, filename)
-    except Exception as exc:
-        raise HTTPException(status_code=422, detail=f"Unable to parse PDF: {exc}") from exc
+        return await asyncio.to_thread(audit_pdf_accessibility, raw_bytes, filename)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception:
+        logger.exception("PDF triage failed for %s", filename)
+        raise HTTPException(status_code=422, detail="Unable to parse PDF file.")
 
 
 @router.get("/benchmarks", response_model=BenchmarkAggregate)

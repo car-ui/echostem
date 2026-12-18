@@ -91,19 +91,33 @@ def _demo_socratic_reply(req: TutorRequest, focus_label: str, facts: list[str]) 
         node_map = {n.id: (n.label.hi if lang == "hi" else n.label.en) for n in req.element.nodes}
 
         if any(w in q_low for w in ("remove", "disconnect", "hata", "cut", "double", "dugna", "badha")):
-            if lang == "hi":
-                ans = (
-                    f"आप अभी {node.label.hi} पर हैं। समांतर परिपथ में हर शाखा स्वतंत्र रूप से पूरा 6 वोल्ट विभवांतर पाती है। "
-                    f"यदि एक शाखा का प्रतिरोध बढ़ता है या उसे हटाया जाता है, तो उस शाखा की धारा घटती या शून्य हो जाती है, "
-                    f"पर बाकी समांतर शाखाएँ सामान्य रूप से काम करती रहती हैं।"
-                )
-                follow = "क्या आप अनुमान लगा सकते हैं कि कुल ऐमीटर धारा I बढ़ेगी या घटेगी?"
+            if req.element.id == "elec-parallel-circuit":
+                if lang == "hi":
+                    ans = (
+                        f"आप अभी {node.label.hi} पर हैं। समांतर परिपथ में हर शाखा स्वतंत्र रूप से पूरा 6 वोल्ट विभवांतर पाती है। "
+                        f"यदि एक शाखा का प्रतिरोध बढ़ता है या उसे हटाया जाता है, तो उस शाखा की धारा घटती या शून्य हो जाती है, "
+                        f"पर बाकी समांतर शाखाएँ सामान्य रूप से काम करती रहती हैं।"
+                    )
+                    follow = "क्या आप अनुमान लगा सकते हैं कि कुल ऐमीटर धारा I बढ़ेगी या घटेगी?"
+                else:
+                    ans = (
+                        f"You are focused on {node.label.en}. Because every parallel branch independently receives the full 6 volts, "
+                        f"increasing or disconnecting this resistor lowers its own branch current without stopping the other parallel branches."
+                    )
+                    follow = "Based on that, do you think the main ammeter reading will increase or decrease?"
             else:
-                ans = (
-                    f"You are focused on {node.label.en}. Because every parallel branch independently receives the full 6 volts, "
-                    f"increasing or disconnecting this resistor lowers its own branch current without stopping the other parallel branches."
-                )
-                follow = "Based on that, do you think the main ammeter reading will increase or decrease?"
+                if lang == "hi":
+                    ans = (
+                        f"यह ऑफ़लाइन डेमो उत्तर केवल {node.label.hi} के सत्यापित विवरण तक सीमित है: {desc}। "
+                        f"इस आरेख में किसी भाग को हटाने या बदलने के प्रभाव के लिए लाइव AI ट्यूटर कुंजी की आवश्यकता है।"
+                    )
+                    follow = "क्या आप इस भाग के जुड़े हुए अगले बिंदु के बारे में सुनना चाहेंगे?"
+                else:
+                    ans = (
+                        f"In offline demo mode, I can only share verified facts for {node.label.en}: {desc} "
+                        f"Simulating what happens if this part is removed requires a live AI tutor key."
+                    )
+                    follow = "Would you like to press Right Arrow to explore the connected part instead?"
         else:
             next_names = ", ".join(node_map.get(e.target, e.target) for e in outgoing[:2])
             prev_names = ", ".join(node_map.get(e.source, e.source) for e in incoming[:2])
@@ -148,7 +162,19 @@ def _demo_socratic_reply(req: TutorRequest, focus_label: str, facts: list[str]) 
 
 
 async def answer_socratic_doubt(req: TutorRequest) -> TutorResponse:
-    focus_label, facts = _extract_focus_context(req.element, req.focused_node_id, req.language)
+    # Load canonical server-side element when pack_id matches so client cannot spoof verified flags
+    canonical_el = req.element
+    if req.pack_id:
+        from app.services.pack_store import pack_store
+
+        pack = pack_store.get_pack(req.pack_id)
+        if pack:
+            found = next((e for e in pack.elements if e.id == req.element.id), None)
+            if found:
+                canonical_el = found
+
+    focus_label, facts = _extract_focus_context(canonical_el, req.focused_node_id, req.language)
+    req = req.model_copy(update={"element": canonical_el})
     provider = llm_provider.active_provider_name()
 
     if provider == "demo":

@@ -1,7 +1,11 @@
-"""Chapter Pack loader, persistence, and inline teacher verification updates."""
+"""Chapter Pack loader, atomic persistence, thread-safe reads, and educator verification."""
 from __future__ import annotations
 
 import json
+import os
+import tempfile
+import threading
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
 
@@ -20,35 +24,49 @@ from app.services.validator_service import validate_chapter_pack, validate_stem_
 class PackStore:
     def __init__(self, packs_dir: Path = NCERT_PACKS_DIR) -> None:
         self.packs_dir = packs_dir
+        self._lock = threading.Lock()
         self._cache: dict[str, ChapterPack] = {}
         self.reload()
 
     def reload(self) -> None:
-        self._cache.clear()
-        for path in sorted(self.packs_dir.glob("*.json")):
-            raw = json.loads(path.read_text(encoding="utf-8"))
-            pack = validate_chapter_pack(ChapterPack.model_validate(raw))
-            self._cache[pack.id] = pack
+        with self._lock:
+            self._cache.clear()
+            for path in sorted(self.packs_dir.glob("*.json")):
+                raw = json.loads(path.read_text(encoding="utf-8"))
+                pack = validate_chapter_pack(ChapterPack.model_validate(raw))
+                self._cache[pack.id] = pack
 
     def list_packs(self) -> list[ChapterPack]:
-        if not self._cache:
-            self.reload()
-        return list(self._cache.values())
+        with self._lock:
+            if not self._cache:
+                for path in sorted(self.packs_dir.glob("*.json")):
+                    raw = json.loads(path.read_text(encoding="utf-8"))
+                    pack = validate_chapter_pack(ChapterPack.model_validate(raw))
+                    self._cache[pack.id] = pack
+            return [p.model_copy(deep=True) for p in self._cache.values()]
 
     def get_pack(self, pack_id: str) -> Optional[ChapterPack]:
-        if not self._cache:
-            self.reload()
-        return self._cache.get(pack_id)
+        with self._lock:
+            p = self._cache.get(pack_id)
+            return p.model_copy(deep=True) if p else None
 
     def save_pack(self, pack: ChapterPack) -> ChapterPack:
-        validated = validate_chapter_pack(pack)
-        self._cache[validated.id] = validated
+        validated = validate_chapter_pack(pack.model_copy(deep=True))
         target = self.packs_dir / f"{validated.id.replace('-', '_')}.json"
-        target.write_text(
-            validated.model_dump_json(indent=2, by_alias=True),
-            encoding="utf-8",
-        )
-        return validated
+        payload = validated.model_dump_json(indent=2, by_alias=True)
+        with self._lock:
+            self.packs_dir.mkdir(parents=True, exist_ok=True)
+            fd, tmp_name = tempfile.mkstemp(dir=str(self.packs_dir), suffix=".tmp")
+            try:
+                with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                    fh.write(payload)
+                os.replace(tmp_name, target)
+            except Exception:
+                if os.path.exists(tmp_name):
+                    os.unlink(tmp_name)
+                raise
+            self._cache[validated.id] = validated
+            return validated.model_copy(deep=True)
 
     def verify_diagram_node(
         self,
@@ -74,16 +92,17 @@ class PackStore:
                             node.description.hi = update.description_hi
                         node.teacher_verified = update.teacher_verified
                         if update.teacher_verified:
+                            # Preserve original model confidence; record educator approval separately
                             node.needs_review = False
-                            node.confidence = max(node.confidence, 0.99)
-                        pack = self.save_pack(pack)
-                        updated_el = pack.elements[idx]
+                            node.verified_at = datetime.now(timezone.utc).isoformat()
+                        saved = self.save_pack(pack)
+                        updated_el = saved.elements[idx]
                         return updated_el if isinstance(updated_el, DiagramGraph) else None
         return None
 
     def add_compiled_element(self, element: StemElement) -> ChapterPack:
         """Persist a newly compiled STEM element into the 'Custom Compiled Library' pack."""
-        validated_el = validate_stem_element(element)
+        validated_el = validate_stem_element(element.model_copy(deep=True))
         custom_id = "custom-compiled-library"
         pack = self.get_pack(custom_id)
         if not pack:

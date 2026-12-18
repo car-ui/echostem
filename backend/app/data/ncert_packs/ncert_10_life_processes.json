@@ -152,21 +152,22 @@
         }
       ],
       "edges": [
-        { "from": "body_organs", "to": "right_atrium", "relation": { "en": "sends deoxygenated blood via Vena Cava into", "hi": "महाशिरा द्वारा विऑक्सीजनित रक्त भेजते हैं" }, "direction": "forward" },
-        { "from": "right_atrium", "to": "right_ventricle", "relation": { "en": "contracts to push blood through valve into", "hi": "संकुचित होकर वाल्व के द्वारा रक्त भेजता है" }, "direction": "forward" },
-        { "from": "right_ventricle", "to": "lungs", "relation": { "en": "pumps deoxygenated blood via Pulmonary Artery to", "hi": "फुफ्फुस धमनी द्वारा रक्त पंप करता है" }, "direction": "forward" },
-        { "from": "lungs", "to": "left_atrium", "relation": { "en": "returns oxygen-rich blood via Pulmonary Vein to", "hi": "फुफ्फुस शिरा द्वारा ऑक्सीजन-युक्त रक्त भेजते हैं" }, "direction": "forward" },
-        { "from": "left_atrium", "to": "left_ventricle", "relation": { "en": "pushes oxygenated blood through valve into", "hi": "वाल्व द्वारा ऑक्सीजन-युक्त रक्त भेजता है" }, "direction": "forward" },
-        { "from": "left_ventricle", "to": "body_organs", "relation": { "en": "pumps high-pressure oxygenated blood via Aorta to", "hi": "महाधमनी द्वारा उच्च दाब पर रक्त पंप करता है" }, "direction": "forward" },
-        { "from": "septum", "to": "left_ventricle", "relation": { "en": "separates right heart chambers from", "hi": "दाएँ कोष्ठकों को अलग रखती है" }, "direction": "bidirectional" }
+        { "from": "body_organs", "to": "right_atrium", "edge_type": "anatomical_flow", "relation": { "en": "sends deoxygenated blood via Vena Cava into", "hi": "महाशिरा द्वारा विऑक्सीजनित रक्त भेजते हैं" }, "direction": "forward" },
+        { "from": "right_atrium", "to": "right_ventricle", "edge_type": "anatomical_flow", "relation": { "en": "contracts to push blood through valve into", "hi": "संकुचित होकर वाल्व के द्वारा रक्त भेजता है" }, "direction": "forward" },
+        { "from": "right_ventricle", "to": "lungs", "edge_type": "anatomical_flow", "relation": { "en": "pumps deoxygenated blood via Pulmonary Artery to", "hi": "फुफ्फुस धमनी द्वारा रक्त पंप करता है" }, "direction": "forward" },
+        { "from": "lungs", "to": "left_atrium", "edge_type": "anatomical_flow", "relation": { "en": "returns oxygen-rich blood via Pulmonary Vein to", "hi": "फुफ्फुस शिरा द्वारा ऑक्सीजन-युक्त रक्त भेजते हैं" }, "direction": "forward" },
+        { "from": "left_atrium", "to": "left_ventricle", "edge_type": "anatomical_flow", "relation": { "en": "pushes oxygenated blood through valve into", "hi": "वाल्व द्वारा ऑक्सीजन-युक्त रक्त भेजता है" }, "direction": "forward" },
+        { "from": "left_ventricle", "to": "body_organs", "edge_type": "anatomical_flow", "relation": { "en": "pumps high-pressure oxygenated blood via Aorta to", "hi": "महाधमनी द्वारा उच्च दाब पर रक्त पंप करता है" }, "direction": "forward" },
+        { "from": "septum", "to": "right_ventricle", "edge_type": "structural_boundary", "relation": { "en": "separates left side from", "hi": "बाएँ भाग को अलग रखती है" }, "direction": "bidirectional" },
+        { "from": "septum", "to": "left_ventricle", "edge_type": "structural_boundary", "relation": { "en": "separates right side from", "hi": "दाएँ भाग को अलग रखती है" }, "direction": "bidirectional" }
       ]
     },
     {
       "id": "bio-nephron-pathway",
       "type": "diagram_graph",
       "title": {
-        "en": "Structure of a Nephron — Filtration & Reabsorption (NCERT Fig 5.14)",
-        "hi": "वृक्काणु (नेफ्रॉन) की संरचना — निस्यंदन और पुनः अवशोषण (NCERT चित्र 5.14)"
+        "en": "Nephron Simplified Overview — Filtration & Reabsorption (NCERT Fig 5.14)",
+        "hi": "वृक्काणु (नेफ्रॉन) का सरलीकृत अवलोकन — निस्यंदन व पुनः अवशोषण (NCERT चित्र 5.14)"
       },
       "figure_ref": "NCERT Class 10 Science Fig 5.14",
       "summary": {

@@ -60,7 +60,8 @@
           "value": "6 V",
           "confidence": 0.98,
           "needs_review": false,
-          "teacher_verified": true
+          "teacher_verified": true,
+          "verified_at": null
         },
         {
           "id": "plug_key",
@@ -84,7 +85,8 @@
           "value": "Closed",
           "confidence": 0.96,
           "needs_review": false,
-          "teacher_verified": true
+          "teacher_verified": true,
+          "verified_at": null
         },
         {
           "id": "ammeter",
@@ -108,7 +110,8 @@
           "value": "2.0 A",
           "confidence": 0.95,
           "needs_review": false,
-          "teacher_verified": true
+          "teacher_verified": true,
+          "verified_at": null
         },
         {
           "id": "junction_x",
@@ -132,7 +135,8 @@
           "value": "I = I1 + I2 + I3",
           "confidence": 0.97,
           "needs_review": false,
-          "teacher_verified": true
+          "teacher_verified": true,
+          "verified_at": null
         },
         {
           "id": "resistor_r1",
@@ -156,7 +160,8 @@
           "value": "5 Ω (I1 = 1.2 A)",
           "confidence": 0.96,
           "needs_review": false,
-          "teacher_verified": true
+          "teacher_verified": true,
+          "verified_at": null
         },
         {
           "id": "resistor_r2",
@@ -180,7 +185,8 @@
           "value": "10 Ω (I2 = 0.6 A)",
           "confidence": 0.94,
           "needs_review": false,
-          "teacher_verified": true
+          "teacher_verified": true,
+          "verified_at": null
         },
         {
           "id": "resistor_r3",
@@ -202,9 +208,10 @@
             0.7
           ],
           "value": "30 Ω (I3 = 0.2 A)",
-          "confidence": 0.99,
+          "confidence": 0.76,
           "needs_review": false,
-          "teacher_verified": true
+          "teacher_verified": true,
+          "verified_at": "2026-12-18T18:58:14.175009+00:00"
         },
         {
           "id": "voltmeter",
@@ -228,7 +235,8 @@
           "value": "6.0 V",
           "confidence": 0.95,
           "needs_review": false,
-          "teacher_verified": true
+          "teacher_verified": true,
+          "verified_at": null
         },
         {
           "id": "junction_y",
@@ -252,13 +260,15 @@
           "value": "Rp = 3 Ω",
           "confidence": 0.97,
           "needs_review": false,
-          "teacher_verified": true
+          "teacher_verified": true,
+          "verified_at": null
         }
       ],
       "edges": [
         {
           "from": "battery",
           "to": "ammeter",
+          "edge_type": "electrical_connection",
           "relation": {
             "en": "sends main current I up into",
             "hi": "मुख्य धारा I को ऊपर भेजती है"
@@ -268,6 +278,7 @@
         {
           "from": "ammeter",
           "to": "junction_x",
+          "edge_type": "electrical_connection",
           "relation": {
             "en": "measures total current flowing into",
             "hi": "कुल धारा मापकर भेजता है"
@@ -275,17 +286,19 @@
           "direction": "forward"
         },
         {
-          "from": "junction_x",
-          "to": "voltmeter",
+          "from": "voltmeter",
+          "to": "junction_x",
+          "edge_type": "measures_across",
           "relation": {
-            "en": "connects positive side of",
-            "hi": "धनात्मक सिरे को जोड़ती है"
+            "en": "measures potential across starting at",
+            "hi": "विभवांतर मापता है बिंदु से"
           },
           "direction": "bidirectional"
         },
         {
           "from": "junction_x",
           "to": "resistor_r1",
+          "edge_type": "electrical_connection",
           "relation": {
             "en": "splits top branch current I1 (1.2 A) into",
             "hi": "ऊपरी शाखा धारा I1 (1.2 A) भेजती है"
@@ -295,6 +308,7 @@
         {
           "from": "junction_x",
           "to": "resistor_r2",
+          "edge_type": "electrical_connection",
           "relation": {
             "en": "splits middle branch current I2 (0.6 A) into",
             "hi": "मध्य शाखा धारा I2 (0.6 A) भेजती है"
@@ -304,6 +318,7 @@
         {
           "from": "junction_x",
           "to": "resistor_r3",
+          "edge_type": "electrical_connection",
           "relation": {
             "en": "splits lower branch current I3 (0.2 A) into",
             "hi": "निचली शाखा धारा I3 (0.2 A) भेजती है"
@@ -313,15 +328,17 @@
         {
           "from": "voltmeter",
           "to": "junction_y",
+          "edge_type": "measures_across",
           "relation": {
-            "en": "measures potential difference up to",
-            "hi": "विभवांतर मापती है तक"
+            "en": "measures potential across ending at",
+            "hi": "विभवांतर मापता है बिंदु तक"
           },
           "direction": "bidirectional"
         },
         {
           "from": "resistor_r1",
           "to": "junction_y",
+          "edge_type": "electrical_connection",
           "relation": {
             "en": "delivers I1 to recombine at",
             "hi": "I1 को पुनर्मिलन के लिए भेजता है"
@@ -331,6 +348,7 @@
         {
           "from": "resistor_r2",
           "to": "junction_y",
+          "edge_type": "electrical_connection",
           "relation": {
             "en": "delivers I2 to recombine at",
             "hi": "I2 को पुनर्मिलन के लिए भेजता है"
@@ -340,6 +358,7 @@
         {
           "from": "resistor_r3",
           "to": "junction_y",
+          "edge_type": "electrical_connection",
           "relation": {
             "en": "delivers I3 to recombine at",
             "hi": "I3 को पुनर्मिलन के लिए भेजता है"
@@ -349,6 +368,7 @@
         {
           "from": "junction_y",
           "to": "plug_key",
+          "edge_type": "electrical_connection",
           "relation": {
             "en": "returns total current 2.0 A through",
             "hi": "कुल 2.0 A धारा वापस भेजती है"
@@ -358,6 +378,7 @@
         {
           "from": "plug_key",
           "to": "battery",
+          "edge_type": "electrical_connection",
           "relation": {
             "en": "completes the closed circuit back to",
             "hi": "बंद परिपथ पूरा करके लौटाती है"
@@ -451,10 +472,10 @@
           "x": 0.6,
           "y": 2.4,
           "landmark": {
-            "en": "Peak reading (0.6 A, 2.4 V): constant resistance R = 4 ohms",
-            "hi": "अधिकतम मान (0.6 A, 2.4 V): स्थिर प्रतिरोध R = 4 ओम"
+            "en": "Upper endpoint (0.6 A, 2.4 V): constant resistance R = 4 ohms",
+            "hi": "ऊपरी छोर (0.6 A, 2.4 V): स्थिर प्रतिरोध R = 4 ओम"
           },
-          "landmark_kind": "vertex_max"
+          "landmark_kind": "linear_point"
         }
       ],
       "trend_summary": {
@@ -612,7 +633,9 @@
       },
       "validation": {
         "schema_valid": true,
+        "sympy_parseable": true,
         "sympy_verified": true,
+        "visual_grounding_verified": false,
         "sympy_expression": "Eq(1/Rp, 1/R3 + 1/R2 + 1/R1)",
         "node_count": 8,
         "max_depth": 3,

@@ -1,13 +1,10 @@
 # EchoSTEM — Round 2 Presentation (PPT) Slide-by-Slide Outline
 
-Aligned directly to GHCI 27 Round 2 PPT deliverables:
-
-1. **Slide 1 — Title:** *EchoSTEM: Spatial-Audio & Semantic Graph Navigator for Blind & Low-Vision STEM Learners* (Team Name, Problem Statement 2: Accessible Learning).
-2. **Slide 2 — One Learner Group, One Real Barrier:** Blind & low-vision Class 9–12 Indian students pushed out of STEM because NCERT/DIKSHA diagrams and equations read out as `"Image"` (cite real NCERT audit results: **0% visual coverage** + flat alt-text working-memory overload).
-3. **Slide 3 — Solution Overview & Key Features:** Visual-to-Semantic-Graph Compiler, Stereo Spatial-Audio + 2D Pitch Sonification, Hierarchical MathML/AST Explorer, Context-Locked Hindi/English Socratic Voice Tutor, Blindfold Curtain Mode (`Ctrl+B`), Offline PWA for budget phones.
-4. **Slide 4 — System Architecture & Tech Stack:** Insert Mermaid/clean diagram of React PWA + Web Audio DSP + IndexedDB ↔ FastAPI + PyMuPDF + Gemini 2.5 Flash (pluggable) + NetworkX/SymPy Verification Gate + `edge-tts` (`hi-IN-SwaraNeural` / `en-IN-NeerjaNeural`).
-5. **Slide 5 — GenAI Models & Anti-Hallucination Design:** Explain the two core GenAI roles (Multimodal Structured Compiler with 1-shot Self-Repair + Graph-Topology-Locked Socratic Tutor) and why GenAI is irreplaceable here.
-6. **Slide 6 — Data Sources & Processing Pipeline:** Real NCERT Class 10 Science & Math chapters (*Electricity*, *Life Processes*, *Quadratic Equations* in Hindi & English) + PyMuPDF rasterization + unified Pydantic JSON schema.
-7. **Slide 7 — Security, Privacy & Responsible AI:** Zero PII / anonymous testing, NetworkX dangling-edge pruning, SymPy symbolic verification, `< 80%` confidence flagging + 1-click educator review, upload size/MIME hardening.
-8. **Slide 8 — Measurable Before-vs-After Evidence:** Screenshot/chart from EchoSTEM's **Automated PDF Access Audit** (`0% → 95%+` visual coverage) and **Controlled Comprehension Benchmark Lab** (Accuracy %, Time-to-Solve speedup, Cognitive Load drop from exported CSV).
-9. **Slide 9 — Scalability & Real-World Roadmap:** Plug-and-play integration with **DIKSHA, NCERT e-Pathshala, and NPTEL**; lightweight `< 50 KB` offline JSON packs; zero special hardware; seamless expansion to Tamil, Telugu, Bengali, and Marathi.
+1. **Slide 1 — Title:** *EchoSTEM: Turning Selected NCERT STEM Diagrams, Graphs & Equations into Navigable Audio Experiences* (GHCI 27 — Problem Statement 2: Accessible Learning).
+2. **Slide 2 — Target Learner Group & Barrier:** Blind & low-vision Class 9–12 learners in India blocked by untagged diagrams and flat math in digital textbooks (show one concrete NCERT Class 10 example).
+3. **Slide 3 — Interaction Model (Three Modalities):** Stereo/Mono-compatible Scene Graphs, Pitch-Sonified 2D Plots (`220–880 Hz`), Hierarchical Equation ASTs + Node-Focused Hindi/English Tutor.
+4. **Slide 4 — Architecture & Offline Separation:** React PWA + Web Audio DSP + IndexedDB (`~23 KB` saved packs offline) ↔ FastAPI + PyMuPDF + Gemini (`gemini-2.5-flash` / `3.5-flash-lite` fallback) + `edge-tts` (online compilation/tutoring vs. offline saved-pack navigation).
+5. **Slide 5 — Structural Validation & Educator Review (Why Not "Auto-Verified"):** Explain clearly what Pydantic, NetworkX, and AST-whitelisted SymPy check (schema, connectivity, symbolic parseability) vs. what they do **not** check (visual match to source image) — and how uncalibrated uncertainty triggers educator edit & confirmation.
+6. **Slide 6 — Heuristic PDF Triage & Prototype Evaluation Protocol:** Present PDF Visual Triage counts honestly and show formative usability / prototype comparison protocol (with sample size & limitations).
+7. **Slide 7 — Known Limitations & Responsible AI:** External API dependency for live compilation/cloud TTS, no PII/student accounts, single-user prototype persistence, and planned pilot with blind/low-vision learners using NVDA & TalkBack.
+8. **Slide 8 — Focused Next Steps:** Usability pilot with 3–5 blind/low-vision learners, source-crop provenance per node, and expanded NCERT Class 9–12 chapter coverage.

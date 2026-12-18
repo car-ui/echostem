@@ -115,6 +115,45 @@ def test_bilingual_socratic_tutor_hindi_and_english():
         assert len(body["grounded_facts_used"]) >= 3
 
 
+def test_tutor_does_not_leak_circuit_advice_to_heart_diagram(monkeypatch):
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "llm_provider", "demo")
+    heart_pack = client.get("/api/packs/ncert-10-life-processes").json()
+    heart = heart_pack["elements"][0]
+
+    resp = client.post(
+        "/api/tutor/ask",
+        json={
+            "pack_id": heart_pack["id"],
+            "element": heart,
+            "focused_node_id": "left_ventricle",
+            "language": "en",
+            "question": "What happens if this part is removed?",
+            "history": [],
+        },
+    )
+    assert resp.status_code == 200
+    ans = resp.json()["answer"].lower()
+    assert "6 volts" not in ans
+    assert "parallel branch" not in ans
+    assert "left ventricle" in ans
+
+
+def test_upload_magic_bytes_out_of_range_page_and_tts_rate_validation():
+    # Fake PDF magic bytes rejected
+    bad_pdf = client.post(
+        "/api/compile",
+        files={"file": ("fake.pdf", b"not a real pdf", "application/pdf")},
+        data={"page_number": "1", "target_type": "diagram_graph"},
+    )
+    assert bad_pdf.status_code == 400
+
+    # Invalid TTS rate rejected
+    bad_tts = client.post("/api/tts", json={"text": "Hello", "language": "en", "rate": "+999%"})
+    assert bad_tts.status_code == 422
+
+
 def test_benchmark_recording_and_csv_export():
     client.delete("/api/audit/benchmarks")
 

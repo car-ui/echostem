@@ -24,9 +24,11 @@ def extract_page_for_compiler(
     """
     lower = filename.lower()
     if lower.endswith(".pdf"):
-        doc = fitz.open(stream=file_bytes, filetype="pdf")
+        doc = pymupdf.open(stream=file_bytes, filetype="pdf")
         try:
-            idx = max(0, min(page_number - 1, len(doc) - 1))
+            if page_number < 1 or page_number > len(doc):
+                raise ValueError(f"Page number {page_number} is out of range (PDF has {len(doc)} page(s)).")
+            idx = page_number - 1
             page = doc[idx]
             raw_text = page.get_text("text").strip()
             images = page.get_images(full=True)
@@ -73,6 +75,8 @@ def audit_pdf_accessibility(file_bytes: bytes, filename: str) -> PdfAuditReport:
     doc = fitz.open(stream=file_bytes, filetype="pdf")
     try:
         total_pages = len(doc)
+        if total_pages > 50:
+            raise ValueError(f"PDF has {total_pages} pages; triage is capped at 50 pages per upload.")
         total_images = 0
         total_math_anomalies = 0
         pages_detail: list[PageAuditDetail] = []

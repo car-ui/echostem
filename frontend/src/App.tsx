@@ -400,6 +400,8 @@ export function App() {
                 <EquationExplorer
                   equation={activeElement}
                   language={language}
+                  curtainMode={curtainMode}
+                  onToggleCurtain={toggleCurtain}
                   focusedNodeId={focusedNodeId}
                   onFocusNode={setFocusedNodeId}
                   onAnnounce={setCaption}
