@@ -21,6 +21,7 @@ build/
 backend/app/data/audio_cache/*.mp3
 backend/app/data/benchmarks/runs.json
 backend/app/data/ncert_packs/custom_compiled_library.json
+backend/app/data/overlays/*.json
 
 # OS / IDE
 .DS_Store
