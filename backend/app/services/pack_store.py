@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
 
-from app.config import NCERT_PACKS_DIR
+from app.config import NCERT_PACKS_DIR, PACK_OVERLAYS_DIR
 from app.models.schemas import (
     BilingualText,
     ChapterPack,
@@ -22,8 +22,9 @@ from app.services.validator_service import validate_chapter_pack, validate_stem_
 
 
 class PackStore:
-    def __init__(self, packs_dir: Path = NCERT_PACKS_DIR) -> None:
+    def __init__(self, packs_dir: Path = NCERT_PACKS_DIR, overlays_dir: Path | None = None) -> None:
         self.packs_dir = packs_dir
+        self.overlays_dir = overlays_dir if overlays_dir is not None else (PACK_OVERLAYS_DIR if packs_dir == NCERT_PACKS_DIR else packs_dir)
         self._lock = threading.Lock()
         self._cache: dict[str, ChapterPack] = {}
         self.reload()
@@ -31,15 +32,19 @@ class PackStore:
     def reload(self) -> None:
         with self._lock:
             loaded: dict[str, ChapterPack] = {}
-            for path in sorted(self.packs_dir.glob("*.json")):
-                try:
-                    raw = json.loads(path.read_text(encoding="utf-8"))
-                    pack = validate_chapter_pack(ChapterPack.model_validate(raw))
-                    loaded[pack.id] = pack
-                except Exception:
-                    import logging
+            dirs = [self.packs_dir] if self.overlays_dir == self.packs_dir else [self.packs_dir, self.overlays_dir]
+            for d in dirs:
+                if not d.exists():
+                    continue
+                for path in sorted(d.glob("*.json")):
+                    try:
+                        raw = json.loads(path.read_text(encoding="utf-8"))
+                        pack = validate_chapter_pack(ChapterPack.model_validate(raw))
+                        loaded[pack.id] = pack
+                    except Exception:
+                        import logging
 
-                    logging.getLogger(__name__).warning("Skipping invalid chapter pack file: %s", path.name)
+                        logging.getLogger(__name__).warning("Skipping invalid chapter pack file: %s", path.name)
             self._cache = loaded
 
     def list_packs(self) -> list[ChapterPack]:
@@ -60,8 +65,8 @@ class PackStore:
         import re
 
         safe_name = re.sub(r"[^a-zA-Z0-9_-]", "_", pack_id).strip("_") or "pack"
-        target = (self.packs_dir / f"{safe_name}.json").resolve()
-        if self.packs_dir.resolve() not in target.parents:
+        target = (self.overlays_dir / f"{safe_name}.json").resolve()
+        if self.overlays_dir.resolve() not in target.parents:
             raise ValueError("Invalid pack ID path traversal attempt.")
         return target
 
@@ -69,8 +74,8 @@ class PackStore:
         validated = validate_chapter_pack(pack.model_copy(deep=True))
         target = self._safe_pack_path(validated.id)
         payload = validated.model_dump_json(indent=2, by_alias=True)
-        self.packs_dir.mkdir(parents=True, exist_ok=True)
-        fd, tmp_name = tempfile.mkstemp(dir=str(self.packs_dir), suffix=".tmp")
+        self.overlays_dir.mkdir(parents=True, exist_ok=True)
+        fd, tmp_name = tempfile.mkstemp(dir=str(self.overlays_dir), suffix=".tmp")
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as fh:
                 fh.write(payload)

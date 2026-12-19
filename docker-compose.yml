@@ -11,6 +11,7 @@ services:
       - ADMIN_TOKEN=${ADMIN_TOKEN:-}
       - CORS_ORIGINS=${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
     volumes:
+      - echostem_overlays:/app/app/data/overlays
       - echostem_benchmarks:/app/app/data/benchmarks
       - echostem_audio_cache:/app/app/data/audio_cache
     restart: unless-stopped
@@ -24,5 +25,6 @@ services:
     restart: unless-stopped
 
 volumes:
+  echostem_overlays:
   echostem_benchmarks:
   echostem_audio_cache:

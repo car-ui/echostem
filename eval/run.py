@@ -23,9 +23,10 @@ BACKEND_DIR = Path(__file__).resolve().parents[1] / "backend"
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-from sympy import Eq, simplify, sympify  # noqa: E402
+from sympy import Abs, Eq, Rational, Symbol, Tuple, simplify, solve, sqrt, sympify  # noqa: E402
 
 from app.services.compiler_service import compile_stem_upload  # noqa: E402
+from app.services.validator_service import _assert_safe_expression  # noqa: E402
 
 
 _ROLE_ALIASES = {
@@ -197,14 +198,56 @@ def _count_tree_nodes(node: dict | None) -> int:
     return 1 + sum(_count_tree_nodes(c) for c in node.get("children", []))
 
 
+def _safe_sympy_parse(raw: str):
+    import re
+
+    # Normalize R_1 -> R1 so subscript underscores don't break symbol matching
+    cleaned = re.sub(r"([A-Za-z])_([A-Za-z0-9]+)", r"\1\2", raw.strip())
+    names = _assert_safe_expression(cleaned)
+    ns = {
+        "Eq": Eq,
+        "Tuple": Tuple,
+        "sqrt": sqrt,
+        "Rational": Rational,
+        "Abs": Abs,
+        **{n: Symbol(n) for n in names},
+    }
+    return sympify(cleaned, locals=ns)
+
+
+def _eq_pair_equiv(ge, pe) -> bool:
+    if isinstance(ge, Eq) and isinstance(pe, Eq):
+        g_diff = ge.lhs - ge.rhs
+        p_diff = pe.lhs - pe.rhs
+        if simplify(g_diff - p_diff) == 0 or simplify(g_diff + p_diff) == 0:
+            return True
+        common = sorted(g_diff.free_symbols & p_diff.free_symbols, key=lambda s: s.name)
+        for sym in common:
+            gs = solve(ge, sym)
+            ps = solve(pe, sym)
+            if len(gs) == 1 and len(ps) == 1 and simplify(gs[0] - ps[0]) == 0:
+                return True
+        return False
+    return simplify(ge - pe) == 0
+
+
 def score_equation(gold: dict, pred: dict) -> dict[str, float]:
     try:
-        ge = sympify(gold.get("sympy_raw", ""))
-        pe = sympify(pred.get("sympy_raw", ""))
-        if isinstance(ge, Eq) and isinstance(pe, Eq):
-            eq_ok = simplify((ge.lhs - ge.rhs) - (pe.lhs - pe.rhs)) == 0
+        ge = _safe_sympy_parse(gold.get("sympy_raw", ""))
+        pe = _safe_sympy_parse(pred.get("sympy_raw", ""))
+        if isinstance(ge, Tuple) and isinstance(pe, Tuple) and len(ge) == len(pe):
+            used: set[int] = set()
+            eq_ok = True
+            for g_item in ge:
+                match = next((j for j, p_item in enumerate(pe) if j not in used and _eq_pair_equiv(g_item, p_item)), None)
+                if match is None:
+                    eq_ok = False
+                    break
+                used.add(match)
+        elif not isinstance(ge, Tuple) and not isinstance(pe, Tuple):
+            eq_ok = _eq_pair_equiv(ge, pe)
         else:
-            eq_ok = simplify(ge - pe) == 0
+            eq_ok = False
     except Exception:
         eq_ok = False
     g_cnt = _count_tree_nodes(gold.get("root"))
@@ -255,7 +298,7 @@ def generate_results_markdown(rows: list[dict], stamp: str, json_rel: str) -> st
     return "\n".join(lines)
 
 
-async def run_eval(figures_dir: Path, gold_dir: Path, out_dir: Path) -> int:
+async def run_eval(figures_dir: Path, gold_dir: Path, out_dir: Path, repeats: int = 1, delay: float = 4.2) -> int:
     gold_files = sorted(gold_dir.glob("*.json"))
     if not gold_files:
         print(f"No gold JSON files found in {gold_dir}.")
@@ -269,18 +312,21 @@ async def run_eval(figures_dir: Path, gold_dir: Path, out_dir: Path) -> int:
             continue
         gold = json.loads(gf.read_text(encoding="utf-8"))
         g_type = gold.get("type", "auto")
-        t0 = time.perf_counter()
-        resp = await compile_stem_upload(fig_path.read_bytes(), fig_path.name, page_number=1, target_type=g_type)
-        elapsed = round(time.perf_counter() - t0, 2)
-        pred = resp.element.model_dump(by_alias=True)
-        if g_type == "equation_tree":
-            metrics = score_equation(gold, pred)
-        elif g_type == "plot_series":
-            metrics = score_plot(gold, pred)
-        else:
-            metrics = score_diagram(gold, pred)
-        rows.append({"figure": fig_path.name, "type": g_type, "provider": resp.provider_used, "latency_sec": elapsed, **metrics})
-        print(f"[done] {fig_path.name} ({elapsed}s): {metrics}")
+        for rep in range(1, repeats + 1):
+            t0 = time.perf_counter()
+            resp = await compile_stem_upload(fig_path.read_bytes(), fig_path.name, page_number=1, target_type=g_type)
+            elapsed = round(time.perf_counter() - t0, 2)
+            pred = resp.element.model_dump(by_alias=True)
+            if g_type == "equation_tree":
+                metrics = score_equation(gold, pred)
+            elif g_type == "plot_series":
+                metrics = score_plot(gold, pred)
+            else:
+                metrics = score_diagram(gold, pred)
+            rows.append({"figure": fig_path.name, "repeat": rep, "type": g_type, "provider": resp.provider_used, "latency_sec": elapsed, **metrics, "pred": pred})
+            print(f"[done] {fig_path.name} (r{rep}/{repeats}, {elapsed}s): {metrics}")
+            if delay > 0:
+                await asyncio.sleep(delay)
 
     out_dir.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
@@ -297,8 +343,10 @@ def main() -> int:
     parser.add_argument("--figures", type=Path, default=Path(__file__).parent / "figures")
     parser.add_argument("--gold", type=Path, default=Path(__file__).parent / "gold")
     parser.add_argument("--out", type=Path, default=Path(__file__).parent / "results")
+    parser.add_argument("--repeats", type=int, default=1)
+    parser.add_argument("--delay", type=float, default=4.2)
     args = parser.parse_args()
-    return asyncio.run(run_eval(args.figures, args.gold, args.out))
+    return asyncio.run(run_eval(args.figures, args.gold, args.out, repeats=max(1, args.repeats), delay=max(0.0, args.delay)))
 
 
 if __name__ == "__main__":

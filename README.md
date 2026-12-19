@@ -50,13 +50,13 @@ When assistive technology encounters a circuit diagram, coordinate plot, or mult
 ## Evidence
 
 - **Automated tests:** Backend `pytest -v` (`26` tests covering API contracts, auth `403`, rate limits `429`, oversized history `422`, AST-safe SymPy security, circuit solver, unit sanity, and Hindi tutor semantics) + frontend `npx tsc --noEmit && npm run build`.
-- **Compiler evaluation harness (honest full metrics):** Reproducible scorer in [eval/run.py](eval/run.py) ([methodology](eval/README.md) · [auto-generated results](eval/RESULTS.md)). Evaluated live (`gemini:gemini-2.5-flash`) on **19 real cropped NCERT Class 10 figures** (`5.4 s` mean latency):
+- **Compiler evaluation harness (honest full metrics, 2× repeats):** Reproducible scorer in [eval/run.py](eval/run.py) ([methodology](eval/README.md) · [auto-generated results](eval/RESULTS.md) · [raw predictions JSON](eval/results/eval_20261219T132750Z.json)). Evaluated live (`gemini:gemini-2.5-flash`) across **19 real cropped NCERT Class 10 figures × 2 repeats = 38 runs** (`5.12 s` mean latency):
 
-  | Modality | n | Measured Metrics (All Reported — No Cherry-Picking) |
+  | Modality | Runs | Measured Metrics (All Reported — No Cherry-Picking) |
   | :--- | ---: | :--- |
-  | **Diagrams** | 11 | Node R `0.811`, Node P `0.677`, Role Acc `0.583`, Mean BBox IoU `0.126`, Strict Edge F1 `0.015`, **Matched-Pair Edge F1 `0.344`**, Flagged `0.0` |
-  | **2D Plots** | 3 | Landmark R `0.667`, Landmark P `0.291`, Mean Curve RMSE `0.905` (`0.0` on parabola, `0.167` on V–I, `2.55` on linear), Flagged `0.0` |
-  | **Equations** | 5 | SymPy Equivalence `0.0` (symbol/syntax mismatch vs gold), Tree Node Ratio `0.620`, Flagged `0.0` |
+  | **Diagrams** | 22 | Node R `0.741`, Node P `0.694`, Role Acc `0.428`, Mean BBox IoU `0.136`, Strict Edge F1 `0.040`, **Matched-Pair Edge F1 `0.406`**, Flagged `0.0` |
+  | **2D Plots** | 6 | Landmark R `0.708`, Landmark P `0.313`, Mean Curve RMSE `0.935`, Flagged `0.0` |
+  | **Equations** | 10 | **SymPy Equivalence `0.400`** (`eq_11_5` & `eq_11_18` both `1.0` across repeats), Tree Node Ratio `0.553`, Flagged `0.0` |
 - **Usability & assistive technology:** NVDA + Chrome and Android TalkBack testing logs and blind/low-vision learner sessions are pending — no learning-gain percentages are claimed.
 
 ---

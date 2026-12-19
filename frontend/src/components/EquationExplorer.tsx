@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo } from 'react';
+import temml from 'temml';
 import type { EquationNode, EquationTree, LanguageCode } from '../types/stem';
 import { spatialAudio } from '../audio/spatialAudioEngine';
 import { speechEngine } from '../audio/speechEngine';
@@ -91,35 +92,10 @@ export const EquationExplorer: React.FC<Props> = ({
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  const renderMathMLNode = (n: EquationNode): React.ReactNode => {
-    const frag = prettyLatex(n.latex_fragment || n.label[language]);
-    if (n.kind === 'fraction' && n.children.length >= 2) {
-      return (
-        <mfrac key={n.id}>
-          <mrow>{renderMathMLNode(n.children[0])}</mrow>
-          <mrow>{renderMathMLNode(n.children[1])}</mrow>
-        </mfrac>
-      );
-    }
-    if (n.kind === 'sqrt' && n.children.length >= 1) {
-      return <msqrt key={n.id}>{n.children.map(renderMathMLNode)}</msqrt>;
-    }
-    if (n.kind === 'equality' && n.children.length >= 2) {
-      return (
-        <mrow key={n.id}>
-          {renderMathMLNode(n.children[0])}
-          <mo>=</mo>
-          {n.children.slice(1).map(renderMathMLNode)}
-        </mrow>
-      );
-    }
-    if (n.children.length > 0) {
-      return <mrow key={n.id}>{n.children.map(renderMathMLNode)}</mrow>;
-    }
-    if (/^\d+(\.\d+)?$/.test(frag.trim())) return <mn key={n.id}>{frag}</mn>;
-    if (/^[+\-=±×÷/]+$/.test(frag.trim())) return <mo key={n.id}>{frag}</mo>;
-    return <mi key={n.id}>{frag}</mi>;
-  };
+  const mathmlHtml = useMemo(
+    () => temml.renderToString(equation.latex, { displayMode: true, throwOnError: false }),
+    [equation.latex]
+  );
 
   const renderNode = (n: EquationNode): React.ReactNode => (
     <li key={n.id}>
@@ -138,37 +114,25 @@ export const EquationExplorer: React.FC<Props> = ({
         <h2 id="fig-title">{equation.title[language]}</h2>
         <p style={{ marginTop: '.4rem', maxWidth: '46rem' }}>{equation.summary[language]}</p>
         {!curtainMode && (
-          <div className="equation-line" role="math" aria-label={equation.root.spoken[language]}>
-            {equation.id === 'math-quad-formula' ? (
-              <math display="block">
-                <mi>x</mi>
-                <mo>=</mo>
-                <mfrac>
-                  <mrow>
-                    <mo>−</mo><mi>b</mi><mo>±</mo>
-                    <msqrt><msup><mi>b</mi><mn>2</mn></msup><mo>−</mo><mn>4</mn><mi>a</mi><mi>c</mi></msqrt>
-                  </mrow>
-                  <mrow><mn>2</mn><mi>a</mi></mrow>
-                </mfrac>
-              </math>
-            ) : equation.id === 'elec-parallel-eq' ? (
-              <math display="block">
-                <mfrac><mn>1</mn><msub><mi>R</mi><mi>p</mi></msub></mfrac>
-                <mo>=</mo>
-                <mfrac><mn>1</mn><msub><mi>R</mi><mn>1</mn></msub></mfrac>
-                <mo>+</mo>
-                <mfrac><mn>1</mn><msub><mi>R</mi><mn>2</mn></msub></mfrac>
-                <mo>+</mo>
-                <mfrac><mn>1</mn><msub><mi>R</mi><mn>3</mn></msub></mfrac>
-              </math>
-            ) : (
-              <math display="block">{renderMathMLNode(equation.root)}</math>
-            )}
-          </div>
+          <div
+            className="equation-line"
+            role="math"
+            aria-label={equation.root.spoken[language]}
+            dangerouslySetInnerHTML={{ __html: mathmlHtml }}
+          />
         )}
       </header>
 
-      <div className="card">
+      <div
+        className="card"
+        role="application"
+        tabIndex={0}
+        aria-label={
+          language === 'hi'
+            ? `${equation.title.hi}। ऊपर/नीचे तीर से स्तर बदलें, बाएँ/दाएँ से पद बदलें, P से पूरा समीकरण सुनें।`
+            : `${equation.title.en}. Use Up/Down arrows for tree depth, Left/Right for sibling terms, P to read full equation.`
+        }
+      >
         {curtainMode ? (
           <div className="curtain" style={{ minHeight: '14rem', borderRadius: '8px' }}>
             <h3>{t(language, 'curtain')}</h3>

@@ -327,6 +327,16 @@ def test_educator_inline_edit_and_save_compiled_library(tmp_path, monkeypatch):
         )
         assert unauth_patch.status_code == 403
 
+        # Placeholder ADMIN_TOKEN must also be rejected with 403
+        orig_tok = settings.admin_token
+        monkeypatch.setattr(settings, "admin_token", "change-me-to-a-strong-random-token")
+        assert client.patch(
+            "/api/packs/ncert-10-electricity/elements/elec-parallel-circuit/nodes/resistor_r3",
+            headers={"X-Admin-Token": "change-me-to-a-strong-random-token"},
+            json={"label_en": r3_before["label"]["en"], "teacher_verified": True},
+        ).status_code == 403
+        monkeypatch.setattr(settings, "admin_token", orig_tok)
+
         circuit = orig["elements"][0]
         assert client.post("/api/packs/compiled", json=circuit).status_code == 403
 
