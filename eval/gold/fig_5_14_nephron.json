@@ -1,0 +1,75 @@
+{
+  "id": "fig_5_14_nephron",
+  "type": "diagram_graph",
+  "nodes": [
+    {
+      "id": "glomerulus",
+      "label": {
+        "en": "Glomerulus"
+      },
+      "role": "filtration",
+      "bbox": [
+        0.12,
+        0.25,
+        0.25,
+        0.45
+      ]
+    },
+    {
+      "id": "bowmans_capsule",
+      "label": {
+        "en": "Bowmans capsule"
+      },
+      "role": "filtration",
+      "bbox": [
+        0.1,
+        0.22,
+        0.28,
+        0.48
+      ]
+    },
+    {
+      "id": "tubule",
+      "label": {
+        "en": "Tubular part of nephron"
+      },
+      "role": "reabsorption",
+      "bbox": [
+        0.35,
+        0.35,
+        0.65,
+        0.7
+      ]
+    },
+    {
+      "id": "collecting_duct",
+      "label": {
+        "en": "Collecting duct"
+      },
+      "role": "output",
+      "bbox": [
+        0.72,
+        0.22,
+        0.88,
+        0.78
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "glomerulus",
+      "to": "bowmans_capsule",
+      "edge_type": "anatomical_flow"
+    },
+    {
+      "from": "bowmans_capsule",
+      "to": "tubule",
+      "edge_type": "anatomical_flow"
+    },
+    {
+      "from": "tubule",
+      "to": "collecting_duct",
+      "edge_type": "anatomical_flow"
+    }
+  ]
+}

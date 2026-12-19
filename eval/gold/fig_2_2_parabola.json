@@ -1,0 +1,38 @@
+{
+  "id": "fig_2_2_parabola",
+  "type": "plot_series",
+  "points": [
+    {
+      "x": -2.0,
+      "y": 6.0
+    },
+    {
+      "x": -1.0,
+      "y": 0.0,
+      "landmark_kind": "root"
+    },
+    {
+      "x": 0.0,
+      "y": -4.0,
+      "landmark_kind": "intercept"
+    },
+    {
+      "x": 1.5,
+      "y": -6.25,
+      "landmark_kind": "vertex_min"
+    },
+    {
+      "x": 3.0,
+      "y": -4.0
+    },
+    {
+      "x": 4.0,
+      "y": 0.0,
+      "landmark_kind": "root"
+    },
+    {
+      "x": 5.0,
+      "y": 6.0
+    }
+  ]
+}

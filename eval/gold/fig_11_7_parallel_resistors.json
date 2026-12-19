@@ -1,0 +1,185 @@
+{
+  "id": "fig_11_7_parallel_resistors",
+  "type": "diagram_graph",
+  "nodes": [
+    {
+      "id": "jx",
+      "label": {
+        "en": "Junction X"
+      },
+      "role": "junction",
+      "bbox": [
+        0.44,
+        0.35,
+        0.49,
+        0.42
+      ]
+    },
+    {
+      "id": "r1",
+      "label": {
+        "en": "Resistor R1"
+      },
+      "role": "resistor",
+      "bbox": [
+        0.55,
+        0.27,
+        0.65,
+        0.34
+      ]
+    },
+    {
+      "id": "r2",
+      "label": {
+        "en": "Resistor R2"
+      },
+      "role": "resistor",
+      "bbox": [
+        0.55,
+        0.35,
+        0.65,
+        0.41
+      ]
+    },
+    {
+      "id": "r3",
+      "label": {
+        "en": "Resistor R3"
+      },
+      "role": "resistor",
+      "bbox": [
+        0.55,
+        0.41,
+        0.65,
+        0.48
+      ]
+    },
+    {
+      "id": "jy",
+      "label": {
+        "en": "Junction Y"
+      },
+      "role": "junction",
+      "bbox": [
+        0.7,
+        0.35,
+        0.75,
+        0.42
+      ]
+    },
+    {
+      "id": "voltmeter",
+      "label": {
+        "en": "Voltmeter V"
+      },
+      "role": "meter",
+      "bbox": [
+        0.56,
+        0.49,
+        0.62,
+        0.58
+      ]
+    },
+    {
+      "id": "ammeter",
+      "label": {
+        "en": "Ammeter A"
+      },
+      "role": "meter",
+      "bbox": [
+        0.67,
+        0.72,
+        0.74,
+        0.82
+      ]
+    },
+    {
+      "id": "plug_key",
+      "label": {
+        "en": "Plug Key K"
+      },
+      "role": "switch",
+      "bbox": [
+        0.57,
+        0.72,
+        0.62,
+        0.8
+      ]
+    },
+    {
+      "id": "battery",
+      "label": {
+        "en": "Battery"
+      },
+      "role": "power_source",
+      "bbox": [
+        0.4,
+        0.72,
+        0.5,
+        0.81
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "battery",
+      "to": "jx",
+      "edge_type": "current_flow"
+    },
+    {
+      "from": "jx",
+      "to": "r1",
+      "edge_type": "current_flow"
+    },
+    {
+      "from": "jx",
+      "to": "r2",
+      "edge_type": "current_flow"
+    },
+    {
+      "from": "jx",
+      "to": "r3",
+      "edge_type": "current_flow"
+    },
+    {
+      "from": "r1",
+      "to": "jy",
+      "edge_type": "current_flow"
+    },
+    {
+      "from": "r2",
+      "to": "jy",
+      "edge_type": "current_flow"
+    },
+    {
+      "from": "r3",
+      "to": "jy",
+      "edge_type": "current_flow"
+    },
+    {
+      "from": "jy",
+      "to": "ammeter",
+      "edge_type": "current_flow"
+    },
+    {
+      "from": "ammeter",
+      "to": "plug_key",
+      "edge_type": "current_flow"
+    },
+    {
+      "from": "plug_key",
+      "to": "battery",
+      "edge_type": "current_flow"
+    },
+    {
+      "from": "voltmeter",
+      "to": "jx",
+      "edge_type": "measures_across"
+    },
+    {
+      "from": "voltmeter",
+      "to": "jy",
+      "edge_type": "measures_across"
+    }
+  ]
+}

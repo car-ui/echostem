@@ -1,0 +1,98 @@
+{
+  "id": "fig_11_13_joule_circuit",
+  "type": "diagram_graph",
+  "nodes": [
+    {
+      "id": "resistor",
+      "label": {
+        "en": "Resistor R"
+      },
+      "role": "resistor",
+      "bbox": [
+        0.42,
+        0.18,
+        0.58,
+        0.32
+      ]
+    },
+    {
+      "id": "voltmeter",
+      "label": {
+        "en": "Voltmeter V"
+      },
+      "role": "meter",
+      "bbox": [
+        0.44,
+        0.35,
+        0.56,
+        0.5
+      ]
+    },
+    {
+      "id": "ammeter",
+      "label": {
+        "en": "Ammeter A"
+      },
+      "role": "meter",
+      "bbox": [
+        0.68,
+        0.42,
+        0.8,
+        0.58
+      ]
+    },
+    {
+      "id": "plug_key",
+      "label": {
+        "en": "Plug Key K"
+      },
+      "role": "switch",
+      "bbox": [
+        0.54,
+        0.68,
+        0.66,
+        0.82
+      ]
+    },
+    {
+      "id": "battery",
+      "label": {
+        "en": "Battery"
+      },
+      "role": "power_source",
+      "bbox": [
+        0.32,
+        0.68,
+        0.46,
+        0.82
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "battery",
+      "to": "resistor",
+      "edge_type": "current_flow"
+    },
+    {
+      "from": "resistor",
+      "to": "ammeter",
+      "edge_type": "current_flow"
+    },
+    {
+      "from": "ammeter",
+      "to": "plug_key",
+      "edge_type": "current_flow"
+    },
+    {
+      "from": "plug_key",
+      "to": "battery",
+      "edge_type": "current_flow"
+    },
+    {
+      "from": "voltmeter",
+      "to": "resistor",
+      "edge_type": "measures_across"
+    }
+  ]
+}

@@ -50,7 +50,7 @@ When assistive technology encounters a circuit diagram, coordinate plot, or mult
 ## Evidence
 
 - **Automated tests:** Backend `pytest -v` (`26` tests covering API contracts, auth `403`, rate limits `429`, oversized history `422`, AST-safe SymPy security, circuit solver, unit sanity, and Hindi tutor semantics) + frontend `npx tsc --noEmit && npm run build`.
-- **Compiler evaluation harness:** Reproducible scorer in [eval/run.py](eval/run.py) ([methodology](eval/README.md) · [results status](eval/RESULTS.md)). Live VLM accuracy numbers are intentionally marked *pending* until run on 15–20 real cropped NCERT figures with a funded provider key.
+- **Compiler evaluation harness:** Reproducible scorer in [eval/run.py](eval/run.py) ([methodology](eval/README.md) · [measured results](eval/RESULTS.md)). Evaluated live (`gemini-2.5-flash`) on **15 real cropped NCERT Class 10 figures** (`6.92 s` mean latency): **`1.000` landmark recall** on all 3 plots (`0.1736` RMSE on Ohm's Law V–I), **`0.757` mean diagram node recall** (`1.0` on 6/11 diagrams), and **`0.0%` model-flagged nodes** — plus 3 documented honest failures (including multi-visual page routing on `eq_11_18`).
 - **Usability & assistive technology:** NVDA + Chrome and Android TalkBack testing logs and blind/low-vision learner sessions are pending — no learning-gain percentages are claimed.
 
 ---

@@ -1,0 +1,152 @@
+{
+  "id": "fig_11_12_combo_circuit",
+  "type": "diagram_graph",
+  "nodes": [
+    {
+      "id": "r1",
+      "label": {
+        "en": "Resistor R1"
+      },
+      "role": "resistor",
+      "bbox": [
+        0.35,
+        0.2,
+        0.45,
+        0.3
+      ]
+    },
+    {
+      "id": "r2",
+      "label": {
+        "en": "Resistor R2"
+      },
+      "role": "resistor",
+      "bbox": [
+        0.35,
+        0.35,
+        0.45,
+        0.45
+      ]
+    },
+    {
+      "id": "r3",
+      "label": {
+        "en": "Resistor R3"
+      },
+      "role": "resistor",
+      "bbox": [
+        0.58,
+        0.15,
+        0.68,
+        0.25
+      ]
+    },
+    {
+      "id": "r4",
+      "label": {
+        "en": "Resistor R4"
+      },
+      "role": "resistor",
+      "bbox": [
+        0.58,
+        0.28,
+        0.68,
+        0.38
+      ]
+    },
+    {
+      "id": "r5",
+      "label": {
+        "en": "Resistor R5"
+      },
+      "role": "resistor",
+      "bbox": [
+        0.58,
+        0.4,
+        0.68,
+        0.5
+      ]
+    },
+    {
+      "id": "ammeter",
+      "label": {
+        "en": "Ammeter A"
+      },
+      "role": "meter",
+      "bbox": [
+        0.65,
+        0.65,
+        0.78,
+        0.78
+      ]
+    },
+    {
+      "id": "plug_key",
+      "label": {
+        "en": "Plug Key K"
+      },
+      "role": "switch",
+      "bbox": [
+        0.5,
+        0.65,
+        0.62,
+        0.78
+      ]
+    },
+    {
+      "id": "battery",
+      "label": {
+        "en": "12V Battery"
+      },
+      "role": "power_source",
+      "bbox": [
+        0.32,
+        0.65,
+        0.46,
+        0.78
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "battery",
+      "to": "r1",
+      "edge_type": "current_flow"
+    },
+    {
+      "from": "battery",
+      "to": "r2",
+      "edge_type": "current_flow"
+    },
+    {
+      "from": "r1",
+      "to": "r3",
+      "edge_type": "current_flow"
+    },
+    {
+      "from": "r2",
+      "to": "r4",
+      "edge_type": "current_flow"
+    },
+    {
+      "from": "r2",
+      "to": "r5",
+      "edge_type": "current_flow"
+    },
+    {
+      "from": "r3",
+      "to": "ammeter",
+      "edge_type": "current_flow"
+    },
+    {
+      "from": "ammeter",
+      "to": "plug_key",
+      "edge_type": "current_flow"
+    },
+    {
+      "from": "plug_key",
+      "to": "battery",
+      "edge_type": "current_flow"
+    }
+  ]
+}

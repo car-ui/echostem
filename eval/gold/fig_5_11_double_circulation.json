@@ -1,0 +1,106 @@
+{
+  "id": "fig_5_11_double_circulation",
+  "type": "diagram_graph",
+  "nodes": [
+    {
+      "id": "lungs",
+      "label": {
+        "en": "Lung capillaries"
+      },
+      "role": "organ",
+      "bbox": [
+        0.18,
+        0.12,
+        0.3,
+        0.26
+      ]
+    },
+    {
+      "id": "pulmonary_artery",
+      "label": {
+        "en": "Pulmonary artery to lungs"
+      },
+      "role": "vessel",
+      "bbox": [
+        0.06,
+        0.16,
+        0.2,
+        0.24
+      ]
+    },
+    {
+      "id": "pulmonary_vein",
+      "label": {
+        "en": "Pulmonary vein from lungs"
+      },
+      "role": "vessel",
+      "bbox": [
+        0.32,
+        0.16,
+        0.44,
+        0.24
+      ]
+    },
+    {
+      "id": "vena_cava",
+      "label": {
+        "en": "Vena cava"
+      },
+      "role": "vessel",
+      "bbox": [
+        0.06,
+        0.28,
+        0.18,
+        0.36
+      ]
+    },
+    {
+      "id": "aorta",
+      "label": {
+        "en": "Aorta"
+      },
+      "role": "vessel",
+      "bbox": [
+        0.32,
+        0.28,
+        0.4,
+        0.36
+      ]
+    },
+    {
+      "id": "body_capillaries",
+      "label": {
+        "en": "Capillaries in body organs"
+      },
+      "role": "organ",
+      "bbox": [
+        0.18,
+        0.56,
+        0.32,
+        0.72
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "body_capillaries",
+      "to": "vena_cava",
+      "edge_type": "anatomical_flow"
+    },
+    {
+      "from": "pulmonary_artery",
+      "to": "lungs",
+      "edge_type": "anatomical_flow"
+    },
+    {
+      "from": "lungs",
+      "to": "pulmonary_vein",
+      "edge_type": "anatomical_flow"
+    },
+    {
+      "from": "aorta",
+      "to": "body_capillaries",
+      "edge_type": "anatomical_flow"
+    }
+  ]
+}

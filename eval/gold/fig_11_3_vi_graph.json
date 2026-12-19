@@ -1,0 +1,33 @@
+{
+  "id": "fig_11_3_vi_graph",
+  "type": "plot_series",
+  "points": [
+    {
+      "x": 0.0,
+      "y": 0.0,
+      "landmark_kind": "intercept"
+    },
+    {
+      "x": 0.1,
+      "y": 0.35
+    },
+    {
+      "x": 0.2,
+      "y": 0.68
+    },
+    {
+      "x": 0.3,
+      "y": 1.0,
+      "landmark_kind": "linear_point"
+    },
+    {
+      "x": 0.4,
+      "y": 1.35
+    },
+    {
+      "x": 0.5,
+      "y": 1.68,
+      "landmark_kind": "linear_point"
+    }
+  ]
+}

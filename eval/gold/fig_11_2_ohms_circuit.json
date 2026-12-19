@@ -1,0 +1,98 @@
+{
+  "id": "fig_11_2_ohms_circuit",
+  "type": "diagram_graph",
+  "nodes": [
+    {
+      "id": "nichrome_xy",
+      "label": {
+        "en": "Nichrome wire XY"
+      },
+      "role": "resistor",
+      "bbox": [
+        0.38,
+        0.18,
+        0.62,
+        0.3
+      ]
+    },
+    {
+      "id": "voltmeter",
+      "label": {
+        "en": "Voltmeter V"
+      },
+      "role": "meter",
+      "bbox": [
+        0.42,
+        0.32,
+        0.58,
+        0.48
+      ]
+    },
+    {
+      "id": "ammeter",
+      "label": {
+        "en": "Ammeter A"
+      },
+      "role": "meter",
+      "bbox": [
+        0.22,
+        0.32,
+        0.35,
+        0.5
+      ]
+    },
+    {
+      "id": "plug_key",
+      "label": {
+        "en": "Plug Key K"
+      },
+      "role": "switch",
+      "bbox": [
+        0.28,
+        0.58,
+        0.42,
+        0.72
+      ]
+    },
+    {
+      "id": "battery",
+      "label": {
+        "en": "Cells / Battery"
+      },
+      "role": "power_source",
+      "bbox": [
+        0.45,
+        0.58,
+        0.72,
+        0.75
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "battery",
+      "to": "plug_key",
+      "edge_type": "current_flow"
+    },
+    {
+      "from": "plug_key",
+      "to": "ammeter",
+      "edge_type": "current_flow"
+    },
+    {
+      "from": "ammeter",
+      "to": "nichrome_xy",
+      "edge_type": "current_flow"
+    },
+    {
+      "from": "nichrome_xy",
+      "to": "battery",
+      "edge_type": "current_flow"
+    },
+    {
+      "from": "voltmeter",
+      "to": "nichrome_xy",
+      "edge_type": "measures_across"
+    }
+  ]
+}
