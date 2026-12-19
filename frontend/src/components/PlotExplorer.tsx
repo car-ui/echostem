@@ -180,6 +180,34 @@ export const PlotExplorer: React.FC<Props> = ({ plot, language, curtainMode, onT
           </div>
         </div>
       </div>
+
+      <details className="card">
+        <summary style={{ cursor: 'pointer', fontWeight: 500 }}>
+          {language === 'hi' ? `बिंदु तालिका (${plot.points.length} बिंदु)` : `Data table (${plot.points.length} plotted points)`}
+        </summary>
+        <div className="table-wrap" style={{ marginTop: '.75rem' }}>
+          <table className="data">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>{xs.label[language]}{xs.unit ? ` (${xs.unit})` : ''}</th>
+                <th>{ys.label[language]}{ys.unit ? ` (${ys.unit})` : ''}</th>
+                <th>{language === 'hi' ? 'विशेष बिंदु' : 'Landmark'}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {plot.points.map((p, i) => (
+                <tr key={`row-${p.x}-${p.y}-${i}`} aria-current={i === idx ? 'true' : undefined}>
+                  <td>{i + 1}</td>
+                  <td>{p.x}</td>
+                  <td>{p.y}</td>
+                  <td>{p.landmark ? p.landmark[language] : '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
     </section>
   );
 };

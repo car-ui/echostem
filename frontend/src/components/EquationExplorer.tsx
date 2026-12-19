@@ -91,6 +91,36 @@ export const EquationExplorer: React.FC<Props> = ({
     return () => window.removeEventListener('keydown', onKey);
   });
 
+  const renderMathMLNode = (n: EquationNode): React.ReactNode => {
+    const frag = prettyLatex(n.latex_fragment || n.label[language]);
+    if (n.kind === 'fraction' && n.children.length >= 2) {
+      return (
+        <mfrac key={n.id}>
+          <mrow>{renderMathMLNode(n.children[0])}</mrow>
+          <mrow>{renderMathMLNode(n.children[1])}</mrow>
+        </mfrac>
+      );
+    }
+    if (n.kind === 'sqrt' && n.children.length >= 1) {
+      return <msqrt key={n.id}>{n.children.map(renderMathMLNode)}</msqrt>;
+    }
+    if (n.kind === 'equality' && n.children.length >= 2) {
+      return (
+        <mrow key={n.id}>
+          {renderMathMLNode(n.children[0])}
+          <mo>=</mo>
+          {n.children.slice(1).map(renderMathMLNode)}
+        </mrow>
+      );
+    }
+    if (n.children.length > 0) {
+      return <mrow key={n.id}>{n.children.map(renderMathMLNode)}</mrow>;
+    }
+    if (/^\d+(\.\d+)?$/.test(frag.trim())) return <mn key={n.id}>{frag}</mn>;
+    if (/^[+\-=±×÷/]+$/.test(frag.trim())) return <mo key={n.id}>{frag}</mo>;
+    return <mi key={n.id}>{frag}</mi>;
+  };
+
   const renderNode = (n: EquationNode): React.ReactNode => (
     <li key={n.id}>
       <button type="button" className="tree-item" aria-current={n.id === active.id ? 'true' : undefined} onClick={() => go(n.id)}>
@@ -132,7 +162,7 @@ export const EquationExplorer: React.FC<Props> = ({
                 <mfrac><mn>1</mn><msub><mi>R</mi><mn>3</mn></msub></mfrac>
               </math>
             ) : (
-              prettyLatex(equation.latex)
+              <math display="block">{renderMathMLNode(equation.root)}</math>
             )}
           </div>
         )}

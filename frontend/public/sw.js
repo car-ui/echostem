@@ -1,5 +1,5 @@
-const CACHE_NAME = 'echostem-v2';
-const APP_SHELL = ['/manifest.webmanifest'];
+const CACHE_NAME = 'echostem-v3';
+const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

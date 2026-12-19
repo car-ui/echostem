@@ -91,8 +91,8 @@ class DiagramGraph(BaseModel):
     static_alt_text: BilingualText = Field(
         ..., description="Baseline passive alt-text used in Before/Control comparison"
     )
-    nodes: list[DiagramNode] = Field(..., min_length=1)
-    edges: list[DiagramEdge] = Field(default_factory=list)
+    nodes: list[DiagramNode] = Field(..., min_length=1, max_length=80)
+    edges: list[DiagramEdge] = Field(default_factory=list, max_length=160)
     provenance: Optional[SourceProvenance] = None
     validation: GraphValidationReport = Field(default_factory=GraphValidationReport)
 
@@ -157,7 +157,7 @@ class PlotSeries(BaseModel):
     equation_hint: str = ""
     x_axis: PlotAxis
     y_axis: PlotAxis
-    points: list[PlotPoint] = Field(..., min_length=2)
+    points: list[PlotPoint] = Field(..., min_length=2, max_length=300)
     trend_summary: BilingualText
     static_alt_text: BilingualText
     confidence: float = Field(default=0.95, ge=0.0, le=1.0)
