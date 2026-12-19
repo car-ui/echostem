@@ -1,0 +1,165 @@
+{
+  "id": "fig_5_10_human_heart",
+  "type": "diagram_graph",
+  "nodes": [
+    {
+      "id": "vena_cava",
+      "label": {
+        "en": "Vena Cava"
+      },
+      "role": "vessel",
+      "bbox": [
+        0.08,
+        0.3,
+        0.2,
+        0.6
+      ]
+    },
+    {
+      "id": "right_atrium",
+      "label": {
+        "en": "Right atrium"
+      },
+      "role": "heart_chamber",
+      "bbox": [
+        0.15,
+        0.4,
+        0.25,
+        0.52
+      ]
+    },
+    {
+      "id": "right_ventricle",
+      "label": {
+        "en": "Right ventricle"
+      },
+      "role": "heart_chamber",
+      "bbox": [
+        0.18,
+        0.6,
+        0.3,
+        0.78
+      ]
+    },
+    {
+      "id": "aorta",
+      "label": {
+        "en": "Aorta"
+      },
+      "role": "vessel",
+      "bbox": [
+        0.22,
+        0.18,
+        0.28,
+        0.32
+      ]
+    },
+    {
+      "id": "pulmonary_arteries",
+      "label": {
+        "en": "Pulmonary arteries"
+      },
+      "role": "vessel",
+      "bbox": [
+        0.35,
+        0.26,
+        0.52,
+        0.34
+      ]
+    },
+    {
+      "id": "pulmonary_veins",
+      "label": {
+        "en": "Pulmonary veins"
+      },
+      "role": "vessel",
+      "bbox": [
+        0.35,
+        0.34,
+        0.52,
+        0.4
+      ]
+    },
+    {
+      "id": "left_atrium",
+      "label": {
+        "en": "Left atrium"
+      },
+      "role": "heart_chamber",
+      "bbox": [
+        0.28,
+        0.4,
+        0.38,
+        0.52
+      ]
+    },
+    {
+      "id": "left_ventricle",
+      "label": {
+        "en": "Left ventricle"
+      },
+      "role": "heart_chamber",
+      "bbox": [
+        0.3,
+        0.58,
+        0.4,
+        0.76
+      ]
+    },
+    {
+      "id": "septum",
+      "label": {
+        "en": "Septum"
+      },
+      "role": "barrier",
+      "bbox": [
+        0.25,
+        0.68,
+        0.34,
+        0.78
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "vena_cava",
+      "to": "right_atrium",
+      "edge_type": "anatomical_flow"
+    },
+    {
+      "from": "right_atrium",
+      "to": "right_ventricle",
+      "edge_type": "anatomical_flow"
+    },
+    {
+      "from": "right_ventricle",
+      "to": "pulmonary_arteries",
+      "edge_type": "anatomical_flow"
+    },
+    {
+      "from": "pulmonary_veins",
+      "to": "left_atrium",
+      "edge_type": "anatomical_flow"
+    },
+    {
+      "from": "left_atrium",
+      "to": "left_ventricle",
+      "edge_type": "anatomical_flow"
+    },
+    {
+      "from": "left_ventricle",
+      "to": "aorta",
+      "edge_type": "anatomical_flow"
+    },
+    {
+      "from": "septum",
+      "to": "right_ventricle",
+      "edge_type": "structural_boundary"
+    },
+    {
+      "from": "septum",
+      "to": "left_ventricle",
+      "edge_type": "structural_boundary"
+    }
+  ]
+}

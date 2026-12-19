@@ -1,0 +1,28 @@
+{
+  "id": "eq_11_18_parallel_resistance",
+  "type": "equation_tree",
+  "sympy_raw": "Eq(1/Rp, 1/R1 + 1/R2 + 1/R3)",
+  "root": {
+    "id": "r",
+    "children": [
+      {
+        "id": "lhs",
+        "children": []
+      },
+      {
+        "id": "rhs",
+        "children": [
+          {
+            "id": "t1"
+          },
+          {
+            "id": "t2"
+          },
+          {
+            "id": "t3"
+          }
+        ]
+      }
+    ]
+  }
+}

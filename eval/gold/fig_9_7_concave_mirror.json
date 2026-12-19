@@ -1,0 +1,70 @@
+{
+  "id": "fig_9_7_concave_mirror",
+  "type": "diagram_graph",
+  "nodes": [
+    {
+      "id": "object",
+      "label": {
+        "en": "Object AB"
+      },
+      "role": "object",
+      "bbox": [
+        0.12,
+        0.35,
+        0.25,
+        0.58
+      ]
+    },
+    {
+      "id": "center_c",
+      "label": {
+        "en": "Center of curvature C"
+      },
+      "role": "optical_point",
+      "bbox": [
+        0.35,
+        0.5,
+        0.45,
+        0.6
+      ]
+    },
+    {
+      "id": "focus_f",
+      "label": {
+        "en": "Principal focus F"
+      },
+      "role": "optical_point",
+      "bbox": [
+        0.52,
+        0.5,
+        0.62,
+        0.6
+      ]
+    },
+    {
+      "id": "mirror",
+      "label": {
+        "en": "Concave mirror"
+      },
+      "role": "mirror",
+      "bbox": [
+        0.72,
+        0.25,
+        0.85,
+        0.78
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "object",
+      "to": "mirror",
+      "edge_type": "optical_ray"
+    },
+    {
+      "from": "mirror",
+      "to": "focus_f",
+      "edge_type": "optical_ray"
+    }
+  ]
+}

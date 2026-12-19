@@ -1,0 +1,57 @@
+{
+  "id": "fig_9_10_glass_slab",
+  "type": "diagram_graph",
+  "nodes": [
+    {
+      "id": "incident_ray",
+      "label": {
+        "en": "Incident ray"
+      },
+      "role": "optical_ray",
+      "bbox": [
+        0.22,
+        0.15,
+        0.42,
+        0.38
+      ]
+    },
+    {
+      "id": "glass_slab",
+      "label": {
+        "en": "Rectangular glass slab"
+      },
+      "role": "medium",
+      "bbox": [
+        0.3,
+        0.35,
+        0.7,
+        0.62
+      ]
+    },
+    {
+      "id": "emergent_ray",
+      "label": {
+        "en": "Emergent ray"
+      },
+      "role": "optical_ray",
+      "bbox": [
+        0.55,
+        0.62,
+        0.78,
+        0.85
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "incident_ray",
+      "to": "glass_slab",
+      "edge_type": "optical_ray"
+    },
+    {
+      "from": "glass_slab",
+      "to": "emergent_ray",
+      "edge_type": "optical_ray"
+    }
+  ]
+}

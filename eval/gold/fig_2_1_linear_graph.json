@@ -1,0 +1,24 @@
+{
+  "id": "fig_2_1_linear_graph",
+  "type": "plot_series",
+  "points": [
+    {
+      "x": -2.0,
+      "y": -1.0
+    },
+    {
+      "x": -1.5,
+      "y": 0.0,
+      "landmark_kind": "root"
+    },
+    {
+      "x": 0.0,
+      "y": 3.0,
+      "landmark_kind": "intercept"
+    },
+    {
+      "x": 2.0,
+      "y": 7.0
+    }
+  ]
+}
