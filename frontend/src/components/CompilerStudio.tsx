@@ -18,6 +18,7 @@ export const CompilerStudio: React.FC<Props> = ({ language, adminToken, onOpenCo
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<CompileResponse | null>(null);
   const [selectedBboxNode, setSelectedBboxNode] = useState<string | null>(null);
+  const [showBoxes, setShowBoxes] = useState(false);
   const hi = language === 'hi';
 
   const submit = async (e: React.FormEvent) => {
@@ -129,7 +130,7 @@ export const CompilerStudio: React.FC<Props> = ({ language, adminToken, onOpenCo
                       alt={hi ? 'अपलोड किए गए पृष्ठ का पूर्वावलोकन' : 'Preview of the page you uploaded'}
                       style={{ display: 'block', width: 'auto', maxWidth: '100%', maxHeight: 320, height: 'auto' }}
                     />
-                    {result.element.type === 'diagram_graph' && (
+                    {result.element.type === 'diagram_graph' && showBoxes && (
                       <svg
                         viewBox="0 0 100 100"
                         preserveAspectRatio="none"
@@ -173,22 +174,32 @@ export const CompilerStudio: React.FC<Props> = ({ language, adminToken, onOpenCo
                 </div>
               )}
               {result.element.type === 'diagram_graph' && (
-                <div className="row" style={{ marginTop: '.6rem', flexWrap: 'wrap', gap: '.35rem' }}>
-                  {[...result.element.nodes]
-                    .map((node, origIdx) => ({ node, origIdx }))
-                    .sort((a, b) => Number(Boolean(b.node.needs_review)) - Number(Boolean(a.node.needs_review)))
-                    .map(({ node, origIdx }) => (
-                      <button
-                        key={node.id}
-                        type="button"
-                        className="btn btn-sm"
-                        aria-pressed={selectedBboxNode === node.id}
-                        style={node.needs_review ? { borderColor: 'var(--warn)', color: 'var(--warn)' } : undefined}
-                        onClick={() => setSelectedBboxNode((cur) => (cur === node.id ? null : node.id))}
-                      >
-                        {origIdx + 1}. {node.label[language]}{node.needs_review ? ' ⚠' : ''}
-                      </button>
-                    ))}
+                <div className="stack" style={{ marginTop: '.6rem', gap: '.45rem' }}>
+                  <label className="meta" style={{ display: 'inline-flex', alignItems: 'center', gap: '.4rem', fontSize: '.82rem', cursor: 'pointer' }}>
+                    <input type="checkbox" checked={showBoxes} onChange={(e) => setShowBoxes(e.target.checked)} />
+                    {hi
+                      ? 'मॉडल-प्रस्तावित बॉक्स दिखाएँ (असत्यापित — स्थिति की जाँच करें)'
+                      : 'Show model-proposed boxes (experimental — verify positions)'}
+                  </label>
+                  {showBoxes && (
+                    <div className="row" style={{ flexWrap: 'wrap', gap: '.35rem' }}>
+                      {[...result.element.nodes]
+                        .map((node, origIdx) => ({ node, origIdx }))
+                        .sort((a, b) => Number(Boolean(b.node.needs_review)) - Number(Boolean(a.node.needs_review)))
+                        .map(({ node, origIdx }) => (
+                          <button
+                            key={node.id}
+                            type="button"
+                            className="btn btn-sm"
+                            aria-pressed={selectedBboxNode === node.id}
+                            style={node.needs_review ? { borderColor: 'var(--warn)', color: 'var(--warn)' } : undefined}
+                            onClick={() => setSelectedBboxNode((cur) => (cur === node.id ? null : node.id))}
+                          >
+                            {origIdx + 1}. {node.label[language]}{node.needs_review ? ' ⚠' : ''}
+                          </button>
+                        ))}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
