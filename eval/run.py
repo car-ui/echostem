@@ -263,37 +263,48 @@ def _mean(vals: list[float]) -> float:
     return round(sum(vals) / len(vals), 3) if vals else 0.0
 
 
+def _range_str(vals: list[float]) -> str:
+    if not vals:
+        return "0.0"
+    lo, hi = min(vals), max(vals)
+    return f"{round(lo, 3)}" if lo == hi else f"{_mean(vals)} ({round(lo, 3)}–{round(hi, 3)})"
+
+
 def generate_results_markdown(rows: list[dict], stamp: str, json_rel: str) -> str:
     diags = [r for r in rows if r["type"] == "diagram_graph"]
     plots = [r for r in rows if r["type"] == "plot_series"]
     eqs = [r for r in rows if r["type"] == "equation_tree"]
+    negs = [r for r in rows if r["type"] == "none"]
 
     lines = [
         "# Compiler Evaluation Results (Auto-Generated from Raw JSON)",
         "",
-        f"**Run timestamp:** `{stamp}` · **Model:** `{rows[0]['provider'] if rows else 'unknown'}` · **Dataset:** `{len(rows)}` real cropped NCERT Class 10 figures · **Raw JSON:** [{json_rel}]({json_rel})",
+        f"**Run timestamp:** `{stamp}` · **Model:** `{rows[0]['provider'] if rows else 'unknown'}` · **Runs:** `{len(rows)}` (`{len({r['figure'] for r in rows})}` audited cases) · **Raw JSON:** [{json_rel}]({json_rel})",
         "",
-        "## Aggregate Metrics (Computed Directly from JSON)",
+        "## Aggregate Metrics — Mean (Min–Max Range Across Repeats)",
         "",
-        "| Modality | Count | Mean Latency | Primary Measured Metrics |",
+        "| Modality | Runs | Mean Latency | Primary Measured Metrics |",
         "| :--- | ---: | ---: | :--- |",
-        f"| **Diagrams** | {len(diags)} | {_mean([r['latency_sec'] for r in diags])}s | Node R `{_mean([r['node_recall'] for r in diags])}`, Node P `{_mean([r['node_precision'] for r in diags])}`, Role Acc `{_mean([r['role_accuracy'] for r in diags])}`, Mean BBox IoU `{_mean([r['mean_bbox_iou'] for r in diags])}`, Strict Edge F1 `{_mean([r['strict_edge_f1'] for r in diags])}`, **Matched-Pair Edge F1 `{_mean([r['matched_edge_f1'] for r in diags])}`**, Flagged `{_mean([r['flagged_share'] for r in diags])}` |",
-        f"| **2D Plots** | {len(plots)} | {_mean([r['latency_sec'] for r in plots])}s | Landmark R `{_mean([r['landmark_recall'] for r in plots])}`, Landmark P `{_mean([r['landmark_precision'] for r in plots])}`, Mean Curve RMSE `{_mean([r['curve_rmse'] for r in plots])}`, Flagged `{_mean([r['flagged_share'] for r in plots])}` |",
-        f"| **Equations** | {len(eqs)} | {_mean([r['latency_sec'] for r in eqs])}s | SymPy Equivalence `{_mean([r['sympy_equivalent'] for r in eqs])}`, Tree Node Ratio `{_mean([r['tree_node_ratio'] for r in eqs])}`, Flagged `{_mean([r['flagged_share'] for r in eqs])}` |",
+        f"| **Diagrams** | {len(diags)} | {_mean([r['latency_sec'] for r in diags])}s | Node R `{_range_str([r['node_recall'] for r in diags])}`, Node P `{_range_str([r['node_precision'] for r in diags])}`, Role Acc `{_range_str([r['role_accuracy'] for r in diags])}`, Mean BBox IoU `{_range_str([r['mean_bbox_iou'] for r in diags])}`, Strict Edge F1 `{_range_str([r['strict_edge_f1'] for r in diags])}`, **Matched-Pair Edge F1 `{_range_str([r['matched_edge_f1'] for r in diags])}`**, Det-Gate Flagged `{sum(1 for r in diags if r.get('det_flagged'))}/{len(diags)}` |",
+        f"| **2D Plots** | {len(plots)} | {_mean([r['latency_sec'] for r in plots])}s | Landmark R `{_range_str([r['landmark_recall'] for r in plots])}`, Landmark P `{_range_str([r['landmark_precision'] for r in plots])}`, Curve RMSE `{_range_str([r['curve_rmse'] for r in plots])}` |",
+        f"| **Equations** | {len(eqs)} | {_mean([r['latency_sec'] for r in eqs])}s | **SymPy Equivalence `{_range_str([r['sympy_equivalent'] for r in eqs])}`**, Tree Node Ratio `{_range_str([r['tree_node_ratio'] for r in eqs])}` |",
+        f"| **No-Visual Negatives** | {len(negs)} | {_mean([r['latency_sec'] for r in negs])}s | **Abstention Rate `{_mean([r['abstained'] for r in negs])}`** (`{sum(1 for r in negs if r.get('abstained') == 1.0)}/{len(negs)}` prose pages rejected without fabrication) |",
         "",
-        "## Per-Figure Measured Results",
+        "## Per-Run Measured Results",
         "",
-        "| Figure | Type | Latency | Metrics |",
-        "| :--- | :--- | ---: | :--- |",
+        "| Figure | Repeat | Type | Latency | Metrics |",
+        "| :--- | ---: | :--- | ---: | :--- |",
     ]
     for r in rows:
         if r["type"] == "diagram_graph":
-            m = f"Node R `{r['node_recall']}`, P `{r['node_precision']}`, Role `{r['role_accuracy']}`, IoU `{r['mean_bbox_iou']}`, Strict Edge F1 `{r['strict_edge_f1']}`, Matched Edge F1 `{r['matched_edge_f1']}`"
+            m = f"Node R `{r['node_recall']}`, P `{r['node_precision']}`, Role `{r['role_accuracy']}`, IoU `{r['mean_bbox_iou']}`, Matched Edge F1 `{r['matched_edge_f1']}`"
         elif r["type"] == "plot_series":
             m = f"RMSE `{r['curve_rmse']}`, Landmark R `{r['landmark_recall']}`, P `{r['landmark_precision']}`"
-        else:
+        elif r["type"] == "equation_tree":
             m = f"SymPy Eq `{r['sympy_equivalent']}`, Tree Ratio `{r['tree_node_ratio']}`"
-        lines.append(f"| `{r['figure']}` | `{r['type']}` | {r['latency_sec']}s | {m} |")
+        else:
+            m = f"Abstained `{r['abstained']}` ({r.get('note', '')})"
+        lines.append(f"| `{r['figure']}` | {r.get('repeat', 1)} | `{r['type']}` | {r['latency_sec']}s | {m} |")
     lines.append("")
     return "\n".join(lines)
 
@@ -312,19 +323,44 @@ async def run_eval(figures_dir: Path, gold_dir: Path, out_dir: Path, repeats: in
             continue
         gold = json.loads(gf.read_text(encoding="utf-8"))
         g_type = gold.get("type", "auto")
+        req_type = "auto" if g_type == "none" else g_type
         for rep in range(1, repeats + 1):
             t0 = time.perf_counter()
-            resp = await compile_stem_upload(fig_path.read_bytes(), fig_path.name, page_number=1, target_type=g_type)
-            elapsed = round(time.perf_counter() - t0, 2)
-            pred = resp.element.model_dump(by_alias=True)
-            if g_type == "equation_tree":
-                metrics = score_equation(gold, pred)
-            elif g_type == "plot_series":
-                metrics = score_plot(gold, pred)
+            if g_type == "none":
+                try:
+                    resp = await compile_stem_upload(fig_path.read_bytes(), fig_path.name, page_number=1, target_type=req_type)
+                    elapsed = round(time.perf_counter() - t0, 2)
+                    pred = resp.element.model_dump(by_alias=True)
+                    rows.append({"figure": fig_path.name, "repeat": rep, "type": "none", "provider": resp.provider_used, "latency_sec": elapsed, "abstained": 0.0, "note": f"fabricated {resp.element.type}", "pred": pred})
+                    print(f"[done] {fig_path.name} (r{rep}/{repeats}, {elapsed}s): fabricated {resp.element.type}")
+                except ValueError as exc:
+                    elapsed = round(time.perf_counter() - t0, 2)
+                    ok = 1.0 if "Abstained:" in str(exc) else 0.0
+                    rows.append({"figure": fig_path.name, "repeat": rep, "type": "none", "provider": "gemini", "latency_sec": elapsed, "abstained": ok, "note": str(exc)[:100], "pred": None})
+                    print(f"[done] {fig_path.name} (r{rep}/{repeats}, {elapsed}s): abstained={ok}")
+                except Exception as exc:
+                    elapsed = round(time.perf_counter() - t0, 2)
+                    rows.append({"figure": fig_path.name, "repeat": rep, "type": "none", "provider": "gemini", "latency_sec": elapsed, "abstained": 0.0, "note": f"error: {type(exc).__name__}", "pred": None})
+                    print(f"[err ] {fig_path.name} (r{rep}/{repeats}, {elapsed}s): {exc}")
             else:
-                metrics = score_diagram(gold, pred)
-            rows.append({"figure": fig_path.name, "repeat": rep, "type": g_type, "provider": resp.provider_used, "latency_sec": elapsed, **metrics, "pred": pred})
-            print(f"[done] {fig_path.name} (r{rep}/{repeats}, {elapsed}s): {metrics}")
+                try:
+                    resp = await compile_stem_upload(fig_path.read_bytes(), fig_path.name, page_number=1, target_type=req_type)
+                    elapsed = round(time.perf_counter() - t0, 2)
+                    pred = resp.element.model_dump(by_alias=True)
+                    det_flagged = bool((pred.get("validation") or {}).get("requires_educator_review") or pred.get("needs_review"))
+                    if g_type == "equation_tree":
+                        metrics = score_equation(gold, pred)
+                    elif g_type == "plot_series":
+                        metrics = score_plot(gold, pred)
+                    else:
+                        metrics = score_diagram(gold, pred)
+                    rows.append({"figure": fig_path.name, "repeat": rep, "type": g_type, "provider": resp.provider_used, "latency_sec": elapsed, "det_flagged": det_flagged, **metrics, "pred": pred})
+                    print(f"[done] {fig_path.name} (r{rep}/{repeats}, {elapsed}s): {metrics}")
+                except Exception as exc:
+                    elapsed = round(time.perf_counter() - t0, 2)
+                    zero = {"sympy_equivalent": 0.0, "tree_node_ratio": 0.0, "flagged_share": 1.0} if g_type == "equation_tree" else {"curve_rmse": -1.0, "landmark_recall": 0.0, "landmark_precision": 0.0, "flagged_share": 1.0} if g_type == "plot_series" else {"node_recall": 0.0, "node_precision": 0.0, "role_accuracy": 0.0, "mean_bbox_iou": 0.0, "strict_edge_f1": 0.0, "matched_edge_precision": 0.0, "matched_edge_recall": 0.0, "matched_edge_f1": 0.0, "flagged_share": 1.0}
+                    rows.append({"figure": fig_path.name, "repeat": rep, "type": g_type, "provider": "gemini", "latency_sec": elapsed, "det_flagged": True, "error": str(exc)[:120], **zero, "pred": None})
+                    print(f"[err ] {fig_path.name} (r{rep}/{repeats}, {elapsed}s): {exc}")
             if delay > 0:
                 await asyncio.sleep(delay)
 

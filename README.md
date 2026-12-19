@@ -49,14 +49,15 @@ When assistive technology encounters a circuit diagram, coordinate plot, or mult
 
 ## Evidence
 
-- **Automated tests:** Backend `pytest -v` (`26` tests covering API contracts, auth `403`, rate limits `429`, oversized history `422`, AST-safe SymPy security, circuit solver, unit sanity, and Hindi tutor semantics) + frontend `npx tsc --noEmit && npm run build`.
-- **Compiler evaluation harness (honest full metrics, 2× repeats):** Reproducible scorer in [eval/run.py](eval/run.py) ([methodology](eval/README.md) · [auto-generated results](eval/RESULTS.md) · [raw predictions JSON](eval/results/eval_20261219T132750Z.json)). Evaluated live (`gemini:gemini-2.5-flash`) across **19 real cropped NCERT Class 10 figures × 2 repeats = 38 runs** (`5.13 s` mean latency):
+- **Automated tests:** Backend `pytest -v` (`29` tests covering API contracts, auth `403` + placeholder rejection, rate limits `429`, oversized history `422`, AST-safe SymPy security, circuit consistency, unit sanity, compiler `"none"` abstention, overlay persistence, gold-vs-gold eval scoring, and Hindi tutor semantics) + frontend `npx tsc --noEmit && npm run build` (including `temml` LaTeX → MathML).
+- **Compiler evaluation harness (honest full metrics, 3× repeats + abstention):** Reproducible scorer in [eval/run.py](eval/run.py) ([methodology](eval/README.md) · [figure fetch script](eval/fetch_figures.py) · [auto-generated results](eval/RESULTS.md) · [raw predictions JSON](eval/results/eval_20261219T141347Z.json)). Evaluated live (`gemini:gemini-2.5-flash`) across **21 audited NCERT cases × 3 repeats = 63 runs** (`5.09 s` mean latency):
 
-  | Modality | Runs | Measured Metrics (All Reported — No Cherry-Picking) |
+  | Modality | Runs | Mean (Min–Max Range) — All Metrics Reported |
   | :--- | ---: | :--- |
-  | **Diagrams** | 22 | Node R `0.741`, Node P `0.694`, Role Acc `0.428`, Mean BBox IoU `0.136`, Strict Edge F1 `0.040`, **Matched-Pair Edge F1 `0.406`**, Model-Confidence Flagged `0.0` (Deterministic Gate Flagged **8/22** diagram runs via `requires_educator_review`) |
-  | **2D Plots** | 6 | Landmark R `0.708`, Landmark P `0.313`, Mean Curve RMSE `0.935`, Model-Confidence Flagged `0.0` |
-  | **Equations** | 10 | **SymPy Equivalence `0.400`** (`eq_11_5` & `eq_11_18` both `1.0` across repeats), Tree Node Ratio `0.553`, Model-Confidence Flagged `0.0` |
+  | **Diagrams** | 33 | Node R `0.591 (0.0–1.0)`, Node P `0.627 (0.0–1.0)`, Role Acc `0.394 (0.0–1.0)`, BBox IoU `0.007 (0.0–0.072)`, Strict Edge F1 `0.020`, **Matched-Pair Edge F1 `0.371 (0.0–1.0)`**, Det-Gate Flagged **`17/33`** |
+  | **2D Plots** | 9 | Landmark R `0.667 (0.0–1.0)`, Landmark P `0.347 (0.0–0.5)`, Curve RMSE `1.371 (0.0–3.81)` |
+  | **Equations** | 15 | **SymPy Equivalence `0.800 (0.0–1.0)`** (`12/15` exact across all 4 physics equations; `eq_4_4` 0/3), Tree Node Ratio `0.729` |
+  | **No-Visual Negatives** | 6 | **Abstention Rate `1.000`** (`6/6` prose pages rejected via `type="none"` without fabrication) |
 - **Usability & assistive technology:** NVDA + Chrome and Android TalkBack testing logs and blind/low-vision learner sessions are pending — no learning-gain percentages are claimed.
 
 ---

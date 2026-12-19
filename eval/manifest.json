@@ -1,0 +1,23 @@
+[
+  {"name": "fig_11_1_simple_circuit.png", "pdf": "jesc111.pdf", "page": 2, "x0": 0.25, "y0": 0.22, "x1": 0.85, "y1": 0.50},
+  {"name": "fig_11_2_ohms_circuit.png", "pdf": "jesc111.pdf", "page": 5, "x0": 0.06, "y0": 0.30, "x1": 0.94, "y1": 0.72},
+  {"name": "fig_11_3_vi_graph.png", "pdf": "jesc111.pdf", "page": 6, "x0": 0.05, "y0": 0.14, "x1": 0.42, "y1": 0.52},
+  {"name": "fig_11_6_series_resistors.png", "pdf": "jesc111.pdf", "page": 11, "x0": 0.10, "y0": 0.62, "x1": 0.85, "y1": 0.88},
+  {"name": "fig_11_7_parallel_resistors.png", "pdf": "jesc111.pdf", "page": 12, "x0": 0.25, "y0": 0.36, "x1": 0.85, "y1": 0.68},
+  {"name": "fig_11_12_combo_circuit.png", "pdf": "jesc111.pdf", "page": 17, "x0": 0.22, "y0": 0.18, "x1": 0.84, "y1": 0.56},
+  {"name": "fig_11_13_joule_circuit.png", "pdf": "jesc111.pdf", "page": 19, "x0": 0.45, "y0": 0.14, "x1": 0.95, "y1": 0.32},
+  {"name": "fig_5_10_human_heart.png", "pdf": "jesc105.pdf", "page": 14, "x0": 0.05, "y0": 0.12, "x1": 0.56, "y1": 0.52},
+  {"name": "fig_5_11_double_circulation.png", "pdf": "jesc105.pdf", "page": 14, "x0": 0.05, "y0": 0.52, "x1": 0.46, "y1": 0.88},
+  {"name": "fig_5_14_nephron.png", "pdf": "jesc105.pdf", "page": 19, "x0": 0.06, "y0": 0.16, "x1": 0.88, "y1": 0.56},
+  {"name": "fig_9_7_concave_mirror.png", "pdf": "jesc109.pdf", "page": 7, "x0": 0.05, "y0": 0.05, "x1": 0.52, "y1": 0.25},
+  {"name": "fig_9_10_glass_slab.png", "pdf": "jesc109.pdf", "page": 14, "x0": 0.12, "y0": 0.14, "x1": 0.88, "y1": 0.54},
+  {"name": "fig_2_1_linear_graph.png", "pdf": "jemh102.pdf", "page": 3, "x0": 0.38, "y0": 0.42, "x1": 0.94, "y1": 0.88},
+  {"name": "fig_2_2_parabola.png", "pdf": "jemh102.pdf", "page": 4, "x0": 0.40, "y0": 0.30, "x1": 0.95, "y1": 0.78},
+  {"name": "eq_11_5_ohms_law.png", "pdf": "jesc111.pdf", "page": 6, "x0": 0.25, "y0": 0.53, "x1": 0.94, "y1": 0.64},
+  {"name": "eq_11_14_series_resistance.png", "pdf": "jesc111.pdf", "page": 14, "x0": 0.25, "y0": 0.20, "x1": 0.94, "y1": 0.28},
+  {"name": "eq_11_18_parallel_resistance.png", "pdf": "jesc111.pdf", "page": 16, "x0": 0.25, "y0": 0.54, "x1": 0.94, "y1": 0.63},
+  {"name": "eq_11_21_joule_heating.png", "pdf": "jesc111.pdf", "page": 19, "x0": 0.10, "y0": 0.04, "x1": 0.55, "y1": 0.13},
+  {"name": "eq_4_4_quadratic_formula.png", "pdf": "jemh104.pdf", "page": 7, "x0": 0.15, "y0": 0.74, "x1": 0.88, "y1": 0.83},
+  {"name": "neg_prose_electricity.png", "pdf": "jesc111.pdf", "page": 1, "x0": 0.08, "y0": 0.30, "x1": 0.92, "y1": 0.60},
+  {"name": "neg_prose_biology.png", "pdf": "jesc105.pdf", "page": 1, "x0": 0.08, "y0": 0.30, "x1": 0.92, "y1": 0.60}
+]
