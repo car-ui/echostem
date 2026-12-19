@@ -39,10 +39,10 @@ def _eq(raw: str) -> EquationTree:
 )
 def test_malicious_sympy_raw_is_rejected(payload):
     result = validate_equation_tree(_eq(payload))
-    assert result.validation.sympy_verified is False
+    assert result.validation.sympy_parseable is False
     assert result.needs_review is True
 
 
 def test_legit_expressions_still_verify():
     for ok in ["Eq(x, (-b + sqrt(b**2 - 4*a*c)) / (2*a))", "Eq(V, I*R)", "Eq(1/Rp, 1/R1 + 1/R2)"]:
-        assert validate_equation_tree(_eq(ok)).validation.sympy_verified is True
+        assert validate_equation_tree(_eq(ok)).validation.sympy_parseable is True

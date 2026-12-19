@@ -60,7 +60,7 @@ Walk node by node through electrical circuits and biology pathways using arrow k
 - **Calibration:** One-click **`Test L · C · R`** stereo check inside *Display & Audio*, plus a **Mono** toggle for single-ear listening or mono earphones.
 
 ### 3. Hierarchical Equation Trees & Native MathML
-Rendered with native semantic **`<math display="block">` MathML** for screen readers (NVDA/MathCAT, VoiceOver, TalkBack) alongside an interactive AST tree you can drill into (`↑` parent, `↓` child, `←/→` sibling terms).
+Rendered with native semantic **`<math display="block">` MathML** for screen readers (such as NVDA/MathCAT and VoiceOver; Android TalkBack verification pending device testing) alongside an interactive AST tree you can drill into (`↑` parent, `↓` child, `←/→` sibling terms).
 
 ### 4. Bundled NCERT Class 10 Chapters (English & Hindi)
 Ready to explore immediately with zero API key or network:
@@ -128,7 +128,7 @@ python -m venv .venv
 ```
 *(Optional for live PDF/photo compilation & generative tutoring: copy `.env.example` to `.env` in the repo root and set `GEMINI_API_KEY`, `OPENAI_API_KEY`, or `OPENROUTER_API_KEY`.)*
 
-### 2. Frontend (Node 20+)
+### 2. Frontend (Node 22 LTS recommended)
 ```powershell
 cd frontend
 npm install
@@ -138,11 +138,12 @@ Open **`http://localhost:5173`** (or run `.\start_dev.ps1` from the repo root on
 
 ### 3. Tests & Type-Checks
 ```powershell
-# Backend (22 automated tests — API, validators, security, tutor physics)
+# Backend (automated tests — API, validators, security, tutor physics)
 cd backend
+.\.venv\Scripts\pip install -r requirements-dev.txt
 .\.venv\Scripts\pytest.exe -v
 
-# Frontend (strict TypeScript + English/Hindi i18n parity + Vite build)
+# Frontend (strict TypeScript + compile-time Record<Key, string> i18n check + Vite build)
 cd ..\frontend
 npx tsc --noEmit && npm run build
 ```
@@ -176,5 +177,5 @@ npx tsc --noEmit && npm run build
 ---
 
 <div align="center">
-<sub>EchoSTEM · Built for the AnitaB.org India GHCI 27 Hackathon · MIT-style open hackathon prototype</sub>
+<sub>EchoSTEM · Built for the AnitaB.org India GHCI 27 Hackathon · <a href="LICENSE">MIT License</a></sub>
 </div>

@@ -1,44 +1,30 @@
-# EchoSTEM — Master Requirements & System Architecture Plan
+# EchoSTEM — System Architecture (Aligned with Current Implementation)
 
-> **Hackathon:** AnitaB.org India — GHCI 27 Hackathon (*Human-Centered AI: Solving for Scale, Solving for All*)  
-> **Track:** Problem Statement 2 — *Accessible Learning* (Medium–Hard)  
-> **Workspace Root:** `D:\EchoSTEM`  
-> **Round 2 Build Window:** December 17, 2026 – January 3, 2027 (Submission Window: Jan 1–3, 2027)  
-> **Deliverables Required:** Working Prototype + GitHub Repository, 3–5 min Demo Video (`.mp4`, <= 100 MB), Technical Presentation (PPT)
+> This document strictly reflects what is currently implemented in the repository. See [`README.md`](README.md) for quick start, controls, and known limitations.
 
----
+## 1. High-Level Architecture
 
-## 1. Executive Product Vision & Success Criteria
+- **Frontend (`frontend/`):** React 19 + TypeScript + Vite single-page application using CSS custom properties (`Newsreader`, `Inter`, `Noto Sans Devanagari`, `JetBrains Mono`), native Web Audio API (`StereoPannerNode`, `OscillatorNode`, band-passed noise for `y < 0`), native `<math>` MathML for bundled equations, Unicode Braille curve preview (`U+2800–U+28FF`), IndexedDB (`idb`) offline chapter cache, and a Service Worker app shell.
+- **Backend (`backend/`):** FastAPI (single Uvicorn worker) exposing REST endpoints for chapter packs, live PDF/image compilation, node-focused tutoring, neural TTS (`edge-tts` with atomic disk cache), heuristic PDF visual triage, and prototype task-trial logging.
 
-**EchoSTEM** eliminates the #1 barrier pushing blind and low-vision Class 9–12 students in India out of STEM: **inaccessible visual diagrams and mathematical equations in NCERT and DIKSHA digital textbooks**.
+## 2. Core Data Contracts (`backend/app/models/schemas.py`)
 
-Instead of passive, working-memory-destroying alt-text dumps, EchoSTEM compiles static textbook pages into **machine-verified, interactive Spatial-Audio Semantic Graphs, Pitch-Sonified 2D Plots, and Navigable MathML/AST Equation Trees**, paired with a **node-aware Hindi/English Socratic Voice Tutor** that works offline on any browser or budget Android phone using standard stereo earphones.
+Every textbook visual is represented as one of three Pydantic v2 models:
+1. **`DiagramGraph`:** Nodes (`x`, `y`, `bbox`, bilingual `label`/`description`, model-reported `confidence`, `needs_review`, `teacher_verified`, `verified_at`) + **typed** edges (`edge_type`: `current_flow`, `electrical_connection`, `measures_across`, `contains`, `anatomical_flow`, `structural_boundary`, `optical_ray`).
+2. **`PlotSeries`:** Ordered `(x, y)` coordinate samples, validated axis bounds (`max > min`, finite), landmarks (`root`, `vertex_min`, `vertex_max`, `intercept`, `linear_point`), and optional `equation_hint`.
+3. **`EquationTree`:** LaTeX string, `sympy_raw`, recursive bilingual AST (`EquationNode`, bounded depth `<= 12`, nodes `<= 120`, unique IDs), and `EquationValidationReport` (`sympy_parseable`, `visual_grounding_verified: false`).
 
----
+## 3. Offline vs. Online Boundary
 
-## 2. Host Environment & Technology Stack
+| Capability | Offline (Saved Packs) | Online (Backend + External APIs) |
+| :--- | :---: | :---: |
+| Navigate saved NCERT chapters & AST trees | Yes | Yes |
+| Stereo/Mono earcons, pitch sweeps & negative-`y` hush | Yes | Yes |
+| Browser Web Speech API synthesis fallback | Yes (device voices) | Yes |
+| Live PDF/image multimodal compilation | No | Yes (requires LLM API key) |
+| Generative Hindi/English tutor | No (local node facts only) | Yes (requires LLM API key) |
+| Neural `edge-tts` audio synthesis | No (cached clips only) | Yes |
 
-- **Python:** `3.11.9` (`FastAPI`, `Uvicorn`, `Pydantic v2`, `google-genai`, `openai`, `PyMuPDF`, `Pillow`, `SymPy`, `NetworkX`, `edge-tts`, `pytest`)
-- **Node.js:** `v25.3.0` (`React 19`, `TypeScript`, `Vite`, `Tailwind CSS v4`, `idb`, `lucide-react`, `recharts`)
-- **Audio / Accessibility:** Native Web Audio API (`StereoPannerNode`, `OscillatorNode`, `GainNode`), Web Speech API (`hi-IN` / `en-IN`), WCAG 2.2 AA keyboard-first navigation, Screen Curtain Mode (`Ctrl + B`), Service Worker + IndexedDB offline packs.
+## 4. Storage & Concurrency Note
 
----
-
-## 3. Core Modules
-
-1. **Multimodal Visual-to-Semantic-Graph Compiler (`backend/app/services/compiler_service.py`):** Compiles NCERT PDF pages or photos into unified `DiagramGraph`, `PlotSeries`, and `EquationTree` JSON schemas with pluggable Gemini 2.5 Flash / OpenAI / OpenRouter support and automatic self-repair retry on validation error.
-2. **Deterministic Verification Gate (`backend/app/services/validator_service.py`):** Pydantic v2 schema validation + NetworkX connectivity/edge checks + SymPy equation AST verification + low-confidence (`< 0.80`) teacher-review flagging.
-3. **Raw PDF Screen-Reader Access Auditor (`backend/app/services/pdf_auditor.py`):** Audits real NCERT PDF chapters via `PyMuPDF`, comparing raw untagged images/broken math (`Before: ~0%`) against compiled EchoSTEM interactive coverage (`After: 90%+`).
-4. **Context-Locked Bilingual Socratic Tutor (`backend/app/services/tutor_service.py`):** Node-aware Hindi & Indian English voice tutor grounded strictly in the verified graph topology.
-5. **Neural Bilingual TTS (`backend/app/services/tts_service.py`):** `edge-tts` (`hi-IN-SwaraNeural`, `en-IN-NeerjaNeural`) with disk & IndexedDB caching + browser Web Speech offline fallback.
-6. **Spatial-Audio DSP & WCAG 2.2 AA Explorers (`frontend/src/audio/`, `frontend/src/components/`):** Stereo-panned graph explorer, logarithmic pitch-sonified 2D plot explorer, hierarchical equation AST explorer, Blindfold/Curtain Mode (`Ctrl+B`), Live Compiler & Teacher Verify Studio, and Controlled Before-vs-After Comprehension Benchmark Lab with CSV/JSON export.
-
----
-
-## 4. Phased Build Plan
-
-- **Phase 1:** Scaffold `D:\EchoSTEM` (`backend`, `frontend`, Git init, venv, npm deps, Pydantic schemas, 3 Golden NCERT Class 10 Chapters: *Electricity*, *Life Processes*, *Quadratic Equations* in Hindi + English).
-- **Phase 2:** Implement Backend AI Compiler, NetworkX/SymPy Verification Gate, PyMuPDF Access Auditor, Bilingual Socratic Tutor, Neural TTS Router, and `pytest` suite.
-- **Phase 3:** Implement Web Audio Spatial DSP Engine, `DiagramExplorer`, `PlotExplorer`, `EquationExplorer`, Screen Curtain Mode, Push-to-Talk Bilingual Tutor, and IndexedDB offline caching.
-- **Phase 4:** Implement Live Compiler & Teacher Verification Studio + Automated PDF Access Audit & Before-vs-After Comprehension Benchmark Lab with charts & CSV/JSON export.
-- **Phase 5:** Accessibility hardening (WCAG 2.2 AA), offline PWA verification, end-to-end polish, `README.md`, `DEMO_SCRIPT_3MIN.md`, and `PPT_OUTLINE.md`.
+Chapter packs and benchmark records use atomic temp-file replacement (`os.replace`) protected by an in-process `threading.Lock()`. Run the backend with a **single worker (`--workers 1`)**. Multi-worker production deployment requires migrating storage to SQLite/PostgreSQL and adding role-based authentication for write routes.

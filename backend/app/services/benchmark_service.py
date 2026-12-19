@@ -40,9 +40,10 @@ def _load_runs() -> list[BenchmarkRunRecord]:
 
 
 def _save_runs(runs: list[BenchmarkRunRecord]) -> None:
-    BENCHMARKS_DIR.mkdir(parents=True, exist_ok=True)
+    target_dir = RUNS_FILE.parent
+    target_dir.mkdir(parents=True, exist_ok=True)
     payload = json.dumps([r.model_dump() for r in runs], indent=2)
-    fd, tmp_name = tempfile.mkstemp(dir=str(BENCHMARKS_DIR), suffix=".tmp")
+    fd, tmp_name = tempfile.mkstemp(dir=str(target_dir), suffix=".tmp")
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
             fh.write(payload)

@@ -48,7 +48,7 @@ def extract_page_for_compiler(
                 f"{visual_markers}\n\n"
                 f"{raw_text[:600] if raw_text else '[No accessible text layer detected]'}"
             )
-            before_pct = 0.0 if img_count > 0 else 25.0
+            before_pct = 0.0
             return png_bytes, "image/png", before_excerpt, before_pct
         finally:
             doc.close()

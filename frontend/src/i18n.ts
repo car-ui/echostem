@@ -59,6 +59,13 @@ const en = {
   language: 'Language',
   on: 'On',
   off: 'Off',
+  langSwitched: 'Language switched to English.',
+  curtainOn: 'Curtain on. The visual panel is hidden; navigate by sound.',
+  curtainOff: 'Curtain off. The visual panel is visible again.',
+  voiceMode: 'Voice mode',
+  selfVoicing: 'Self-voicing',
+  screenReaderOnly: 'Screen reader only',
+  branchHint: 'Branch {idx} of {total}: {label}. Press Down Arrow for next branch, Enter to follow.',
 } as const;
 
 type Key = keyof typeof en;
@@ -122,6 +129,13 @@ const hi: Record<Key, string> = {
   language: 'भाषा',
   on: 'चालू',
   off: 'बंद',
+  langSwitched: 'भाषा हिंदी में बदल गई है।',
+  curtainOn: 'पर्दा चालू। दृश्य पैनल छिपा दिया गया है; ध्वनि से नेविगेट करें।',
+  curtainOff: 'पर्दा बंद। दृश्य पैनल फिर से दिखाई दे रहा है।',
+  voiceMode: 'वॉइस मोड',
+  selfVoicing: 'स्वयं बोलना',
+  screenReaderOnly: 'केवल स्क्रीन रीडर',
+  branchHint: 'शाखा {idx}/{total}: {label}। अगली शाखा के लिए नीचे का तीर, जाने के लिए Enter दबाएँ।',
 };
 
 export function t(lang: LanguageCode, key: Key, vars?: Record<string, string | number>): string {

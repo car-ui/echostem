@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from typing import Optional
 
 from app.models.schemas import (
@@ -14,6 +15,9 @@ from app.models.schemas import (
     TutorResponse,
 )
 from app.services.llm_provider import llm_provider
+
+
+logger = logging.getLogger(__name__)
 
 
 def _find_eq_node(node: EquationNode, target_id: str) -> Optional[EquationNode]:
@@ -70,24 +74,26 @@ def _extract_focus_context(element: StemElement, focused_node_id: str, lang: str
         if idx < 0 or idx >= len(element.points):
             raise ValueError(f"Plot point index {idx} is out of range (0..{len(element.points) - 1}).")
         pt = element.points[idx]
-        facts.append(f"2D Graph: {element.title.en} ({element.equation_hint})")
-        facts.append(f"X-Axis: {element.x_axis.label.en} ({element.x_axis.unit}), Y-Axis: {element.y_axis.label.en} ({element.y_axis.unit})")
+        loc = lambda bt: bt.hi if lang == "hi" else bt.en
+        facts.append(f"2D Graph: {loc(element.title)} ({element.equation_hint})")
+        facts.append(f"X-Axis: {loc(element.x_axis.label)} ({element.x_axis.unit}), Y-Axis: {loc(element.y_axis.label)} ({element.y_axis.unit})")
         facts.append(f"Focused Point #{idx + 1}: x={pt.x}, y={pt.y}")
         if pt.landmark:
-            facts.append(f"Landmark at this point: {pt.landmark.en}")
-        facts.append(f"Overall Curve Trend: {element.trend_summary.en}")
+            facts.append(f"Landmark at this point: {loc(pt.landmark)}")
+        facts.append(f"Overall Curve Trend: {loc(element.trend_summary)}")
         label = f"Point ({pt.x}, {pt.y})"
         return label, facts
 
     # EquationTree
     eq_node = _find_eq_node(element.root, focused_node_id) or element.root
-    facts.append(f"Equation: {element.title.en} | LaTeX: {element.latex}")
-    facts.append(f"Focused Sub-Expression: {eq_node.label.en} (kind: {eq_node.kind})")
-    facts.append(f"Spoken Meaning: {eq_node.spoken.en}")
+    loc = lambda bt: bt.hi if lang == "hi" else bt.en
+    facts.append(f"Equation: {loc(element.title)} | LaTeX: {element.latex}")
+    facts.append(f"Focused Sub-Expression: {loc(eq_node.label)} (kind: {eq_node.kind})")
+    facts.append(f"Spoken Meaning: {loc(eq_node.spoken)}")
     if eq_node.children:
-        facts.append("Direct Child Terms: " + ", ".join(c.label.en for c in eq_node.children))
-    facts.append(f"Equation Summary: {element.summary.en}")
-    return eq_node.label.hi if lang == "hi" else eq_node.label.en, facts
+        facts.append("Direct Child Terms: " + ", ".join(loc(c.label) for c in eq_node.children))
+    facts.append(f"Equation Summary: {loc(element.summary)}")
+    return loc(eq_node.label), facts
 
 
 def _demo_socratic_reply(req: TutorRequest, focus_label: str, facts: list[str]) -> TutorResponse:
@@ -103,7 +109,13 @@ def _demo_socratic_reply(req: TutorRequest, focus_label: str, facts: list[str]) 
         outgoing = [e for e in req.element.edges if e.source == node.id]
         node_map = {n.id: (n.label.hi if lang == "hi" else n.label.en) for n in req.element.nodes}
 
-        if any(w in q_low for w in ("remove", "disconnect", "hata", "cut", "double", "dugna", "badha")):
+        if any(
+            w in q_low
+            for w in (
+                "remove", "disconnect", "hata", "cut", "double", "dugna", "badha",
+                "हटा", "काट", "बंद", "दोगुना", "बढ़ा", "बढ़े", "निकाल", "अलग", "खोल",
+            )
+        ):
             if req.element.id == "elec-parallel-circuit":
                 if node.role == "resistor":
                     if lang == "hi":
@@ -271,5 +283,14 @@ async def answer_socratic_doubt(req: TutorRequest) -> TutorResponse:
             provider_used=used,
             grounded_facts_used=facts[:5],
         )
-    except Exception:
-        return _demo_socratic_reply(req, focus_label, facts)
+    except Exception as exc:
+        logger.warning("LLM tutor unavailable (%s); returning grounded local fallback", type(exc).__name__)
+        fallback = _demo_socratic_reply(req, focus_label, facts)
+        note = (
+            "लाइव AI ट्यूटर उपलब्ध नहीं था; सत्यापित स्थानीय सारांश: "
+            if req.language == "hi"
+            else "Live AI tutor unavailable; verified local summary: "
+        )
+        fallback.answer = note + fallback.answer
+        fallback.spoken_text = f"{fallback.answer} {fallback.socratic_followup}"
+        return fallback

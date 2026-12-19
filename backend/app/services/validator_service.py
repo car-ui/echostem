@@ -21,16 +21,20 @@ from app.models.schemas import (
 _ALLOWED_FUNCS = {"Eq", "sqrt", "Rational", "Abs", "Tuple"}
 
 
-def _assert_safe_expression(expr: str, known_names: set[str]) -> None:
+def _assert_safe_expression(expr: str) -> set[str]:
     """
     sympify() uses eval(), and `sympy_raw` can come from an LLM (untrusted).
     Whitelist the AST before evaluating so only plain math is ever executed.
+    Returns the set of discovered identifier symbols matching [A-Za-z][A-Za-z0-9_]*.
     """
     import ast
+    import re
 
     if len(expr) > 400:
         raise ValueError("expression too long")
     tree = ast.parse(expr, mode="eval")
+    discovered_symbols: set[str] = set()
+    ident_re = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
     for node in ast.walk(tree):
         if isinstance(node, ast.Call):
             if not (isinstance(node.func, ast.Name) and node.func.id in _ALLOWED_FUNCS):
@@ -38,8 +42,10 @@ def _assert_safe_expression(expr: str, known_names: set[str]) -> None:
             if node.keywords:
                 raise ValueError("keyword arguments not allowed")
         elif isinstance(node, ast.Name):
-            if node.id not in known_names and node.id not in _ALLOWED_FUNCS:
-                raise ValueError(f"unknown symbol '{node.id}'")
+            if node.id not in _ALLOWED_FUNCS:
+                if not ident_re.match(node.id) or node.id.startswith("_"):
+                    raise ValueError(f"invalid symbol '{node.id}'")
+                discovered_symbols.add(node.id)
         elif isinstance(node, ast.Constant):
             if isinstance(node.value, bool) or not isinstance(node.value, (int, float)):
                 raise ValueError("only numeric constants allowed")
@@ -53,6 +59,7 @@ def _assert_safe_expression(expr: str, known_names: set[str]) -> None:
              ast.Mult, ast.Div, ast.Pow, ast.USub, ast.UAdd),
         ):
             raise ValueError(f"disallowed syntax: {type(node).__name__}")
+    return discovered_symbols
 
 
 def validate_diagram_graph(graph: DiagramGraph) -> DiagramGraph:
@@ -144,6 +151,36 @@ def validate_plot_series(plot: PlotSeries) -> PlotSeries:
     if landmarks == 0:
         warnings.append("No key landmarks (roots/peaks/intercepts) annotated on plot.")
 
+    # Semantic landmark sanity checks
+    for i, p in enumerate(pts):
+        if p.landmark_kind == "root" and abs(p.y) > 0.25:
+            warnings.append(f"Landmark marked 'root' at ({p.x}, {p.y}) has |y| > 0.25; verify zero crossing.")
+        if p.landmark_kind == "vertex_min" and 0 < i < len(pts) - 1:
+            if not (pts[i - 1].y >= p.y and pts[i + 1].y >= p.y):
+                warnings.append(f"Landmark marked 'vertex_min' at ({p.x}, {p.y}) is not a local minimum of neighboring points.")
+        if p.landmark_kind == "vertex_max" and 0 < i < len(pts) - 1:
+            if not (pts[i - 1].y <= p.y and pts[i + 1].y <= p.y):
+                warnings.append(f"Landmark marked 'vertex_max' at ({p.x}, {p.y}) is not a local maximum of neighboring points.")
+
+    # Cross-check plot points against simple y = f(x) equation_hint when parseable
+    hint = (plot.equation_hint or "").strip()
+    if "=" in hint and "(" not in hint:
+        rhs = hint.split("=", 1)[1].strip().replace("^", "**")
+        try:
+            syms = _assert_safe_expression(rhs)
+            if syms == {"x"}:
+                x_sym = Symbol("x")
+                expr = sympify(rhs, locals={"x": x_sym})
+                for p in pts:
+                    expected_y = float(expr.subs(x_sym, p.x))
+                    if abs(expected_y - p.y) > max(0.25, 0.05 * abs(expected_y)):
+                        warnings.append(
+                            f"Plot point ({p.x}, {p.y}) deviates from equation_hint '{plot.equation_hint}' (expected y≈{expected_y:.2f})."
+                        )
+                        break
+        except Exception:
+            pass
+
     if plot.confidence < settings.confidence_review_threshold:
         plot.needs_review = True
         warnings.append("Plot extraction confidence below threshold; flagged for review.")
@@ -201,19 +238,12 @@ def validate_equation_tree(eq_tree: EquationTree) -> EquationTree:
         try:
             from sympy import Tuple
 
+            discovered = _assert_safe_expression(raw_expr)
             local_ns = {
                 "Eq": Eq,
                 "Tuple": Tuple,
-                **{
-                    name: Symbol(name)
-                    for name in [
-                        "x", "y", "z", "a", "b", "c", "d", "t", "n",
-                        "V", "I", "R", "R1", "R2", "R3", "Rp", "Rs",
-                        "H", "P", "Q", "W", "F", "m", "g", "v", "u", "f",
-                    ]
-                },
+                **{name: Symbol(name) for name in discovered},
             }
-            _assert_safe_expression(raw_expr, set(local_ns))
             parsed = sympify(raw_expr, locals=local_ns)
             sympy_ok = parsed is not None
             sympy_repr = str(parsed)
@@ -231,7 +261,6 @@ def validate_equation_tree(eq_tree: EquationTree) -> EquationTree:
     eq_tree.validation = EquationValidationReport(
         schema_valid=True,
         sympy_parseable=sympy_ok,
-        sympy_verified=sympy_ok,
         visual_grounding_verified=False,
         sympy_expression=sympy_repr,
         node_count=node_count,

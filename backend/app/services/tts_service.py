@@ -2,12 +2,16 @@
 from __future__ import annotations
 
 import hashlib
+import logging
 import os
 import tempfile
 import edge_tts
 
 from app.config import AUDIO_CACHE_DIR
 from app.models.schemas import LanguageCode, TTSResponse
+
+
+logger = logging.getLogger(__name__)
 
 
 VOICE_MAP: dict[LanguageCode, str] = {
@@ -60,9 +64,9 @@ async def synthesize_speech(text: str, language: LanguageCode = "en", rate: str 
                 engine="edge-tts",
                 voice=voice,
             )
-    except Exception:
+    except Exception as exc:
         # Offline or network-blocked environment -> instruct frontend to use browser Web Speech API
-        pass
+        logger.warning("edge-tts synthesis unavailable (%s: %s); falling back to browser speech", language, type(exc).__name__)
     finally:
         if tmp_path and os.path.exists(tmp_path):
             try:

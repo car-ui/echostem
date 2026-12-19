@@ -18,14 +18,26 @@ import type { ChapterPack, LanguageCode, StemElement } from './types/stem';
 
 type TabId = 'home' | 'explorer' | 'compiler' | 'audit';
 type Theme = 'system' | 'light' | 'dark' | 'contrast';
+type VoiceMode = 'self_voicing' | 'screen_reader';
+
+function parseHash(): { tab: TabId; packId?: string; elementId?: string } {
+  const raw = window.location.hash.replace(/^#\/?/, '');
+  const parts = raw.split('/').filter(Boolean);
+  if (parts[0] === 'explore') {
+    return { tab: 'explorer', packId: parts[1], elementId: parts[2] };
+  }
+  if (parts[0] === 'compile') return { tab: 'compiler' };
+  if (parts[0] === 'audit') return { tab: 'audit' };
+  return { tab: 'home' };
+}
 
 export function App() {
   const [packs, setPacks] = useState<ChapterPack[]>([]);
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
-  const [selectedPackId, setSelectedPackId] = useState('');
-  const [selectedElementId, setSelectedElementId] = useState('');
+  const [selectedPackId, setSelectedPackId] = useState(() => parseHash().packId || '');
+  const [selectedElementId, setSelectedElementId] = useState(() => parseHash().elementId || '');
   const [customElement, setCustomElement] = useState<StemElement | null>(null);
-  const [activeTab, setActiveTab] = useState<TabId>('home');
+  const [activeTab, setActiveTab] = useState<TabId>(() => parseHash().tab);
 
   const [language, setLanguage] = useState<LanguageCode>('en');
   const [curtainMode, setCurtainMode] = useState(false);
@@ -36,6 +48,10 @@ export function App() {
   const [fontScale, setFontScale] = useState(1);
   const [speechRate, setSpeechRate] = useState(1.0);
   const [spatialMode, setSpatialMode] = useState(true);
+  const [voiceMode, setVoiceMode] = useState<VoiceMode>(() => {
+    const saved = localStorage.getItem('echostem.voiceMode');
+    return saved === 'screen_reader' ? 'screen_reader' : 'self_voicing';
+  });
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [savedOfflineKb, setSavedOfflineKb] = useState<Record<string, number>>({});
   const [offline, setOffline] = useState(false);
@@ -57,6 +73,45 @@ export function App() {
   useEffect(() => {
     spatialAudio.spatialEnabled = spatialMode;
   }, [spatialMode]);
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
+
+  useEffect(() => {
+    speechEngine.enabled = voiceMode === 'self_voicing';
+    if (voiceMode === 'screen_reader') {
+      speechEngine.stop();
+    }
+    localStorage.setItem('echostem.voiceMode', voiceMode);
+  }, [voiceMode]);
+
+  useEffect(() => {
+    let nextHash = '#/';
+    if (activeTab === 'explorer' && selectedPackId) {
+      nextHash = selectedElementId
+        ? `#/explore/${encodeURIComponent(selectedPackId)}/${encodeURIComponent(selectedElementId)}`
+        : `#/explore/${encodeURIComponent(selectedPackId)}`;
+    } else if (activeTab === 'compiler') {
+      nextHash = '#/compile';
+    } else if (activeTab === 'audit') {
+      nextHash = '#/audit';
+    }
+    if (window.location.hash !== nextHash) {
+      window.history.replaceState(null, '', nextHash);
+    }
+  }, [activeTab, selectedPackId, selectedElementId]);
+
+  useEffect(() => {
+    const onHash = () => {
+      const parsed = parseHash();
+      setActiveTab(parsed.tab);
+      if (parsed.packId) setSelectedPackId(parsed.packId);
+      if (parsed.elementId) setSelectedElementId(parsed.elementId);
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
 
   useEffect(() => {
     if (theme === 'system') document.documentElement.removeAttribute('data-theme');
@@ -85,8 +140,11 @@ export function App() {
           setStatus('failed');
           return;
         }
-        setSelectedPackId(loaded[0].id);
-        setSelectedElementId(loaded[0].elements[0].id);
+        const initial = parseHash();
+        const chosenPack = loaded.find((p) => p.id === initial.packId) || loaded[0];
+        const chosenEl = chosenPack.elements.find((e) => e.id === initial.elementId) || chosenPack.elements[0];
+        setSelectedPackId(chosenPack.id);
+        setSelectedElementId(chosenEl.id);
         setStatus('ready');
       })
       .catch(() => {
@@ -117,25 +175,19 @@ export function App() {
   }, [activeElement?.id]);
 
   const toggleLanguage = (next?: LanguageCode) => {
-    setLanguage((prev) => {
-      const target = next ?? (prev === 'en' ? 'hi' : 'en');
-      const msg = target === 'hi' ? 'भाषा हिंदी में बदल गई है।' : 'Language switched to English.';
-      setCaption(msg);
-      speechEngine.speak(msg, target, 0.5);
-      return target;
-    });
+    const target = next ?? (language === 'en' ? 'hi' : 'en');
+    const msg = t(target, 'langSwitched');
+    setLanguage(target);
+    setCaption(msg);
+    speechEngine.speak(msg, target, 0.5);
   };
 
   const toggleCurtain = () => {
-    setCurtainMode((prev) => {
-      const next = !prev;
-      const msg = next
-        ? 'Curtain on. The visual panel is hidden; navigate by sound.'
-        : 'Curtain off. The visual panel is visible again.';
-      setCaption(msg);
-      speechEngine.speak(msg, 'en', 0.5);
-      return next;
-    });
+    const next = !curtainMode;
+    const msg = t(language, next ? 'curtainOn' : 'curtainOff');
+    setCurtainMode(next);
+    setCaption(msg);
+    speechEngine.speak(msg, language, 0.5);
   };
 
   useEffect(() => {
@@ -159,7 +211,7 @@ export function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [settingsOpen]);
+  }, [settingsOpen, language, curtainMode]);
 
   const focusedLabel = useMemo(() => {
     if (!activeElement) return '';
@@ -203,7 +255,9 @@ export function App() {
   return (
     <>
       <a href="#main" className="skip-link">{t(language, 'skip')}</a>
-      <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">{caption}</div>
+      <div role="status" aria-live={voiceMode === 'screen_reader' ? 'polite' : 'off'} aria-atomic="true" className="sr-only">
+        {caption}
+      </div>
 
       <header className="topbar">
         <div className="topbar-in">
@@ -296,6 +350,18 @@ export function App() {
                 </div>
 
                 <div className="popover-row">
+                  <span className="lbl">{t(language, 'voiceMode')}</span>
+                  <div className="seg" role="group" aria-label={t(language, 'voiceMode')}>
+                    <button type="button" aria-pressed={voiceMode === 'self_voicing'} onClick={() => setVoiceMode('self_voicing')}>
+                      {t(language, 'selfVoicing')}
+                    </button>
+                    <button type="button" aria-pressed={voiceMode === 'screen_reader'} onClick={() => setVoiceMode('screen_reader')}>
+                      {t(language, 'screenReaderOnly')}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="popover-row">
                   <span className="lbl">{language === 'hi' ? 'स्टीरियो जाँच' : 'Calibration'}</span>
                   <button
                     type="button"
@@ -336,7 +402,7 @@ export function App() {
       </header>
 
       <main id="main" className="page">
-        {status === 'loading' && (
+        {status === 'loading' && activeTab === 'explorer' && (
           <div className="stack" aria-busy="true">
             <p className="meta">{t(language, 'loading')}</p>
             <div className="skeleton" style={{ height: 40, width: '45%' }} />
@@ -348,7 +414,7 @@ export function App() {
           <div className="note note-danger" role="alert">{t(language, 'loadFailed')}</div>
         )}
 
-        {status === 'ready' && activeTab === 'home' && (
+        {activeTab === 'home' && (
           <LandingPage
             language={language}
             packs={packs}

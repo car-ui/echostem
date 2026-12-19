@@ -92,27 +92,45 @@ def test_live_compiler_upload_pdf(monkeypatch):
     assert data["preview_image_base64"].startswith("data:image/png;base64,")
 
 
-def test_bilingual_socratic_tutor_hindi_and_english():
+def test_bilingual_socratic_tutor_hindi_and_english(monkeypatch):
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "llm_provider", "demo")
     pack = client.get("/api/packs/ncert-10-electricity").json()
     circuit = pack["elements"][0]
 
-    for lang, q in [("en", "What happens if R2 is disconnected?"), ("hi", "अगर R2 हटा दें तो क्या होगा?")]:
-        resp = client.post(
-            "/api/tutor/ask",
-            json={
-                "pack_id": pack["id"],
-                "element": circuit,
-                "focused_node_id": "resistor_r2",
-                "language": lang,
-                "question": q,
-                "history": [],
-            },
-        )
-        assert resp.status_code == 200
-        body = resp.json()
-        assert len(body["answer"]) > 15
-        assert len(body["socratic_followup"]) > 10
-        assert len(body["grounded_facts_used"]) >= 3
+    resp_en = client.post(
+        "/api/tutor/ask",
+        json={
+            "pack_id": pack["id"],
+            "element": circuit,
+            "focused_node_id": "resistor_r2",
+            "language": "en",
+            "question": "What happens if R2 is disconnected?",
+            "history": [],
+        },
+    )
+    assert resp_en.status_code == 200
+    body_en = resp_en.json()
+    assert "without stopping the other parallel branches" in body_en["answer"].lower()
+    assert len(body_en["socratic_followup"]) > 10
+    assert len(body_en["grounded_facts_used"]) >= 3
+
+    resp_hi = client.post(
+        "/api/tutor/ask",
+        json={
+            "pack_id": pack["id"],
+            "element": circuit,
+            "focused_node_id": "resistor_r2",
+            "language": "hi",
+            "question": "अगर R2 हटा दें तो क्या होगा?",
+            "history": [],
+        },
+    )
+    assert resp_hi.status_code == 200
+    body_hi = resp_hi.json()
+    assert "बाकी समांतर शाखाएँ" in body_hi["answer"]
+    assert len(body_hi["grounded_facts_used"]) >= 3
 
 
 def test_tutor_does_not_leak_circuit_advice_to_heart_diagram(monkeypatch):
@@ -201,8 +219,15 @@ def test_tutor_distinguishes_battery_resistor_and_voltmeter_removal(monkeypatch)
     assert "does not break the circuit" in vm_ans and "voltage reading" in vm_ans
 
 
-def test_benchmark_recording_and_csv_export():
-    client.delete("/api/audit/benchmarks")
+def test_benchmark_recording_and_csv_export(tmp_path, monkeypatch):
+    from app.config import settings
+    from app.services import benchmark_service
+
+    monkeypatch.setattr(benchmark_service, "RUNS_FILE", tmp_path / "runs.json")
+    monkeypatch.setattr(settings, "admin_token", "test-secret")
+
+    # Unauthenticated DELETE must be rejected
+    assert client.delete("/api/audit/benchmarks").status_code == 403
 
     r1 = client.post(
         "/api/audit/benchmarks",
@@ -245,8 +270,8 @@ def test_benchmark_recording_and_csv_export():
     assert "control_static_alt" in csv_resp.text
     assert "echostem_spatial" in csv_resp.text
 
-    # Clean up test data
-    client.delete("/api/audit/benchmarks")
+    # Authenticated DELETE succeeds in isolated tmp_path
+    assert client.delete("/api/audit/benchmarks", headers={"X-Admin-Token": "test-secret"}).status_code == 200
 
 
 def test_educator_inline_edit_and_save_compiled_library(tmp_path):

@@ -64,7 +64,7 @@ EdgeRelationType = Literal[
 class DiagramEdge(BaseModel):
     source: str = Field(..., alias="from", min_length=1)
     target: str = Field(..., alias="to", min_length=1)
-    edge_type: EdgeRelationType = "electrical_connection"
+    edge_type: EdgeRelationType
     relation: BilingualText
     direction: Literal["forward", "bidirectional"] = "forward"
 
@@ -182,7 +182,6 @@ EquationNode.model_rebuild()
 class EquationValidationReport(BaseModel):
     schema_valid: bool = True
     sympy_parseable: bool = False
-    sympy_verified: bool = False  # deprecated alias kept for compatibility; equals sympy_parseable
     visual_grounding_verified: bool = False
     sympy_expression: Optional[str] = None
     node_count: int = 0

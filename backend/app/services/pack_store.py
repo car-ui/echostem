@@ -60,7 +60,7 @@ class PackStore:
         import re
 
         safe_name = re.sub(r"[^a-zA-Z0-9_-]", "_", pack_id).strip("_") or "pack"
-        target = (self.packs_dir / f"{safe_name.replace('-', '_')}.json").resolve()
+        target = (self.packs_dir / f"{safe_name}.json").resolve()
         if self.packs_dir.resolve() not in target.parents:
             raise ValueError("Invalid pack ID path traversal attempt.")
         return target

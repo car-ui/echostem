@@ -229,8 +229,8 @@
         }
       ],
       "edges": [
-        { "from": "bowmans_capsule", "to": "coiled_tubule", "relation": { "en": "passes initial filtrate into", "hi": "प्रारंभिक निस्यंद भेजता है" }, "direction": "forward" },
-        { "from": "coiled_tubule", "to": "collecting_duct", "relation": { "en": "drains remaining waste fluid into", "hi": "शेष अपशिष्ट द्रव भेजती है" }, "direction": "forward" }
+        { "from": "bowmans_capsule", "to": "coiled_tubule", "edge_type": "anatomical_flow", "relation": { "en": "passes initial filtrate into", "hi": "प्रारंभिक निस्यंद भेजता है" }, "direction": "forward" },
+        { "from": "coiled_tubule", "to": "collecting_duct", "edge_type": "anatomical_flow", "relation": { "en": "drains remaining waste fluid into", "hi": "शेष अपशिष्ट द्रव भेजती है" }, "direction": "forward" }
       ]
     }
   ],

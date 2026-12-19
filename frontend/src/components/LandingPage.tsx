@@ -81,7 +81,9 @@ export const LandingPage: React.FC<Props> = ({
               <Headphones size={14} aria-hidden="true" />
               {hi ? 'क्लिक करके सुनें · NCERT चित्र 11.6' : 'Click a node to hear · NCERT Fig 11.6'}
             </span>
-            <span style={{ fontFamily: 'var(--mono)', fontSize: '.72rem' }}>L ← → R</span>
+            <span style={{ fontFamily: 'var(--mono)', fontSize: '.72rem' }}>
+              {hi ? 'ईयरफ़ोन बेहतर · L ← → R' : 'Best with headphones · L ← → R'}
+            </span>
           </div>
 
           <div className="demo-stage-body">

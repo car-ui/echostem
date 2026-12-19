@@ -22,6 +22,7 @@ export interface DiagramNode {
 export interface DiagramEdge {
   from: string;
   to: string;
+  edge_type?: string;
   relation: BilingualText;
   direction: 'forward' | 'bidirectional';
 }

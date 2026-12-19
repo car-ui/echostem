@@ -16,6 +16,7 @@ export const CompilerStudio: React.FC<Props> = ({ language, onOpenCompiledElemen
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<CompileResponse | null>(null);
+  const [selectedBboxNode, setSelectedBboxNode] = useState<string | null>(null);
   const hi = language === 'hi';
 
   const submit = async (e: React.FormEvent) => {
@@ -113,11 +114,64 @@ export const CompilerStudio: React.FC<Props> = ({ language, onOpenCompiledElemen
               <p className="eyebrow">{hi ? 'आज, स्क्रीन रीडर के साथ' : 'Today, with a screen reader'}</p>
               <pre className="code" style={{ marginTop: '.6rem' }}>{result.raw_screen_reader_before}</pre>
               {result.preview_image_base64 && (
-                <img
-                  src={result.preview_image_base64}
-                  alt={hi ? 'अपलोड किए गए पृष्ठ का पूर्वावलोकन' : 'Preview of the page you uploaded'}
-                  style={{ marginTop: '.75rem', maxHeight: 220, width: '100%', objectFit: 'contain', background: '#fff', border: '1px solid var(--line)', borderRadius: 8 }}
-                />
+                <div style={{ position: 'relative', marginTop: '.75rem', background: '#fff', border: '1px solid var(--line)', borderRadius: 8, overflow: 'hidden' }}>
+                  <img
+                    src={result.preview_image_base64}
+                    alt={hi ? 'अपलोड किए गए पृष्ठ का पूर्वावलोकन' : 'Preview of the page you uploaded'}
+                    style={{ display: 'block', maxHeight: 280, width: '100%', objectFit: 'contain' }}
+                  />
+                  {result.element.type === 'diagram_graph' && (
+                    <svg
+                      viewBox="0 0 100 100"
+                      preserveAspectRatio="none"
+                      aria-hidden="true"
+                      style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}
+                    >
+                      {result.element.nodes.map((node, idx) => {
+                        const [x1, y1, x2, y2] = node.bbox;
+                        const active = selectedBboxNode === node.id;
+                        return (
+                          <g key={node.id}>
+                            <rect
+                              x={x1 * 100}
+                              y={y1 * 100}
+                              width={Math.max(2, (x2 - x1) * 100)}
+                              height={Math.max(2, (y2 - y1) * 100)}
+                              fill={active ? 'rgba(29, 78, 216, 0.22)' : 'rgba(29, 78, 216, 0.08)'}
+                              stroke={node.needs_review ? '#b45309' : '#1d4ed8'}
+                              strokeWidth={active ? 0.9 : 0.45}
+                              rx={0.6}
+                            />
+                            <text
+                              x={x1 * 100 + 0.8}
+                              y={Math.max(3, y1 * 100 + 2.6)}
+                              fontSize="2.8"
+                              fontWeight={700}
+                              fill={node.needs_review ? '#92400e' : '#1e3a8a'}
+                            >
+                              {idx + 1}
+                            </text>
+                          </g>
+                        );
+                      })}
+                    </svg>
+                  )}
+                </div>
+              )}
+              {result.element.type === 'diagram_graph' && (
+                <div className="row" style={{ marginTop: '.6rem', flexWrap: 'wrap', gap: '.35rem' }}>
+                  {result.element.nodes.map((node, idx) => (
+                    <button
+                      key={node.id}
+                      type="button"
+                      className="btn btn-sm"
+                      aria-pressed={selectedBboxNode === node.id}
+                      onClick={() => setSelectedBboxNode((cur) => (cur === node.id ? null : node.id))}
+                    >
+                      {idx + 1}. {node.label[language]}
+                    </button>
+                  ))}
+                </div>
               )}
             </div>
             <div className="card">

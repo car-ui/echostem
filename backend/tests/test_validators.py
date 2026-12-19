@@ -30,8 +30,9 @@ def test_all_golden_ncert_packs_pass_validation():
             if el.type == "diagram_graph":
                 assert el.validation.dangling_edges == 0
                 assert el.validation.connected_components == 1
+                assert all(e.edge_type for e in el.edges)
             elif el.type == "equation_tree":
-                assert el.validation.sympy_verified is True
+                assert el.validation.sympy_parseable is True
                 assert el.validation.node_count >= 3
             elif el.type == "plot_series":
                 assert el.validation.monotonic_x is True
@@ -63,8 +64,8 @@ def test_diagram_validator_prunes_dangling_edges_and_flags_low_confidence():
             ),
         ],
         edges=[
-            DiagramEdge(**{"from": "n1", "to": "n2", "relation": BilingualText(en="drives", hi="चलाती है")}),
-            DiagramEdge(**{"from": "n2", "to": "ghost_node", "relation": BilingualText(en="broken", hi="टूटा")}),
+            DiagramEdge(**{"from": "n1", "to": "n2", "edge_type": "electrical_connection", "relation": BilingualText(en="drives", hi="चलाती है")}),
+            DiagramEdge(**{"from": "n2", "to": "ghost_node", "edge_type": "electrical_connection", "relation": BilingualText(en="broken", hi="टूटा")}),
         ],
     )
 
@@ -91,13 +92,20 @@ def test_equation_validator_verifies_sympy_and_catches_invalid_syntax():
         ),
     )
     res_ok = validate_equation_tree(valid_eq)
-    assert res_ok.validation.sympy_verified is True
+    assert res_ok.validation.sympy_parseable is True
 
     bad_eq = valid_eq.model_copy(deep=True)
     bad_eq.sympy_raw = "Eq(V, ??? broken +++"
     res_bad = validate_equation_tree(bad_eq)
-    assert res_bad.validation.sympy_verified is False
+    assert res_bad.validation.sympy_parseable is False
     assert res_bad.needs_review is True
+
+    # General physics symbols outside the old 28-name whitelist should parse cleanly
+    for expr in ["Eq(E, m*c**2)", "Eq(F, k*q1*q2/r**2)", "Eq(L, m*v*r)"]:
+        eq = valid_eq.model_copy(deep=True)
+        eq.sympy_raw = expr
+        res = validate_equation_tree(eq)
+        assert res.validation.sympy_parseable is True, f"Failed to parse {expr}: {res.validation.warnings}"
 
 
 def test_plot_validator_detects_unsorted_x_before_sorting():
@@ -115,3 +123,22 @@ def test_plot_validator_detects_unsorted_x_before_sorting():
     validated = validate_plot_series(plot)
     assert validated.validation.monotonic_x is False
     assert [p.x for p in validated.points] == [1, 3]
+
+
+def test_plot_validator_flags_invalid_root_landmark():
+    from app.models.schemas import PlotAxis, PlotPoint, PlotSeries
+
+    plot = PlotSeries(
+        id="bad-root-plot",
+        title=BilingualText(en="Bad Root", hi="गलत मूल"),
+        x_axis=PlotAxis(label=BilingualText(en="x", hi="x"), min=-2, max=4),
+        y_axis=PlotAxis(label=BilingualText(en="y", hi="y"), min=-5, max=5),
+        points=[
+            PlotPoint(x=-1, y=2.0, landmark=BilingualText(en="Claimed root", hi="मूल"), landmark_kind="root"),
+            PlotPoint(x=2, y=3.0),
+        ],
+        trend_summary=BilingualText(en="Test", hi="परीक्षण"),
+        static_alt_text=BilingualText(en="Alt", hi="ऑल्ट"),
+    )
+    validated = validate_plot_series(plot)
+    assert any("root" in w for w in validated.validation.warnings)

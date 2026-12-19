@@ -15,6 +15,7 @@ class BilingualSpeechEngine {
   private speechToken = 0;
   private urlCache = new Map<string, string>();
   public preferNeuralTTS = true;
+  public enabled = true;
   public playbackRate = 1.0;
 
   private edgeRateString(): string {
@@ -36,6 +37,7 @@ class BilingualSpeechEngine {
 
   public async speak(text: string, language: LanguageCode, normX = 0.5): Promise<void> {
     this.stop();
+    if (!this.enabled) return;
     const token = ++this.speechToken;
     const cleaned = text.trim();
     if (!cleaned) return;
@@ -50,6 +52,10 @@ class BilingualSpeechEngine {
           if (token !== this.speechToken) return;
           if (resp.audio_url) {
             audioUrl = resp.audio_url;
+            if (this.urlCache.size >= 100) {
+              const firstKey = this.urlCache.keys().next().value;
+              if (firstKey) this.urlCache.delete(firstKey);
+            }
             this.urlCache.set(cacheKey, audioUrl);
           }
         }

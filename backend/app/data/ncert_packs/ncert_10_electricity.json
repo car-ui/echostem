@@ -14,9 +14,9 @@
   "source_citation": "NCERT Class 10 Science Textbook (2024–26 Edition), Chapter 11: Electricity, Figures 11.3 & 11.6",
   "baseline": {
     "screen_reader_output": "Page 179. Figure 11.6 Resistors in parallel. [Image]. Activity 11.6 Make a parallel combination, XY, of three resistors... [Image: unreadable vector]. 1 R p = 1 R 1 + 1 R 2 + 1 R 3 [garbled math reading]. Figure 11.3 V-I graph for a nichrome wire. [Image].",
-    "total_visual_elements": 4,
+    "total_visual_elements": 3,
     "accessible_before": 0,
-    "accessible_after": 4,
+    "accessible_after": 3,
     "before_coverage_pct": 0.0,
     "after_coverage_pct": 100.0
   },
@@ -209,9 +209,9 @@
           ],
           "value": "30 Ω (I3 = 0.2 A)",
           "confidence": 0.76,
-          "needs_review": false,
-          "teacher_verified": true,
-          "verified_at": "2026-12-18T18:58:14.175009+00:00"
+          "needs_review": true,
+          "teacher_verified": false,
+          "verified_at": null
         },
         {
           "id": "voltmeter",
@@ -634,7 +634,6 @@
       "validation": {
         "schema_valid": true,
         "sympy_parseable": true,
-        "sympy_verified": true,
         "visual_grounding_verified": false,
         "sympy_expression": "Eq(1/Rp, 1/R3 + 1/R2 + 1/R1)",
         "node_count": 8,
@@ -648,8 +647,8 @@
       "id": "q-elec-1",
       "element_id": "elec-parallel-circuit",
       "prompt": {
-        "en": "In the parallel circuit (Fig 11.6) with a 6V battery and R1 = 5 Ω, R2 = 10 Ω, R3 = 30 Ω, which resistor carries the largest branch current?",
-        "hi": "6V बैटरी वाले समांतर परिपथ (चित्र 11.6) में जहाँ R1 = 5 Ω, R2 = 10 Ω और R3 = 30 Ω हैं, किस प्रतिरोधक में सबसे अधिक धारा बहती है?"
+        "en": "In the parallel circuit diagram (Fig 11.6), which resistor branch carries the largest current?",
+        "hi": "समांतर परिपथ आरेख (चित्र 11.6) में किस प्रतिरोधक शाखा में सबसे अधिक धारा बहती है?"
       },
       "options": [
         {

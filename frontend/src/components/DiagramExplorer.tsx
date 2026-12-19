@@ -26,6 +26,7 @@ export const DiagramExplorer: React.FC<Props> = ({
   graph, language, curtainMode, onToggleCurtain, focusedNodeId, onFocusNode, onAnnounce, onVerifyNode,
 }) => {
   const [touring, setTouring] = useState(false);
+  const [branchIdx, setBranchIdx] = useState<number>(-1);
   const [verifying, setVerifying] = useState(false);
   const [editing, setEditing] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
@@ -41,6 +42,7 @@ export const DiagramExplorer: React.FC<Props> = ({
 
   useEffect(() => {
     setEditing(false);
+    setBranchIdx(-1);
     setEditEn(active.label.en);
     setEditHi(active.label.hi);
     setEditDescEn(active.description.en);
@@ -53,11 +55,24 @@ export const DiagramExplorer: React.FC<Props> = ({
   const flagged = (n: DiagramNode) => n.needs_review && !n.teacher_verified;
   const flaggedCount = graph.nodes.filter(flagged).length;
 
+  const edgeTypeLabel = (et?: string) => {
+    if (!et) return '';
+    return et.replace(/_/g, ' ');
+  };
+
   const speak = (node: DiagramNode) => {
     const xSide = node.x < 0.4 ? (language === 'hi' ? 'बाएँ' : 'left') : node.x > 0.6 ? (language === 'hi' ? 'दाएँ' : 'right') : language === 'hi' ? 'मध्य' : 'center';
     const ySide = node.y < 0.33 ? (language === 'hi' ? 'ऊपर' : 'top') : node.y > 0.66 ? (language === 'hi' ? 'नीचे' : 'bottom') : language === 'hi' ? 'बीच' : 'middle';
     const side = `${ySide} ${xSide}`;
-    const next = graph.edges.filter((e) => e.from === node.id).map((e) => byId.get(e.to)?.label[language]).filter(Boolean);
+    const next = graph.edges
+      .filter((e) => e.from === node.id)
+      .map((e) => {
+        const tgt = byId.get(e.to)?.label[language];
+        if (!tgt) return '';
+        const et = edgeTypeLabel(e.edge_type);
+        return et ? `${et}: ${tgt}` : tgt;
+      })
+      .filter(Boolean);
     const onward = next.length ? (language === 'hi' ? ` आगे: ${next.join(', ')}।` : ` Leads to: ${next.join(', ')}.`) : '';
     const caution = flagged(node)
       ? language === 'hi' ? ' सावधानी: इस लेबल की शिक्षक द्वारा पुष्टि बाकी है।' : ' Caution: this label has not been confirmed by an educator yet.'
@@ -90,6 +105,23 @@ export const DiagramExplorer: React.FC<Props> = ({
       onAnnounce(dir === 'out' ? (language === 'hi' ? 'आगे कोई जुड़ाव नहीं।' : 'Nothing further along.') : language === 'hi' ? 'पीछे कोई जुड़ाव नहीं।' : 'Nothing leads into this.');
       return;
     }
+    if (dir === 'out' && list.length > 1) {
+      const nextIdx = (branchIdx + 1) % list.length;
+      setBranchIdx(nextIdx);
+      const edge = list[nextIdx];
+      const tgt = byId.get(edge.to);
+      if (tgt) {
+        const msg = t(language, 'branchHint', {
+          idx: nextIdx + 1,
+          total: list.length,
+          label: `${tgt.label[language]} (${edgeTypeLabel(edge.edge_type)})`,
+        });
+        spatialAudio.playNodeEarcon(tgt.x, tgt.y, flagged(tgt));
+        onAnnounce(msg);
+        speechEngine.speak(msg, language, tgt.x);
+      }
+      return;
+    }
     const target = byId.get(dir === 'out' ? list[0].to : list[0].from);
     if (target) go(target);
   };
@@ -116,6 +148,11 @@ export const DiagramExplorer: React.FC<Props> = ({
       else if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
       else if (e.key === 'ArrowDown') { e.preventDefault(); follow('out'); }
       else if (e.key === 'ArrowUp') { e.preventDefault(); follow('in'); }
+      else if (e.key === 'Enter' && branchIdx >= 0 && branchIdx < outgoing.length && tag !== 'BUTTON' && tag !== 'A') {
+        e.preventDefault();
+        const tgt = byId.get(outgoing[branchIdx].to);
+        if (tgt) go(tgt);
+      }
       else if (k === 'r' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); speak(active); }
       else if (k === 'p' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); tour(); }
     };

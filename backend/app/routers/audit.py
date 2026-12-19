@@ -70,10 +70,7 @@ async def download_benchmarks_csv() -> PlainTextResponse:
 
 @router.delete("/benchmarks")
 async def clear_benchmarks(x_admin_token: str | None = Header(default=None)) -> dict[str, str]:
-    if settings.admin_token:
-        if x_admin_token != settings.admin_token:
-            raise HTTPException(status_code=403, detail="Admin token required to clear benchmarks.")
-    elif settings.app_env.lower() == "production":
-        raise HTTPException(status_code=403, detail="Benchmark reset is disabled in production.")
+    if not settings.admin_token or x_admin_token != settings.admin_token:
+        raise HTTPException(status_code=403, detail="Admin token required to clear benchmarks.")
     reset_benchmarks()
     return {"status": "cleared"}
