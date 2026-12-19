@@ -29,11 +29,12 @@ Analyze the provided STEM textbook page or diagram image and compile its primary
 Requested target type: {target_type} (if 'auto', choose the best fit among 'diagram_graph', 'plot_series', or 'equation_tree').
 
 CRITICAL RULES:
-1. Provide BOTH natural Indian English ('en') AND natural Devanagari Hindi ('hi') for every bilingual field.
-2. Never hallucinate components not visible in the image. For any faint/uncertain label, set 'confidence' below 0.78 and 'needs_review': true.
-3. For 'diagram_graph': every node needs normalized x (0.0 left -> 1.0 right) and y (0.0 top -> 1.0 bottom) for stereo audio panning, plus bbox [x1,y1,x2,y2], and edges must reference exact node IDs using keys "from", "to", and "edge_type" (one of: current_flow, electrical_connection, measures_across, contains, anatomical_flow, structural_boundary, optical_ray).
-4. For 'plot_series': provide ordered (x, y) points covering the curve plus explicit landmarks (root, vertex_min, vertex_max, intercept).
-5. For 'equation_tree': provide 'latex', a valid Python/SymPy expression in 'sympy_raw' (e.g. "Eq(V, I*R)"), and a recursive 'root' tree breaking down LHS, fractions (numerator/denominator), roots, and powers with clear spoken text.
+1. If the image contains ONLY plain prose, exercise questions, or text with NO diagram, 2D plot, or mathematical equation, return {{"type": "none", "reason": "No STEM visual found in image."}}. NEVER fabricate a diagram from prose!
+2. Provide BOTH natural Indian English ('en') AND natural Devanagari Hindi ('hi') for every bilingual field.
+3. Never hallucinate components not visible in the image. For any faint/uncertain label, set 'confidence' below 0.78 and 'needs_review': true.
+4. For 'diagram_graph': every node needs normalized x (0.0 left -> 1.0 right) and y (0.0 top -> 1.0 bottom) for stereo audio panning, plus bbox [x1,y1,x2,y2], and edges must reference exact node IDs using keys "from", "to", and "edge_type" (one of: current_flow, electrical_connection, measures_across, contains, anatomical_flow, structural_boundary, optical_ray).
+5. For 'plot_series': provide ordered (x, y) points covering the curve plus explicit landmarks (root, vertex_min, vertex_max, intercept).
+6. For 'equation_tree': provide 'latex', a valid Python/SymPy expression in 'sympy_raw' (e.g. "Eq(V, I*R)"), and a recursive 'root' tree breaking down LHS, fractions (numerator/denominator), roots, and powers with clear spoken text.
 
 Return ONLY valid JSON matching the exact schema for the chosen type:
 
@@ -100,8 +101,13 @@ If type == "equation_tree":
 """
 
 
-def _parse_element_dict(payload: dict) -> StemElement:
+def _parse_element_dict(payload: dict, target_type: CompilerTargetType = "auto") -> StemElement:
     el_type = payload.get("type", "diagram_graph")
+    if el_type == "none":
+        reason = payload.get("reason") or "No STEM visual (diagram, plot, or equation) found in image."
+        raise ValueError(f"Abstained: {reason}")
+    if target_type != "auto" and el_type != target_type:
+        raise ValueError(f"Expected target_type='{target_type}' but compiler returned '{el_type}'.")
     if not payload.get("id"):
         payload["id"] = f"compiled-{uuid.uuid4().hex[:8]}"
     if el_type == "plot_series":
@@ -154,7 +160,23 @@ async def compile_stem_upload(
     )
 
     try:
-        element = _parse_element_dict(raw_json)
+        element = _parse_element_dict(raw_json, target_type=target_type)
+    except ValueError as ve:
+        if str(ve).startswith("Abstained:"):
+            raise
+        # 1-Shot Automated Self-Repair Loop for type/validation mismatch
+        repair_prompt = (
+            f"{prompt}\n\nYour previous JSON failed validation with error:\n"
+            f"{ve}\n\nPrevious JSON:\n{json.dumps(raw_json)[:12000]}\n\n"
+            "Return ONLY the corrected valid JSON (or type='none' if no visual is present)."
+        )
+        repaired_json, provider_used = await llm_provider.generate_json_from_image(
+            prompt=repair_prompt,
+            image_bytes=img_bytes,
+            mime_type=mime_type,
+        )
+        element = _parse_element_dict(repaired_json, target_type=target_type)
+        self_repaired = True
     except Exception as first_err:
         # 1-Shot Automated Self-Repair Loop
         repair_prompt = (
@@ -167,7 +189,7 @@ async def compile_stem_upload(
             image_bytes=img_bytes,
             mime_type=mime_type,
         )
-        element = _parse_element_dict(repaired_json)
+        element = _parse_element_dict(repaired_json, target_type=target_type)
         self_repaired = True
 
     element.provenance = SourceProvenance(

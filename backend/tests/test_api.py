@@ -394,3 +394,96 @@ def test_rate_limit_and_tutor_history_cap(monkeypatch):
         },
     )
     assert bad_hist.status_code == 422
+
+
+def test_compiler_abstains_on_no_visual_and_rejects_type_mismatch(monkeypatch):
+    from app.config import settings
+    from app.services import llm_provider as lp
+
+    pdf_bytes = _make_sample_untagged_ncert_pdf()
+    monkeypatch.setattr(settings, "llm_provider", "gemini")
+    monkeypatch.setattr(settings, "gemini_api_key", "test-key")
+
+    async def fake_none(*args, **kwargs):
+        return {"type": "none", "reason": "Prose only"}, "mock-vision:test"
+
+    monkeypatch.setattr(lp.llm_provider, "generate_json_from_image", fake_none)
+    abstain_resp = client.post(
+        "/api/compile",
+        files={"file": ("prose.pdf", pdf_bytes, "application/pdf")},
+        data={"page_number": "1", "target_type": "auto"},
+    )
+    assert abstain_resp.status_code == 422
+    assert "Abstained" in abstain_resp.json()["detail"]
+
+    sample_diag = client.get("/api/packs/ncert-10-electricity").json()["elements"][0]
+
+    async def fake_wrong_type(*args, **kwargs):
+        return sample_diag, "mock-vision:test"
+
+    monkeypatch.setattr(lp.llm_provider, "generate_json_from_image", fake_wrong_type)
+    mismatch_resp = client.post(
+        "/api/compile",
+        files={"file": ("eq.pdf", pdf_bytes, "application/pdf")},
+        data={"page_number": "1", "target_type": "equation_tree"},
+    )
+    assert mismatch_resp.status_code == 422
+    assert "equation_tree" in mismatch_resp.json()["detail"]
+
+
+def test_pack_store_overlay_persists_across_reload(tmp_path):
+    import shutil
+    from app.config import NCERT_PACKS_DIR
+    from app.models.schemas import NodeUpdateRequest
+    from app.services.pack_store import PackStore
+
+    packs_dir = tmp_path / "packs"
+    overlays_dir = tmp_path / "overlays"
+    packs_dir.mkdir()
+    shutil.copy(NCERT_PACKS_DIR / "ncert_10_electricity.json", packs_dir / "ncert_10_electricity.json")
+
+    store = PackStore(packs_dir=packs_dir, overlays_dir=overlays_dir)
+    updated = store.verify_diagram_node(
+        "ncert-10-electricity",
+        "elec-parallel-circuit",
+        "resistor_r3",
+        NodeUpdateRequest(label_en="Verified R3", teacher_verified=True),
+    )
+    assert updated is not None
+    assert (overlays_dir / "ncert-10-electricity.json").exists()
+
+    # Reload into a fresh store instance and verify bundled packs_dir wasn't overwritten while overlay persists
+    store2 = PackStore(packs_dir=packs_dir, overlays_dir=overlays_dir)
+    r3 = next(n for n in store2.get_pack("ncert-10-electricity").elements[0].nodes if n.id == "resistor_r3")
+    assert r3.label.en == "Verified R3"
+    assert r3.teacher_verified is True
+
+
+def test_eval_scorer_gold_vs_gold():
+    import json
+    import sys
+    from pathlib import Path
+
+    eval_dir = Path(__file__).resolve().parents[2] / "eval"
+    if str(eval_dir) not in sys.path:
+        sys.path.insert(0, str(eval_dir))
+    import run as eval_run  # type: ignore
+
+    for gf in sorted((eval_dir / "gold").glob("*.json")):
+        gold = json.loads(gf.read_text(encoding="utf-8"))
+        gtype = gold.get("type")
+        if gtype == "diagram_graph":
+            m = eval_run.score_diagram(gold, gold)
+            assert m["node_recall"] == 1.0 and m["matched_edge_f1"] == 1.0
+        elif gtype == "plot_series":
+            m = eval_run.score_plot(gold, gold)
+            assert m["curve_rmse"] == 0.0 and m["landmark_recall"] == 1.0
+        elif gtype == "equation_tree":
+            m = eval_run.score_equation(gold, gold)
+            assert m["sympy_equivalent"] == 1.0
+
+    # Algebraic equivalence check: Eq(I, V/R) == Eq(V, I*R)
+    assert eval_run.score_equation(
+        {"sympy_raw": "Eq(V, I*R)", "root": {"id": "r"}},
+        {"sympy_raw": "Eq(I, V/R)", "root": {"id": "r"}},
+    )["sympy_equivalent"] == 1.0

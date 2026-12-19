@@ -13,9 +13,14 @@ eval/
 ```
 
 ## Run
+1. Fetch & crop the official NCERT Class 10 figures locally (kept out of git to respect NCERT copyright):
 ```powershell
 cd backend
-.\.venv\Scripts\python.exe ..\eval\run.py --figures ..\eval\figures --gold ..\eval\gold
+.\.venv\Scripts\python.exe ..\eval\fetch_figures.py
+```
+2. Run the 3-repeat evaluation harness:
+```powershell
+.\.venv\Scripts\python.exe ..\eval\run.py --figures ..\eval\figures --gold ..\eval\gold --repeats 3 --delay 4.2
 ```
 
 ## Metrics Reported
