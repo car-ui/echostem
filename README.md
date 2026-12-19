@@ -50,13 +50,13 @@ When assistive technology encounters a circuit diagram, coordinate plot, or mult
 ## Evidence
 
 - **Automated tests:** Backend `pytest -v` (`26` tests covering API contracts, auth `403`, rate limits `429`, oversized history `422`, AST-safe SymPy security, circuit solver, unit sanity, and Hindi tutor semantics) + frontend `npx tsc --noEmit && npm run build`.
-- **Compiler evaluation harness (honest full metrics, 2× repeats):** Reproducible scorer in [eval/run.py](eval/run.py) ([methodology](eval/README.md) · [auto-generated results](eval/RESULTS.md) · [raw predictions JSON](eval/results/eval_20261219T132750Z.json)). Evaluated live (`gemini:gemini-2.5-flash`) across **19 real cropped NCERT Class 10 figures × 2 repeats = 38 runs** (`5.12 s` mean latency):
+- **Compiler evaluation harness (honest full metrics, 2× repeats):** Reproducible scorer in [eval/run.py](eval/run.py) ([methodology](eval/README.md) · [auto-generated results](eval/RESULTS.md) · [raw predictions JSON](eval/results/eval_20261219T132750Z.json)). Evaluated live (`gemini:gemini-2.5-flash`) across **19 real cropped NCERT Class 10 figures × 2 repeats = 38 runs** (`5.13 s` mean latency):
 
   | Modality | Runs | Measured Metrics (All Reported — No Cherry-Picking) |
   | :--- | ---: | :--- |
-  | **Diagrams** | 22 | Node R `0.741`, Node P `0.694`, Role Acc `0.428`, Mean BBox IoU `0.136`, Strict Edge F1 `0.040`, **Matched-Pair Edge F1 `0.406`**, Flagged `0.0` |
-  | **2D Plots** | 6 | Landmark R `0.708`, Landmark P `0.313`, Mean Curve RMSE `0.935`, Flagged `0.0` |
-  | **Equations** | 10 | **SymPy Equivalence `0.400`** (`eq_11_5` & `eq_11_18` both `1.0` across repeats), Tree Node Ratio `0.553`, Flagged `0.0` |
+  | **Diagrams** | 22 | Node R `0.741`, Node P `0.694`, Role Acc `0.428`, Mean BBox IoU `0.136`, Strict Edge F1 `0.040`, **Matched-Pair Edge F1 `0.406`**, Model-Confidence Flagged `0.0` (Deterministic Gate Flagged **8/22** diagram runs via `requires_educator_review`) |
+  | **2D Plots** | 6 | Landmark R `0.708`, Landmark P `0.313`, Mean Curve RMSE `0.935`, Model-Confidence Flagged `0.0` |
+  | **Equations** | 10 | **SymPy Equivalence `0.400`** (`eq_11_5` & `eq_11_18` both `1.0` across repeats), Tree Node Ratio `0.553`, Model-Confidence Flagged `0.0` |
 - **Usability & assistive technology:** NVDA + Chrome and Android TalkBack testing logs and blind/low-vision learner sessions are pending — no learning-gain percentages are claimed.
 
 ---
