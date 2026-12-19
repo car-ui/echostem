@@ -50,7 +50,13 @@ When assistive technology encounters a circuit diagram, coordinate plot, or mult
 ## Evidence
 
 - **Automated tests:** Backend `pytest -v` (`26` tests covering API contracts, auth `403`, rate limits `429`, oversized history `422`, AST-safe SymPy security, circuit solver, unit sanity, and Hindi tutor semantics) + frontend `npx tsc --noEmit && npm run build`.
-- **Compiler evaluation harness:** Reproducible scorer in [eval/run.py](eval/run.py) ([methodology](eval/README.md) · [measured results](eval/RESULTS.md)). Evaluated live (`gemini-2.5-flash`) on **15 real cropped NCERT Class 10 figures** (`6.92 s` mean latency): **`1.000` landmark recall** on all 3 plots (`0.1736` RMSE on Ohm's Law V–I), **`0.757` mean diagram node recall** (`1.0` on 6/11 diagrams), and **`0.0%` model-flagged nodes** — plus 3 documented honest failures (including multi-visual page routing on `eq_11_18`).
+- **Compiler evaluation harness (honest full metrics):** Reproducible scorer in [eval/run.py](eval/run.py) ([methodology](eval/README.md) · [auto-generated results](eval/RESULTS.md)). Evaluated live (`gemini:gemini-2.5-flash`) on **19 real cropped NCERT Class 10 figures** (`5.4 s` mean latency):
+
+  | Modality | n | Measured Metrics (All Reported — No Cherry-Picking) |
+  | :--- | ---: | :--- |
+  | **Diagrams** | 11 | Node R `0.811`, Node P `0.677`, Role Acc `0.583`, Mean BBox IoU `0.126`, Strict Edge F1 `0.015`, **Matched-Pair Edge F1 `0.344`**, Flagged `0.0` |
+  | **2D Plots** | 3 | Landmark R `0.667`, Landmark P `0.291`, Mean Curve RMSE `0.905` (`0.0` on parabola, `0.167` on V–I, `2.55` on linear), Flagged `0.0` |
+  | **Equations** | 5 | SymPy Equivalence `0.0` (symbol/syntax mismatch vs gold), Tree Node Ratio `0.620`, Flagged `0.0` |
 - **Usability & assistive technology:** NVDA + Chrome and Android TalkBack testing logs and blind/low-vision learner sessions are pending — no learning-gain percentages are claimed.
 
 ---
@@ -129,12 +135,18 @@ cd echostem
 
 ### 1. Backend (Python 3.11+)
 ```powershell
+# Windows PowerShell
 cd backend
 python -m venv .venv
 .\.venv\Scripts\pip install -r requirements.txt
 .\.venv\Scripts\uvicorn.exe app.main:app --reload --port 8000
 ```
-*(Optional for live PDF/photo compilation & generative tutoring: copy `.env.example` to `.env` in the repo root and set `GEMINI_API_KEY`, `OPENAI_API_KEY`, or `OPENROUTER_API_KEY`.)*
+```bash
+# Linux / macOS
+cd backend && python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt && uvicorn app.main:app --reload --port 8000
+```
+*(Optional for live compilation & educator writes: copy `.env.example` to `.env` in the repo root, set `GEMINI_API_KEY` / `OPENAI_API_KEY` / `OPENROUTER_API_KEY`, and set `ADMIN_TOKEN` — then enter `ADMIN_TOKEN` under **Display & Audio → Educator token** in the UI to confirm node labels or save compiled diagrams.)*
 
 ### 2. Frontend (Node 22 LTS recommended)
 ```powershell
@@ -146,10 +158,11 @@ Open **`http://localhost:5173`** (or run `.\start_dev.ps1` from the repo root on
 
 ### 3. Tests & Type-Checks
 ```powershell
-# Backend (automated tests — API, validators, security, tutor physics)
+# Backend (26 automated tests)
 cd backend
 .\.venv\Scripts\pip install -r requirements-dev.txt
 .\.venv\Scripts\pytest.exe -v
+# Linux/macOS: pip install -r requirements-dev.txt && pytest -v
 
 # Frontend (strict TypeScript + compile-time Record<Key, string> i18n check + Vite build)
 cd ..\frontend
@@ -179,7 +192,7 @@ npx tsc --noEmit && npm run build
 - **Offline vs. online capabilities:** *Offline* supports navigating saved chapter packs (cached in IndexedDB via **Save chapter offline**), spatial tones, pitch sweeps, and browser speech synthesis fallback. *Online* is required for live multimodal compilation, cloud LLM tutoring, neural `edge-tts`, and network-backed browser speech recognition.
 - **Heuristic PDF triage:** The PDF triage tool counts embedded/vector figures, `/Alt` tags, and math-pattern anomalies as a diagnostic proxy. It does **not** report a measured screen-reader accessibility percentage.
 - **Evaluation status:** The *Prototype Evaluation Runner* collects anonymous timed task trials and computes weighted accuracy (`sum(correct) / sum(total)`). Structured usability sessions with blind and low-vision learners on NVDA/TalkBack are required before claiming learning gains.
-- **Privacy & storage:** No student accounts or PII are required. When live compilation or tutoring is enabled, uploaded pages and typed/transcribed questions are sent to the configured LLM provider. Persistence uses atomic local JSON files intended for single-user prototype execution.
+- **Privacy, storage & NCERT attribution:** No student accounts or PII are required. When live compilation or tutoring is enabled, uploaded pages and typed/transcribed questions are sent to the configured LLM provider. The application stores semantic descriptions (not textbook PDFs); cropped Class 10 figures in `eval/figures/` are sourced from public NCERT textbooks (`ncert.nic.in`, 2024–26 Edition) solely for non-commercial accessibility evaluation. Persistence uses atomic local JSON files intended for single-user prototype execution.
 - **Tested environment:** Windows 11, Python 3.11.9, Node v25.3.0, Chromium/Edge desktop (`1280×800`) and mobile viewport (`420×800`).
 
 ---

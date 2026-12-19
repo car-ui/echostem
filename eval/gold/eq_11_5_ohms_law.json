@@ -1,0 +1,16 @@
+{
+  "id": "eq_11_5_ohms_law",
+  "type": "equation_tree",
+  "sympy_raw": "Eq(V, I*R)",
+  "root": {
+    "id": "r",
+    "children": [
+      {
+        "id": "lhs"
+      },
+      {
+        "id": "rhs"
+      }
+    ]
+  }
+}

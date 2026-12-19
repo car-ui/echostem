@@ -55,6 +55,7 @@ export function App() {
   const [voicePromptDismissed, setVoicePromptDismissed] = useState<boolean>(
     () => localStorage.getItem('echostem.voiceMode') !== null
   );
+  const [adminToken, setAdminToken] = useState<string>('');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [savedOfflineKb, setSavedOfflineKb] = useState<Record<string, number>>({});
   const [offline, setOffline] = useState(false);
@@ -271,7 +272,7 @@ export function App() {
         description_en: descEn,
         description_hi: descHi,
         teacher_verified: true,
-      });
+      }, adminToken);
       setPacks((prev) =>
         prev.map((p) =>
           p.id !== activePack.id ? p : { ...p, elements: p.elements.map((el) => (el.id === updated.id ? updated : el)) }
@@ -410,6 +411,19 @@ export function App() {
                   >
                     {language === 'hi' ? 'L · C · R सुनें' : 'Test L · C · R'}
                   </button>
+                </div>
+
+                <div className="popover-row">
+                  <label htmlFor="admin-token">{language === 'hi' ? 'शिक्षक टोकन' : 'Educator token'}</label>
+                  <input
+                    id="admin-token"
+                    type="password"
+                    autoComplete="off"
+                    placeholder="ADMIN_TOKEN"
+                    value={adminToken}
+                    onChange={(e) => setAdminToken(e.target.value)}
+                    style={{ width: '9.5rem', padding: '.25rem .45rem', fontSize: '.82rem' }}
+                  />
                 </div>
 
                 <div className="popover-row" style={{ borderTop: '1px solid var(--line)', paddingTop: '.75rem' }}>
@@ -627,6 +641,7 @@ export function App() {
         {activeTab === 'compiler' && (
           <CompilerStudio
             language={language}
+            adminToken={adminToken}
             onOpenCompiledElement={(el, savedPack) => {
               if (savedPack) {
                 setPacks((prev) => {

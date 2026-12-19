@@ -1,0 +1,27 @@
+{
+  "id": "eq_11_21_joule_heating",
+  "type": "equation_tree",
+  "sympy_raw": "Eq(H, I**2 * R * t)",
+  "root": {
+    "id": "r",
+    "children": [
+      {
+        "id": "lhs"
+      },
+      {
+        "id": "rhs",
+        "children": [
+          {
+            "id": "i2"
+          },
+          {
+            "id": "r"
+          },
+          {
+            "id": "t"
+          }
+        ]
+      }
+    ]
+  }
+}

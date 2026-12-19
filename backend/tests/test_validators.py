@@ -166,7 +166,9 @@ def test_circuit_solver_and_unit_sanity_flag_mismatch():
     )
     res = validate_diagram_graph(graph)
     assert res.validation.requires_educator_review is True
-    assert any("Circuit solver mismatch" in w for w in res.validation.warnings)
+    assert "PARALLEL_RP_MISMATCH" in res.validation.warning_codes
+    assert "UNIT_MISMATCH_RESISTOR" in res.validation.warning_codes
+    assert any("Parallel-resistor consistency mismatch" in w for w in res.validation.warnings)
     assert any("Unit sanity warning" in w for w in res.validation.warnings)
 
 

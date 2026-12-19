@@ -62,25 +62,39 @@ def _assert_safe_expression(expr: str) -> set[str]:
     return discovered_symbols
 
 
-def _check_unit_and_circuit_consistency(graph: DiagramGraph) -> list[str]:
-    """Semantic physics checks: flag impossible units and parallel resistor/current mismatches."""
+def _check_unit_and_circuit_consistency(graph: DiagramGraph) -> tuple[list[str], list[str], set[str]]:
+    """
+    Table-driven role-to-unit sanity checks and parallel-resistor consistency check.
+    Returns (warning_messages, typed_warning_codes, flagged_node_ids).
+    """
     import re
 
     warnings: list[str] = []
-    # 1. Unit sanity by semantic role
+    codes: list[str] = []
+    flagged_nodes: set[str] = set()
+
+    # 1. Table-driven role-to-unit sanity rules
+    bad_unit_rules = {
+        "resistor": [
+            (r"(?<![A-Za-z])(m/s|kg|Hz)(?![A-Za-z])", "UNIT_MISMATCH_RESISTOR"),
+            (r"^\s*\d+(?:\.\d+)?\s*A\s*$", "UNIT_MISMATCH_RESISTOR"),
+        ],
+        "power_source": [
+            (r"Ω|ohm", "UNIT_MISMATCH_POWER_SOURCE"),
+        ],
+    }
     for node in graph.nodes:
         val = (node.value or "").strip()
         if not val:
             continue
         role = node.role.lower()
-        if role == "resistor" and re.search(r"(?<![A-Za-z])(m/s|kg|Hz)(?![A-Za-z])", val):
-            warnings.append(f"Unit sanity warning: resistor '{node.id}' has suspicious unit in '{val}'.")
-        elif role == "resistor" and re.search(r"^\s*\d+(\.\d+)?\s*A\s*$", val):
-            warnings.append(f"Unit sanity warning: resistor '{node.id}' value '{val}' looks like current (A), not resistance (Ω).")
-        elif role == "power_source" and re.search(r"Ω|ohm", val, re.IGNORECASE):
-            warnings.append(f"Unit sanity warning: power source '{node.id}' value '{val}' lists resistance (Ω) instead of voltage (V).")
+        for pattern, code in bad_unit_rules.get(role, []):
+            if re.search(pattern, val, re.IGNORECASE):
+                warnings.append(f"Unit sanity warning: {role} '{node.id}' has incompatible value '{val}'.")
+                codes.append(code)
+                flagged_nodes.add(node.id)
 
-    # 2. Parallel resistor network solver (matches nodes sharing identical (source, target) pairs)
+    # 2. Parallel-resistor consistency check (matches resistors sharing identical (in, out) endpoints)
     resistors_by_id = {}
     for node in graph.nodes:
         if node.role.lower() == "resistor" and node.value:
@@ -89,16 +103,16 @@ def _check_unit_and_circuit_consistency(graph: DiagramGraph) -> list[str]:
                 resistors_by_id[node.id] = float(m.group(1))
 
     if len(resistors_by_id) >= 2:
-        # Group resistors sharing the same incoming and outgoing non-meter junction
-        groups: dict[tuple[str, str], list[float]] = {}
+        groups: dict[tuple[str, str], list[tuple[str, float]]] = {}
         for rid, r_val in resistors_by_id.items():
             ins = {e.source for e in graph.edges if e.target == rid and e.edge_type != "measures_across"}
             outs = {e.target for e in graph.edges if e.source == rid and e.edge_type != "measures_across"}
             if len(ins) == 1 and len(outs) == 1:
                 key = (next(iter(ins)), next(iter(outs)))
-                groups.setdefault(key, []).append(r_val)
+                groups.setdefault(key, []).append((rid, r_val))
 
-        for (src, dst), r_vals in groups.items():
+        for (_, dst), items in groups.items():
+            r_vals = [rv for _, rv in items]
             if len(r_vals) >= 2 and all(r > 0 for r in r_vals):
                 rp_calc = 1.0 / sum(1.0 / r for r in r_vals)
                 dst_node = next((n for n in graph.nodes if n.id == dst), None)
@@ -108,11 +122,20 @@ def _check_unit_and_circuit_consistency(graph: DiagramGraph) -> list[str]:
                         stated_rp = float(m_rp.group(1))
                         if abs(stated_rp - rp_calc) > max(0.1, 0.05 * rp_calc):
                             warnings.append(
-                                f"Circuit solver mismatch: stated Rp={stated_rp} Ω at '{dst}' differs from calculated parallel Rp={rp_calc:.2f} Ω."
+                                f"Parallel-resistor consistency mismatch: stated Rp={stated_rp} Ω at '{dst}' differs from calculated Rp={rp_calc:.2f} Ω."
                             )
-                # Check Ohm's law total current against battery voltage if stated
+                            codes.append("PARALLEL_RP_MISMATCH")
+                            flagged_nodes.add(dst)
+                # Generalize meter lookup by role=='meter' + Ampere value rather than id=='ammeter'
                 battery = next((n for n in graph.nodes if n.role.lower() == "power_source" and n.value), None)
-                ammeter = next((n for n in graph.nodes if n.id == "ammeter" and n.value), None)
+                ammeter = next(
+                    (
+                        n
+                        for n in graph.nodes
+                        if n.role.lower() == "meter" and n.value and re.search(r"\d+(?:\.\d+)?\s*A\b", n.value)
+                    ),
+                    None,
+                )
                 if battery and ammeter:
                     mv = re.search(r"(\d+(?:\.\d+)?)\s*V", battery.value or "")
                     mi = re.search(r"(\d+(?:\.\d+)?)\s*A", ammeter.value or "")
@@ -122,9 +145,11 @@ def _check_unit_and_circuit_consistency(graph: DiagramGraph) -> list[str]:
                         i_calc = v_val / rp_calc
                         if abs(i_stated - i_calc) > max(0.1, 0.05 * i_calc):
                             warnings.append(
-                                f"Circuit solver mismatch: stated ammeter I={i_stated} A differs from V/Rp={v_val}/{rp_calc:.2f}={i_calc:.2f} A."
+                                f"Parallel-resistor consistency mismatch: stated meter I={i_stated} A differs from V/Rp={v_val}/{rp_calc:.2f}={i_calc:.2f} A."
                             )
-    return warnings
+                            codes.append("PARALLEL_CURRENT_MISMATCH")
+                            flagged_nodes.add(ammeter.id)
+    return warnings, sorted(set(codes)), flagged_nodes
 
 
 def validate_diagram_graph(graph: DiagramGraph) -> DiagramGraph:
@@ -165,25 +190,31 @@ def validate_diagram_graph(graph: DiagramGraph) -> DiagramGraph:
     components = nx.number_connected_components(g_nx) if len(node_ids) > 0 else 0
     isolated = [nid for nid, deg in g_nx.degree() if deg == 0] if len(node_ids) > 1 else []
 
+    warning_codes: list[str] = []
+    if dangling > 0:
+        warning_codes.append("DANGLING_EDGES")
     if components > 1:
+        warning_codes.append("DISCONNECTED_COMPONENTS")
         warnings.append(
             f"Diagram has {components} disconnected components; verify if a wire or pathway edge was missed."
         )
     if isolated:
+        warning_codes.append("ISOLATED_NODES")
         warnings.append(f"Isolated nodes without edges: {', '.join(isolated)}.")
     if low_conf:
+        warning_codes.append("LOW_MODEL_CONFIDENCE")
         warnings.append(
             f"{len(low_conf)} node(s) below {int(threshold * 100)}% confidence flagged for teacher verification."
         )
 
-    warnings.extend(_check_unit_and_circuit_consistency(graph))
-    requires_review = bool(
-        dangling > 0
-        or components > 1
-        or isolated
-        or low_conf
-        or any("mismatch" in w.lower() or "unit sanity" in w.lower() for w in warnings)
-    )
+    sem_warnings, sem_codes, sem_flagged = _check_unit_and_circuit_consistency(graph)
+    warnings.extend(sem_warnings)
+    warning_codes.extend(sem_codes)
+    for node in graph.nodes:
+        if node.id in sem_flagged and not node.teacher_verified:
+            node.needs_review = True
+
+    requires_review = bool(warning_codes)
 
     graph.validation = GraphValidationReport(
         schema_valid=True,
@@ -192,6 +223,7 @@ def validate_diagram_graph(graph: DiagramGraph) -> DiagramGraph:
         isolated_nodes=len(isolated),
         low_confidence_nodes=low_conf,
         warnings=warnings,
+        warning_codes=sorted(set(warning_codes)),
         requires_educator_review=requires_review,
     )
     return graph

@@ -1,0 +1,16 @@
+{
+  "id": "eq_4_4_quadratic_formula",
+  "type": "equation_tree",
+  "sympy_raw": "Tuple(Eq(x, (-b + sqrt(b**2 - 4*a*c)) / (2*a)), Eq(x, (-b - sqrt(b**2 - 4*a*c)) / (2*a)))",
+  "root": {
+    "id": "r",
+    "children": [
+      {
+        "id": "lhs"
+      },
+      {
+        "id": "rhs"
+      }
+    ]
+  }
+}

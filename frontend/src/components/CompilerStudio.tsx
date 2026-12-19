@@ -4,11 +4,12 @@ import type { ChapterPack, CompileResponse, LanguageCode, StemElement } from '..
 
 interface Props {
   language: LanguageCode;
+  adminToken?: string;
   onOpenCompiledElement: (element: StemElement, savedPack?: ChapterPack) => void;
   onAnnounce: (msg: string) => void;
 }
 
-export const CompilerStudio: React.FC<Props> = ({ language, onOpenCompiledElement, onAnnounce }) => {
+export const CompilerStudio: React.FC<Props> = ({ language, adminToken, onOpenCompiledElement, onAnnounce }) => {
   const [file, setFile] = useState<File | null>(null);
   const [page, setPage] = useState(1);
   const [target, setTarget] = useState<'auto' | 'diagram_graph' | 'plot_series' | 'equation_tree'>('auto');
@@ -50,7 +51,7 @@ export const CompilerStudio: React.FC<Props> = ({ language, onOpenCompiledElemen
     if (!result) return;
     setSaving(true);
     try {
-      const savedPack = await saveCompiledElementToLibrary(result.element);
+      const savedPack = await saveCompiledElementToLibrary(result.element, adminToken);
       onOpenCompiledElement(result.element, savedPack);
     } catch {
       onAnnounce(
@@ -81,7 +82,7 @@ export const CompilerStudio: React.FC<Props> = ({ language, onOpenCompiledElemen
       <form className="card row" style={{ alignItems: 'flex-end' }} onSubmit={submit}>
         <label className="field" style={{ flex: '1 1 18rem' }}>
           {hi ? 'फ़ाइल (.pdf, .png, .jpg, .webp)' : 'File (.pdf, .png, .jpg, .webp)'}
-          <input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" onChange={(e) => setFile(e.target.files?.[0] || null)} />
+          <input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" capture="environment" onChange={(e) => setFile(e.target.files?.[0] || null)} />
         </label>
         <label className="field">
           {hi ? 'पृष्ठ' : 'Page'}
@@ -97,7 +98,7 @@ export const CompilerStudio: React.FC<Props> = ({ language, onOpenCompiledElemen
           </select>
         </label>
         <button type="submit" className="btn btn-primary" disabled={!file || loading}>
-          {loading ? (hi ? 'संकलन हो रहा है…' : 'Compiling…') : hi ? 'संकलित करें' : 'Compile'}
+          {loading ? (hi ? 'संकलन (~6–10 सेकंड)…' : 'Compiling (~6–10s)…') : hi ? 'संकलित करें' : 'Compile'}
         </button>
       </form>
 

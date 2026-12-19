@@ -216,6 +216,14 @@ def _demo_socratic_reply(req: TutorRequest, focus_label: str, facts: list[str]) 
             ans = f"This part of the equation ({eq_node.label.en}) means: {spoken}. {summary}"
             follow = "What happens to the final value if this specific term becomes larger?"
 
+    # Grounded demo mode only cites the facts it actually uses (title/node + detail + edges if referenced)
+    used_indices = [1, 3] if len(facts) >= 4 else [0]
+    if isinstance(req.element, DiagramGraph) and any(e.source == req.focused_node_id or e.target == req.focused_node_id for e in req.element.edges):
+        for i, f in enumerate(facts):
+            if f.startswith(("Outgoing", "Incoming")):
+                used_indices.append(i)
+                break
+
     return TutorResponse(
         answer=ans,
         socratic_followup="" if req.mode == "direct" else follow,
@@ -224,7 +232,7 @@ def _demo_socratic_reply(req: TutorRequest, focus_label: str, facts: list[str]) 
         language=lang,
         provider_used="grounded-local-socratic-engine",
         grounded_facts_used=facts[:5],
-        cited_fact_indices=list(range(min(len(facts), 3))),
+        cited_fact_indices=sorted(set(i for i in used_indices if i < len(facts))),
         fallback_used=False,
     )
 
@@ -287,7 +295,7 @@ async def answer_socratic_doubt(req: TutorRequest) -> TutorResponse:
         follow = "" if req.mode == "direct" else str(data.get("socratic_followup", "")).strip()
         raw_cited = data.get("cited_fact_indices") or []
         cited = [int(i) for i in raw_cited if isinstance(i, int) and 0 <= i < len(facts)]
-        if not answer:
+        if not answer or not cited:
             fb = _demo_socratic_reply(req, focus_label, facts)
             fb.fallback_used = True
             return fb
