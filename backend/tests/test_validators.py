@@ -142,3 +142,46 @@ def test_plot_validator_flags_invalid_root_landmark():
     )
     validated = validate_plot_series(plot)
     assert any("root" in w for w in validated.validation.warnings)
+
+
+def test_circuit_solver_and_unit_sanity_flag_mismatch():
+    graph = DiagramGraph(
+        id="bad-circuit",
+        title=BilingualText(en="Bad Circuit", hi="गलत परिपथ"),
+        summary=BilingualText(en="Summary", hi="सारांश"),
+        static_alt_text=BilingualText(en="Alt", hi="ऑल्ट"),
+        nodes=[
+            DiagramNode(id="jx", label=BilingualText(en="X", hi="X"), role="junction", description=BilingualText(en="d", hi="d"), x=0.2, y=0.5),
+            DiagramNode(id="r1", label=BilingualText(en="R1", hi="R1"), role="resistor", description=BilingualText(en="d", hi="d"), x=0.5, y=0.3, value="6 Ω"),
+            DiagramNode(id="r2", label=BilingualText(en="R2", hi="R2"), role="resistor", description=BilingualText(en="d", hi="d"), x=0.5, y=0.7, value="6 Ω"),
+            DiagramNode(id="jy", label=BilingualText(en="Y", hi="Y"), role="junction", description=BilingualText(en="d", hi="d"), x=0.8, y=0.5, value="Rp = 12 Ω"),
+            DiagramNode(id="r_unit", label=BilingualText(en="Bad Unit", hi="गलत मात्रक"), role="resistor", description=BilingualText(en="d", hi="d"), x=0.5, y=0.9, value="5 A"),
+        ],
+        edges=[
+            DiagramEdge(**{"from": "jx", "to": "r1", "edge_type": "current_flow", "relation": BilingualText(en="to", hi="को")}),
+            DiagramEdge(**{"from": "r1", "to": "jy", "edge_type": "current_flow", "relation": BilingualText(en="to", hi="को")}),
+            DiagramEdge(**{"from": "jx", "to": "r2", "edge_type": "current_flow", "relation": BilingualText(en="to", hi="को")}),
+            DiagramEdge(**{"from": "r2", "to": "jy", "edge_type": "current_flow", "relation": BilingualText(en="to", hi="को")}),
+        ],
+    )
+    res = validate_diagram_graph(graph)
+    assert any("Circuit solver mismatch" in w for w in res.validation.warnings)
+    assert any("Unit sanity warning" in w for w in res.validation.warnings)
+
+
+def test_plot_equation_hint_residual_flags_review():
+    from app.models.schemas import PlotAxis, PlotPoint, PlotSeries
+
+    plot = PlotSeries(
+        id="bad-hint-plot",
+        title=BilingualText(en="Bad Hint", hi="गलत सूत्र"),
+        equation_hint="y = x^2",
+        x_axis=PlotAxis(label=BilingualText(en="x", hi="x"), min=0, max=4),
+        y_axis=PlotAxis(label=BilingualText(en="y", hi="y"), min=0, max=20),
+        points=[PlotPoint(x=0, y=0), PlotPoint(x=2, y=10), PlotPoint(x=4, y=16)],
+        trend_summary=BilingualText(en="Test", hi="परीक्षण"),
+        static_alt_text=BilingualText(en="Alt", hi="ऑल्ट"),
+    )
+    res = validate_plot_series(plot)
+    assert res.needs_review is True
+    assert any("deviates from equation_hint" in w for w in res.validation.warnings)

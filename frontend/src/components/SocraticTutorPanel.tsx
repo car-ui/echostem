@@ -19,6 +19,8 @@ export const SocraticTutorPanel: React.FC<Props> = ({ packId, element, focusedNo
   const [loading, setLoading] = useState(false);
   const [listening, setListening] = useState(false);
   const [facts, setFacts] = useState<string[]>([]);
+  const [fallbackUsed, setFallbackUsed] = useState(false);
+  const [mode, setMode] = useState<'socratic' | 'direct'>('socratic');
   const [error, setError] = useState<string | null>(null);
   const stopRef = useRef<(() => void) | null>(null);
 
@@ -48,10 +50,12 @@ export const SocraticTutorPanel: React.FC<Props> = ({ packId, element, focusedNo
         focusedNodeId,
         language,
         question: q,
+        mode,
         history: turns.slice(-4).map(({ role, text }) => ({ role, text })),
       });
       setTurns([...next, { id: `a-${Date.now()}`, role: 'assistant', text: r.spoken_text }]);
       setFacts(r.grounded_facts_used);
+      setFallbackUsed(Boolean(r.fallback_used));
       onAnnounce(r.spoken_text);
       speechEngine.speak(r.spoken_text, language, 0.5);
     } catch (e) {
@@ -96,10 +100,28 @@ export const SocraticTutorPanel: React.FC<Props> = ({ packId, element, focusedNo
 
   return (
     <section className="card stack" aria-labelledby="tutor-h">
-      <div>
-        <h2 id="tutor-h" style={{ fontSize: '1.25rem' }}>{t(language, 'tutorTitle')}</h2>
-        <p className="meta">{t(language, 'tutorScope')} <strong>{focusedLabel}</strong></p>
+      <div className="row-between" style={{ alignItems: 'flex-start', gap: '.75rem', flexWrap: 'wrap' }}>
+        <div>
+          <h2 id="tutor-h" style={{ fontSize: '1.25rem' }}>{t(language, 'tutorTitle')}</h2>
+          <p className="meta">{t(language, 'tutorScope')} <strong>{focusedLabel}</strong></p>
+        </div>
+        <div className="seg" role="group" aria-label={hi ? 'उत्तर शैली' : 'Answer style'}>
+          <button type="button" aria-pressed={mode === 'socratic'} onClick={() => setMode('socratic')}>
+            {hi ? 'गाइडेड' : 'Socratic'}
+          </button>
+          <button type="button" aria-pressed={mode === 'direct'} onClick={() => setMode('direct')}>
+            {hi ? 'सीधा उत्तर' : 'Just tell me'}
+          </button>
+        </div>
       </div>
+
+      {fallbackUsed && (
+        <p className="note note-warn" role="status">
+          {hi
+            ? 'लाइव AI ट्यूटर उपलब्ध नहीं था — ऊपर सत्यापित स्थानीय सारांश दिखाया गया है।'
+            : 'Live AI tutor was unavailable — showing the verified local summary above.'}
+        </p>
+      )}
 
       <div className="chips">
         {prompts.map((p) => <button key={p} type="button" className="chip" onClick={() => ask(p)}>{p}</button>)}

@@ -52,6 +52,9 @@ export function App() {
     const saved = localStorage.getItem('echostem.voiceMode');
     return saved === 'screen_reader' ? 'screen_reader' : 'self_voicing';
   });
+  const [voicePromptDismissed, setVoicePromptDismissed] = useState<boolean>(
+    () => localStorage.getItem('echostem.voiceMode') !== null
+  );
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [savedOfflineKb, setSavedOfflineKb] = useState<Record<string, number>>({});
   const [offline, setOffline] = useState(false);
@@ -61,6 +64,8 @@ export function App() {
   const [focusedNodeId, setFocusedNodeId] = useState('');
   const [focusedPointIdx, setFocusedPointIdx] = useState(0);
   const popoverRef = useRef<HTMLDivElement>(null);
+  const settingsBtnRef = useRef<HTMLButtonElement>(null);
+  const themeSelectRef = useRef<HTMLSelectElement>(null);
 
   useEffect(() => {
     document.documentElement.style.setProperty('--font-scale', String(fontScale));
@@ -120,9 +125,16 @@ export function App() {
   }, [theme]);
 
   useEffect(() => {
+    if (settingsOpen) {
+      themeSelectRef.current?.focus();
+    }
+  }, [settingsOpen]);
+
+  useEffect(() => {
     const onOutside = (e: MouseEvent) => {
       if (settingsOpen && popoverRef.current && !popoverRef.current.contains(e.target as Node)) {
         setSettingsOpen(false);
+        settingsBtnRef.current?.focus();
       }
     };
     document.addEventListener('mousedown', onOutside);
@@ -195,6 +207,7 @@ export function App() {
       if (e.key === 'Escape' && settingsOpen) {
         e.preventDefault();
         setSettingsOpen(false);
+        settingsBtnRef.current?.focus();
         return;
       }
       const tag = (e.target as HTMLElement)?.tagName;
@@ -292,6 +305,7 @@ export function App() {
             </div>
 
             <button
+              ref={settingsBtnRef}
               type="button"
               className="btn btn-sm"
               aria-expanded={settingsOpen}
@@ -306,7 +320,7 @@ export function App() {
               <div className="popover" role="dialog" aria-label={language === 'hi' ? 'डिस्प्ले और ऑडियो सेटिंग्स' : 'Display and audio settings'}>
                 <div className="popover-row">
                   <label htmlFor="theme">{t(language, 'theme')}</label>
-                  <select id="theme" aria-label={t(language, 'theme')} value={theme} onChange={(e) => setTheme(e.target.value as Theme)}>
+                  <select ref={themeSelectRef} id="theme" aria-label={t(language, 'theme')} value={theme} onChange={(e) => setTheme(e.target.value as Theme)}>
                     <option value="system">{t(language, 'themeSystem')}</option>
                     <option value="light">{t(language, 'themeLight')}</option>
                     <option value="dark">{t(language, 'themeDark')}</option>
@@ -402,6 +416,37 @@ export function App() {
       </header>
 
       <main id="main" className="page">
+        {!voicePromptDismissed && (
+          <div className="note" role="region" aria-label={t(language, 'voiceMode')} style={{ marginBottom: '1.25rem', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '.75rem' }}>
+            <span>
+              {language === 'hi'
+                ? 'क्या आप स्क्रीन रीडर (NVDA/TalkBack) का उपयोग कर रहे हैं? दोहरी आवाज़ से बचने के लिए वॉइस मोड चुनें:'
+                : 'Using a screen reader (NVDA/TalkBack)? Choose your voice mode to avoid double speech:'}
+            </span>
+            <div className="row" style={{ gap: '.4rem' }}>
+              <button
+                type="button"
+                className="btn btn-sm btn-primary"
+                onClick={() => {
+                  setVoiceMode('self_voicing');
+                  setVoicePromptDismissed(true);
+                }}
+              >
+                {t(language, 'selfVoicing')}
+              </button>
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => {
+                  setVoiceMode('screen_reader');
+                  setVoicePromptDismissed(true);
+                }}
+              >
+                {t(language, 'screenReaderOnly')}
+              </button>
+            </div>
+          </div>
+        )}
         {status === 'loading' && activeTab === 'explorer' && (
           <div className="stack" aria-busy="true">
             <p className="meta">{t(language, 'loading')}</p>

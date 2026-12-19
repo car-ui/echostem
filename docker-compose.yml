@@ -12,13 +12,9 @@ services:
     restart: unless-stopped
 
   frontend:
-    image: node:22-alpine
-    working_dir: /app
-    volumes:
-      - ./frontend:/app
-      - /app/node_modules
+    build: ./frontend
     ports:
-      - "5173:5173"
-    command: sh -c "npm ci && npm run dev -- --host 0.0.0.0"
+      - "5173:80"
     depends_on:
       - backend
+    restart: unless-stopped

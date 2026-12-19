@@ -1,0 +1,72 @@
+"""Security helpers: admin-token guard, per-IP sliding-window rate limiter, and daily LLM call cap."""
+from __future__ import annotations
+
+import threading
+import time
+from collections import defaultdict, deque
+from datetime import datetime, timezone
+
+from fastapi import Header, HTTPException, Request
+
+from app.config import settings
+
+
+_LOCK = threading.Lock()
+_BUCKETS: dict[tuple[str, str], deque[float]] = defaultdict(deque)
+_DAILY_LLM_DAY = ""
+_DAILY_LLM_COUNT = 0
+
+
+def reset_rate_limits() -> None:
+    """Clear in-memory rate-limit counters (used by automated tests)."""
+    global _DAILY_LLM_DAY, _DAILY_LLM_COUNT
+    with _LOCK:
+        _BUCKETS.clear()
+        _DAILY_LLM_DAY = ""
+        _DAILY_LLM_COUNT = 0
+
+
+def require_admin_token(x_admin_token: str | None = Header(default=None)) -> None:
+    """Require a configured X-Admin-Token header for mutating administrative endpoints."""
+    if not settings.admin_token or x_admin_token != settings.admin_token:
+        raise HTTPException(
+            status_code=403,
+            detail="Admin token required for this write operation.",
+        )
+
+
+def check_rate_limit(request: Request, bucket: str, max_requests: int, window_seconds: int = 60) -> None:
+    """Thread-safe per-IP sliding-window rate limit."""
+    client_ip = (request.client.host if request.client else "unknown") or "unknown"
+    now = time.monotonic()
+    cutoff = now - window_seconds
+    key = (bucket, client_ip)
+    with _LOCK:
+        dq = _BUCKETS[key]
+        while dq and dq[0] <= cutoff:
+            dq.popleft()
+        if len(dq) >= max_requests:
+            raise HTTPException(
+                status_code=429,
+                detail=f"Rate limit exceeded for {bucket} ({max_requests} requests / {window_seconds}s). Please wait and retry.",
+            )
+        dq.append(now)
+
+
+def check_daily_llm_cap() -> None:
+    """Enforce a configurable daily cap on live LLM calls (UTC day)."""
+    global _DAILY_LLM_DAY, _DAILY_LLM_COUNT
+    cap = settings.daily_llm_call_cap
+    if cap <= 0:
+        return
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    with _LOCK:
+        if _DAILY_LLM_DAY != today:
+            _DAILY_LLM_DAY = today
+            _DAILY_LLM_COUNT = 0
+        if _DAILY_LLM_COUNT >= cap:
+            raise HTTPException(
+                status_code=429,
+                detail=f"Daily LLM call cap reached ({cap} calls/day).",
+            )
+        _DAILY_LLM_COUNT += 1

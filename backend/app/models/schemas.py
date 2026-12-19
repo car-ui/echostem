@@ -289,7 +289,8 @@ class TutorRequest(BaseModel):
     focused_node_id: str
     language: LanguageCode = "en"
     question: str = Field(..., min_length=1, max_length=600)
-    history: list[TutorTurn] = Field(default_factory=list)
+    mode: Literal["socratic", "direct"] = "socratic"
+    history: list[TutorTurn] = Field(default_factory=list, max_length=10)
 
 
 class TutorResponse(BaseModel):
@@ -300,6 +301,8 @@ class TutorResponse(BaseModel):
     language: LanguageCode
     provider_used: str
     grounded_facts_used: list[str] = Field(default_factory=list)
+    cited_fact_indices: list[int] = Field(default_factory=list)
+    fallback_used: bool = False
 
 
 class TTSRequest(BaseModel):

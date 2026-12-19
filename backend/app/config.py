@@ -34,7 +34,13 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
 
     confidence_review_threshold: float = 0.80
+    plot_residual_abs_tol: float = 0.25
+    plot_residual_rel_tol: float = 0.05
     max_upload_mb: int = 15
+    daily_llm_call_cap: int = 200
+    rate_limit_compile_per_min: int = 10
+    rate_limit_tutor_per_min: int = 30
+    rate_limit_tts_per_min: int = 60
     app_env: str = "development"  # development | production
     admin_token: str = ""
 

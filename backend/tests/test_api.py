@@ -290,12 +290,13 @@ def test_benchmark_recording_and_csv_export(tmp_path, monkeypatch):
     assert client.delete("/api/audit/benchmarks", headers={"X-Admin-Token": "test-secret"}).status_code == 200
 
 
-def test_educator_inline_edit_and_save_compiled_library(tmp_path):
+def test_educator_inline_edit_and_save_compiled_library(tmp_path, monkeypatch):
     import shutil
-    from app.config import NCERT_PACKS_DIR
+    from app.config import NCERT_PACKS_DIR, settings
     from app.services.pack_store import PackStore
     from app.routers import packs as packs_router
 
+    monkeypatch.setattr(settings, "admin_token", "test-admin")
     shutil.copy(NCERT_PACKS_DIR / "ncert_10_electricity.json", tmp_path / "ncert_10_electricity.json")
     isolated_store = PackStore(packs_dir=tmp_path)
     orig_store = packs_router.pack_store
@@ -303,8 +304,21 @@ def test_educator_inline_edit_and_save_compiled_library(tmp_path):
     try:
         orig = client.get("/api/packs/ncert-10-electricity").json()
         r3_before = next(n for n in orig["elements"][0]["nodes"] if n["id"] == "resistor_r3")
+
+        # Unauthenticated PATCH and POST /compiled must return 403
+        unauth_patch = client.patch(
+            "/api/packs/ncert-10-electricity/elements/elec-parallel-circuit/nodes/resistor_r3",
+            json={"label_en": r3_before["label"]["en"], "teacher_verified": True},
+        )
+        assert unauth_patch.status_code == 403
+
+        circuit = orig["elements"][0]
+        assert client.post("/api/packs/compiled", json=circuit).status_code == 403
+
+        headers = {"X-Admin-Token": "test-admin"}
         patch_resp = client.patch(
             "/api/packs/ncert-10-electricity/elements/elec-parallel-circuit/nodes/resistor_r3",
+            headers=headers,
             json={
                 "label_en": r3_before["label"]["en"],
                 "label_hi": r3_before["label"]["hi"],
@@ -318,11 +332,40 @@ def test_educator_inline_edit_and_save_compiled_library(tmp_path):
         assert r3_after["confidence"] == r3_before["confidence"]  # model confidence preserved
         assert r3_after["verified_at"] is not None
 
-        circuit = orig["elements"][0]
-        save_resp = client.post("/api/packs/compiled", json=circuit)
+        save_resp = client.post("/api/packs/compiled", headers=headers, json=circuit)
         assert save_resp.status_code == 200
         saved = save_resp.json()
         assert saved["id"] == "custom-compiled-library"
         assert saved["elements"][0]["id"] == circuit["id"]
     finally:
         packs_router.pack_store = orig_store
+
+
+def test_rate_limit_and_tutor_history_cap(monkeypatch):
+    from app.config import settings
+    from app.security import reset_rate_limits
+
+    reset_rate_limits()
+    monkeypatch.setattr(settings, "rate_limit_tts_per_min", 2)
+    r1 = client.post("/api/tts", json={"text": "Hello", "language": "en", "rate": "+0%"})
+    r2 = client.post("/api/tts", json={"text": "Hello again", "language": "en", "rate": "+0%"})
+    r3 = client.post("/api/tts", json={"text": "Too many", "language": "en", "rate": "+0%"})
+    assert r1.status_code == 200 and r2.status_code == 200
+    assert r3.status_code == 429
+    reset_rate_limits()
+
+    # Oversized tutor history (> 10 turns) rejected with 422
+    elec = client.get("/api/packs/ncert-10-electricity").json()
+    too_long_history = [{"role": "user", "text": f"msg {i}"} for i in range(11)]
+    bad_hist = client.post(
+        "/api/tutor/ask",
+        json={
+            "pack_id": elec["id"],
+            "element": elec["elements"][0],
+            "focused_node_id": "battery",
+            "language": "en",
+            "question": "What is this?",
+            "history": too_long_history,
+        },
+    )
+    assert bad_hist.status_code == 422

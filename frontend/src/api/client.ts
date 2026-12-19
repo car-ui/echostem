@@ -116,6 +116,7 @@ export async function askSocraticTutor(params: {
   focusedNodeId: string;
   language: LanguageCode;
   question: string;
+  mode?: 'socratic' | 'direct';
   history: TutorTurn[];
 }): Promise<TutorResponse> {
   const res = await fetchWithTimeout(`${API_BASE}/api/tutor/ask`, {
@@ -127,6 +128,7 @@ export async function askSocraticTutor(params: {
       focused_node_id: params.focusedNodeId,
       language: params.language,
       question: params.question,
+      mode: params.mode ?? 'socratic',
       history: params.history,
     }),
   }, 45000);

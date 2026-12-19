@@ -234,23 +234,66 @@ class SpatialAudioEngine {
   }
 
   /**
-   * Sweep across an entire 2D curve with continuous stereo + pitch sonification,
-   * calling onPointIndex so the visual highlight moves in sync with the ear.
+   * Sweep across an entire 2D curve with continuous single-oscillator Desmos-style
+   * pitch & stereo ramps, keeping the visual highlight in sync with the ear.
    */
   public async playPlotSweep(
     plot: PlotSeries,
     onPointIndex?: (index: number) => void
   ): Promise<void> {
     this.stopSweep();
+    if (plot.points.length === 0) return;
     const token = ++this.sweepCancelToken;
-    const stepMs = Math.max(160, Math.min(340, Math.floor(2800 / Math.max(1, plot.points.length))));
+    const ctx = this.ensureContext();
+    const startTime = ctx.currentTime + 0.03;
+    const stepSec = Math.max(0.14, Math.min(0.28, 2.6 / Math.max(1, plot.points.length)));
+    const xSpan = Math.max(1e-6, plot.x_axis.max - plot.x_axis.min);
+
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const panner = ctx.createStereoPanner();
+    osc.type = 'triangle';
+    const first = plot.points[0];
+    osc.frequency.setValueAtTime(this.yToFreq(first.y, plot.y_axis.min, plot.y_axis.max), startTime);
+    panner.pan.setValueAtTime(this.xToPan((first.x - plot.x_axis.min) / xSpan), startTime);
+
+    gain.gain.setValueAtTime(0.001, startTime);
+    gain.gain.linearRampToValueAtTime(0.18, startTime + 0.04);
+
+    for (let i = 0; i < plot.points.length; i++) {
+      const pt = plot.points[i];
+      const t = startTime + i * stepSec;
+      const pan = this.xToPan((pt.x - plot.x_axis.min) / xSpan);
+      const freq = this.yToFreq(pt.y, plot.y_axis.min, plot.y_axis.max);
+      osc.frequency.linearRampToValueAtTime(freq, t);
+      panner.pan.linearRampToValueAtTime(pan, t);
+
+      if (pt.y < 0) {
+        this.playNegativeHush(pan, t, stepSec * 0.95);
+      }
+      if (pt.landmark_kind === 'root') {
+        this.playChime(1046.5, pan, t, 0.14);
+        this.playChime(1318.5, pan, t + 0.08, 0.16);
+      } else if (pt.landmark_kind === 'vertex_min' || pt.landmark_kind === 'vertex_max') {
+        this.playChime(freq * 1.5, pan, t, 0.2);
+      }
+    }
+
+    const endTime = startTime + (plot.points.length - 1) * stepSec + 0.18;
+    gain.gain.setValueAtTime(0.18, endTime - 0.12);
+    gain.gain.exponentialRampToValueAtTime(0.001, endTime);
+
+    osc.connect(gain);
+    gain.connect(panner);
+    panner.connect(ctx.destination);
+    this.trackOsc(osc);
+    osc.start(startTime);
+    osc.stop(endTime + 0.02);
 
     for (let i = 0; i < plot.points.length; i++) {
       if (token !== this.sweepCancelToken) return;
       onPointIndex?.(i);
-      const pt = plot.points[i];
-      this.playPlotPoint(plot, pt, stepMs / 1000 + 0.08);
-      await new Promise((r) => setTimeout(r, pt.landmark ? stepMs + 140 : stepMs));
+      await new Promise((r) => setTimeout(r, stepSec * 1000));
     }
   }
 

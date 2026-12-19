@@ -1,9 +1,10 @@
 """Chapter Pack CRUD & Teacher Confidence Verification routes."""
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 
 from app.models.schemas import ChapterPack, DiagramGraph, NodeUpdateRequest, StemElement
+from app.security import require_admin_token
 from app.services.pack_store import pack_store
 
 
@@ -23,7 +24,11 @@ async def get_pack(pack_id: str) -> ChapterPack:
     return pack
 
 
-@router.patch("/{pack_id}/elements/{element_id}/nodes/{node_id}", response_model=DiagramGraph)
+@router.patch(
+    "/{pack_id}/elements/{element_id}/nodes/{node_id}",
+    response_model=DiagramGraph,
+    dependencies=[Depends(require_admin_token)],
+)
 async def verify_node(
     pack_id: str,
     element_id: str,
@@ -36,7 +41,11 @@ async def verify_node(
     return updated
 
 
-@router.post("/compiled", response_model=ChapterPack)
+@router.post(
+    "/compiled",
+    response_model=ChapterPack,
+    dependencies=[Depends(require_admin_token)],
+)
 async def save_compiled_element(element: StemElement) -> ChapterPack:
     """Save a compiled STEM element into the persistent Custom Compiled Library pack."""
     return pack_store.add_compiled_element(element)

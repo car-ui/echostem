@@ -218,12 +218,14 @@ def _demo_socratic_reply(req: TutorRequest, focus_label: str, facts: list[str]) 
 
     return TutorResponse(
         answer=ans,
-        socratic_followup=follow,
-        spoken_text=f"{ans} {follow}",
+        socratic_followup="" if req.mode == "direct" else follow,
+        spoken_text=ans if req.mode == "direct" else f"{ans} {follow}",
         focused_node_id=req.focused_node_id,
         language=lang,
         provider_used="grounded-local-socratic-engine",
         grounded_facts_used=facts[:5],
+        cited_fact_indices=list(range(min(len(facts), 3))),
+        fallback_used=False,
     )
 
 
@@ -252,20 +254,26 @@ async def answer_socratic_doubt(req: TutorRequest) -> TutorResponse:
         else "Respond in warm, clear Indian English (en-IN) suitable for spoken audio for a Class 10 student."
     )
 
+    mode_instruction = (
+        "3. Direct mode: give a clear, complete final answer with NO follow-up question ('socratic_followup': '')."
+        if req.mode == "direct"
+        else "3. Add a 1-sentence 'socratic_followup' guiding the student to think or explore the next node."
+    )
     system_prompt = (
         "You are EchoSTEM's Accessibility Socratic Voice Tutor for blind and low-vision Indian STEM students.\n"
         f"{lang_instruction}\n"
         "STRICT GROUNDING RULES:\n"
-        "1. Rely ONLY on the verified STEM graph/plot/equation facts provided below. Never invent components, values, or organs.\n"
+        "1. Rely ONLY on the indexed verified STEM facts below. Never invent components, values, or organs.\n"
         "2. Keep 'answer' to 2-3 crisp spoken sentences with ZERO markdown, asterisks, or raw LaTeX backslashes.\n"
-        "3. Add a 1-sentence 'socratic_followup' guiding the student to think or explore the next node.\n"
-        '4. Output strictly valid JSON: {"answer": "...", "socratic_followup": "..."}'
+        f"{mode_instruction}\n"
+        '4. Cite the exact 0-based indices of facts you used in "cited_fact_indices".\n'
+        '5. Output strictly valid JSON: {"answer": "...", "socratic_followup": "...", "cited_fact_indices": [0, 1]}'
     )
 
     history_text = "\n".join(f"{t.role.upper()}: {t.text}" for t in req.history[-4:])
     user_prompt = (
         "VERIFIED CONTEXT FACTS:\n"
-        + "\n".join(f"- {f}" for f in facts)
+        + "\n".join(f"[{i}] {f}" for i, f in enumerate(facts))
         + (f"\n\nRECENT CONVERSATION:\n{history_text}" if history_text else "")
         + f"\n\nSTUDENT VOICE QUESTION (while focused on '{focus_label}'): {req.question}"
     )
@@ -273,9 +281,13 @@ async def answer_socratic_doubt(req: TutorRequest) -> TutorResponse:
     try:
         data, used = await llm_provider.generate_json_from_text(system_prompt, user_prompt)
         answer = str(data.get("answer", "")).strip()
-        follow = str(data.get("socratic_followup", "")).strip()
+        follow = "" if req.mode == "direct" else str(data.get("socratic_followup", "")).strip()
+        raw_cited = data.get("cited_fact_indices") or []
+        cited = [int(i) for i in raw_cited if isinstance(i, int) and 0 <= i < len(facts)]
         if not answer:
-            return _demo_socratic_reply(req, focus_label, facts)
+            fb = _demo_socratic_reply(req, focus_label, facts)
+            fb.fallback_used = True
+            return fb
         return TutorResponse(
             answer=answer,
             socratic_followup=follow,
@@ -284,15 +296,18 @@ async def answer_socratic_doubt(req: TutorRequest) -> TutorResponse:
             language=req.language,
             provider_used=used,
             grounded_facts_used=facts[:5],
+            cited_fact_indices=cited,
+            fallback_used=False,
         )
     except Exception as exc:
         logger.warning("LLM tutor unavailable (%s); returning grounded local fallback", type(exc).__name__)
         fallback = _demo_socratic_reply(req, focus_label, facts)
+        fallback.fallback_used = True
         note = (
             "लाइव AI ट्यूटर उपलब्ध नहीं था; सत्यापित स्थानीय सारांश: "
             if req.language == "hi"
             else "Live AI tutor unavailable; verified local summary: "
         )
         fallback.answer = note + fallback.answer
-        fallback.spoken_text = f"{fallback.answer} {fallback.socratic_followup}"
+        fallback.spoken_text = f"{fallback.answer} {fallback.socratic_followup}".strip()
         return fallback

@@ -62,6 +62,71 @@ def _assert_safe_expression(expr: str) -> set[str]:
     return discovered_symbols
 
 
+def _check_unit_and_circuit_consistency(graph: DiagramGraph) -> list[str]:
+    """Semantic physics checks: flag impossible units and parallel resistor/current mismatches."""
+    import re
+
+    warnings: list[str] = []
+    # 1. Unit sanity by semantic role
+    for node in graph.nodes:
+        val = (node.value or "").strip()
+        if not val:
+            continue
+        role = node.role.lower()
+        if role == "resistor" and re.search(r"(?<![A-Za-z])(m/s|kg|Hz)(?![A-Za-z])", val):
+            warnings.append(f"Unit sanity warning: resistor '{node.id}' has suspicious unit in '{val}'.")
+        elif role == "resistor" and re.search(r"^\s*\d+(\.\d+)?\s*A\s*$", val):
+            warnings.append(f"Unit sanity warning: resistor '{node.id}' value '{val}' looks like current (A), not resistance (Ω).")
+        elif role == "power_source" and re.search(r"Ω|ohm", val, re.IGNORECASE):
+            warnings.append(f"Unit sanity warning: power source '{node.id}' value '{val}' lists resistance (Ω) instead of voltage (V).")
+
+    # 2. Parallel resistor network solver (matches nodes sharing identical (source, target) pairs)
+    resistors_by_id = {}
+    for node in graph.nodes:
+        if node.role.lower() == "resistor" and node.value:
+            m = re.search(r"(\d+(?:\.\d+)?)\s*(?:Ω|ohms?)", node.value, re.IGNORECASE)
+            if m:
+                resistors_by_id[node.id] = float(m.group(1))
+
+    if len(resistors_by_id) >= 2:
+        # Group resistors sharing the same incoming and outgoing non-meter junction
+        groups: dict[tuple[str, str], list[float]] = {}
+        for rid, r_val in resistors_by_id.items():
+            ins = {e.source for e in graph.edges if e.target == rid and e.edge_type != "measures_across"}
+            outs = {e.target for e in graph.edges if e.source == rid and e.edge_type != "measures_across"}
+            if len(ins) == 1 and len(outs) == 1:
+                key = (next(iter(ins)), next(iter(outs)))
+                groups.setdefault(key, []).append(r_val)
+
+        for (src, dst), r_vals in groups.items():
+            if len(r_vals) >= 2 and all(r > 0 for r in r_vals):
+                rp_calc = 1.0 / sum(1.0 / r for r in r_vals)
+                dst_node = next((n for n in graph.nodes if n.id == dst), None)
+                if dst_node and dst_node.value:
+                    m_rp = re.search(r"Rp\s*=\s*(\d+(?:\.\d+)?)", dst_node.value, re.IGNORECASE)
+                    if m_rp:
+                        stated_rp = float(m_rp.group(1))
+                        if abs(stated_rp - rp_calc) > max(0.1, 0.05 * rp_calc):
+                            warnings.append(
+                                f"Circuit solver mismatch: stated Rp={stated_rp} Ω at '{dst}' differs from calculated parallel Rp={rp_calc:.2f} Ω."
+                            )
+                # Check Ohm's law total current against battery voltage if stated
+                battery = next((n for n in graph.nodes if n.role.lower() == "power_source" and n.value), None)
+                ammeter = next((n for n in graph.nodes if n.id == "ammeter" and n.value), None)
+                if battery and ammeter:
+                    mv = re.search(r"(\d+(?:\.\d+)?)\s*V", battery.value or "")
+                    mi = re.search(r"(\d+(?:\.\d+)?)\s*A", ammeter.value or "")
+                    if mv and mi:
+                        v_val = float(mv.group(1))
+                        i_stated = float(mi.group(1))
+                        i_calc = v_val / rp_calc
+                        if abs(i_stated - i_calc) > max(0.1, 0.05 * i_calc):
+                            warnings.append(
+                                f"Circuit solver mismatch: stated ammeter I={i_stated} A differs from V/Rp={v_val}/{rp_calc:.2f}={i_calc:.2f} A."
+                            )
+    return warnings
+
+
 def validate_diagram_graph(graph: DiagramGraph) -> DiagramGraph:
     """Validate node/edge topology using NetworkX and flag low-confidence labels."""
     threshold = settings.confidence_review_threshold
@@ -111,6 +176,8 @@ def validate_diagram_graph(graph: DiagramGraph) -> DiagramGraph:
             f"{len(low_conf)} node(s) below {int(threshold * 100)}% confidence flagged for teacher verification."
         )
 
+    warnings.extend(_check_unit_and_circuit_consistency(graph))
+
     graph.validation = GraphValidationReport(
         schema_valid=True,
         connected_components=components,
@@ -143,7 +210,8 @@ def validate_plot_series(plot: PlotSeries) -> PlotSeries:
 
     monotonic = all(raw_pts[i].x <= raw_pts[i + 1].x for i in range(len(raw_pts) - 1))
     if not monotonic:
-        warnings.append("Input X coordinates were out of order and have been sorted ascending.")
+        plot.needs_review = True
+        warnings.append("Input X coordinates were out of order and have been sorted ascending; educator review required.")
     pts = sorted(raw_pts, key=lambda p: p.x)
     plot.points = pts
 
@@ -173,7 +241,9 @@ def validate_plot_series(plot: PlotSeries) -> PlotSeries:
                 expr = sympify(rhs, locals={"x": x_sym})
                 for p in pts:
                     expected_y = float(expr.subs(x_sym, p.x))
-                    if abs(expected_y - p.y) > max(0.25, 0.05 * abs(expected_y)):
+                    tol = max(settings.plot_residual_abs_tol, settings.plot_residual_rel_tol * abs(expected_y))
+                    if abs(expected_y - p.y) > tol:
+                        plot.needs_review = True
                         warnings.append(
                             f"Plot point ({p.x}, {p.y}) deviates from equation_hint '{plot.equation_hint}' (expected y≈{expected_y:.2f})."
                         )

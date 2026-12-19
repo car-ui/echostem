@@ -47,6 +47,14 @@ When assistive technology encounters a circuit diagram, coordinate plot, or mult
 
 ---
 
+## Evidence
+
+- **Automated tests:** Backend `pytest -v` (`26` tests covering API contracts, auth `403`, rate limits `429`, oversized history `422`, AST-safe SymPy security, circuit solver, unit sanity, and Hindi tutor semantics) + frontend `npx tsc --noEmit && npm run build`.
+- **Compiler evaluation harness:** Reproducible scorer in [eval/run.py](eval/run.py) ([methodology](eval/README.md) · [results status](eval/RESULTS.md)). Live VLM accuracy numbers are intentionally marked *pending* until run on 15–20 real cropped NCERT figures with a funded provider key.
+- **Usability & assistive technology:** NVDA + Chrome and Android TalkBack testing logs and blind/low-vision learner sessions are pending — no learning-gain percentages are claimed.
+
+---
+
 ## Core Modalities
 
 ### 1. Diagram Scene Graphs
@@ -56,7 +64,7 @@ Walk node by node through electrical circuits and biology pathways using arrow k
 - **Pitch:** Logarithmic frequency scaling (`220 Hz` → `880 Hz`, two clean octaves) maps `y`-values directly to tone height.
 - **Negative `y` Texture:** Soft band-passed noise signals the exact moment a curve dips below the x-axis (`y < 0`).
 - **Landmarks:** Double chimes mark roots (`y = 0`); harmonic bells mark turning points (vertices).
-- **Tactile Braille Output:** A live **Unicode Braille sparkline** (`U+2800–U+28FF`) mirrors the curve shape for refreshable Braille displays.
+- **Tactile Braille Preview:** A live **Unicode Braille preview** (`U+2800–U+28FF`) mirrors the curve shape (hardware Braille display verification pending).
 - **Calibration:** One-click **`Test L · C · R`** stereo check inside *Display & Audio*, plus a **Mono** toggle for single-ear listening or mono earphones.
 
 ### 3. Hierarchical Equation Trees & Native MathML
@@ -167,7 +175,7 @@ npx tsc --noEmit && npm run build
 
 ## Validation, Privacy & Known Limitations
 
-- **Structural validation ≠ visual verification:** Pydantic validates JSON shape, `bbox` finiteness, axis bounds, and unique IDs; NetworkX checks connectivity and flags dangling edges; AST-whitelisted SymPy (rejecting `bool`, unsafe calls, and exponents `> 12`) confirms symbolic parseability — *not* that the extracted diagram matches the printed textbook image. Uncertain nodes are flagged for educator review.
+- **Structural & semantic validation ≠ visual verification:** Pydantic validates JSON shape, `bbox` finiteness, axis bounds, and unique IDs; NetworkX checks connectivity and flags dangling edges; unit sanity checks flag mismatched roles/units; a parallel circuit solver compares stated `Rp` and ammeter current against calculated values; plot validation checks monotonicity, landmark sanity (`root`, `vertex_min`/`vertex_max`), and `equation_hint` residuals (tolerances in `config.py`); AST-whitelisted SymPy (rejecting `bool`, unsafe calls, and exponents `> 12`) confirms symbolic parseability. None of these prove a diagram matches the printed textbook image — uncertain or warned elements are flagged for educator review.
 - **Offline vs. online capabilities:** *Offline* supports navigating saved chapter packs (cached in IndexedDB via **Save chapter offline**), spatial tones, pitch sweeps, and browser speech synthesis fallback. *Online* is required for live multimodal compilation, cloud LLM tutoring, neural `edge-tts`, and network-backed browser speech recognition.
 - **Heuristic PDF triage:** The PDF triage tool counts embedded/vector figures, `/Alt` tags, and math-pattern anomalies as a diagnostic proxy. It does **not** report a measured screen-reader accessibility percentage.
 - **Evaluation status:** The *Prototype Evaluation Runner* collects anonymous timed task trials and computes weighted accuracy (`sum(correct) / sum(total)`). Structured usability sessions with blind and low-vision learners on NVDA/TalkBack are required before claiming learning gains.

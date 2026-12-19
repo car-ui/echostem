@@ -3,11 +3,12 @@ from __future__ import annotations
 
 import io
 import logging
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from PIL import Image, UnidentifiedImageError
 
 from app.config import settings
 from app.models.schemas import CompileResponse
+from app.security import check_daily_llm_cap, check_rate_limit
 from app.services.compiler_service import CompilerTargetType, compile_stem_upload
 
 # Guard against decompression-bomb images (e.g. tiny PNG expanding to gigabytes)
@@ -52,10 +53,13 @@ def _has_valid_magic_bytes(data: bytes, filename: str) -> bool:
 
 @router.post("", response_model=CompileResponse)
 async def compile_upload(
+    request: Request,
     file: UploadFile = File(...),
     page_number: int = Form(default=1, ge=1),
     target_type: CompilerTargetType = Form(default="auto"),
 ) -> CompileResponse:
+    check_rate_limit(request, "compile", settings.rate_limit_compile_per_min)
+    check_daily_llm_cap()
     filename = file.filename or "upload.png"
     if not filename.lower().endswith(ALLOWED_EXTENSIONS):
         raise HTTPException(

@@ -168,7 +168,16 @@ export const DiagramExplorer: React.FC<Props> = ({
         <p style={{ marginTop: '.4rem', maxWidth: '46rem' }}>{graph.summary[language]}</p>
       </header>
 
-      <div className="stage">
+      <div
+        className="stage"
+        role="application"
+        tabIndex={0}
+        aria-label={
+          language === 'hi'
+            ? `${graph.title.hi}। तीर कुंजियों से नेविगेट करें, R से दोहराएँ, P से निर्देशित भ्रमण।`
+            : `${graph.title.en}. Use arrow keys to navigate, R to repeat, P for guided tour.`
+        }
+      >
         <div className="stage-canvas">
           {curtainMode ? (
             <div className="curtain">

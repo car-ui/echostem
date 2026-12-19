@@ -183,6 +183,8 @@ export interface TutorResponse {
   language: LanguageCode;
   provider_used: string;
   grounded_facts_used: string[];
+  cited_fact_indices?: number[];
+  fallback_used?: boolean;
 }
 
 export interface PageAuditDetail {
