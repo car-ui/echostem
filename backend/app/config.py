@@ -8,6 +8,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 ROOT_DIR = Path(__file__).resolve().parents[2]
 DATA_DIR = Path(__file__).resolve().parent / "data"
 NCERT_PACKS_DIR = DATA_DIR / "ncert_packs"
+PACK_OVERLAYS_DIR = DATA_DIR / "overlays"
 AUDIO_CACHE_DIR = DATA_DIR / "audio_cache"
 BENCHMARKS_DIR = DATA_DIR / "benchmarks"
 
@@ -70,5 +71,5 @@ class Settings(BaseSettings):
 settings = Settings()
 
 # Ensure runtime directories exist
-for _dir in (NCERT_PACKS_DIR, AUDIO_CACHE_DIR, BENCHMARKS_DIR):
+for _dir in (NCERT_PACKS_DIR, PACK_OVERLAYS_DIR, AUDIO_CACHE_DIR, BENCHMARKS_DIR):
     _dir.mkdir(parents=True, exist_ok=True)

@@ -12,7 +12,8 @@
     "idb": "^8.0.1",
     "lucide-react": "^0.469.0",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "temml": "^0.14.1"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.0.9",

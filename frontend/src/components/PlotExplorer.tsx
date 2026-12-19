@@ -91,7 +91,16 @@ export const PlotExplorer: React.FC<Props> = ({ plot, language, curtainMode, onT
         <p style={{ marginTop: '.4rem', maxWidth: '46rem' }}>{plot.trend_summary[language]}</p>
       </header>
 
-      <div className="stage">
+      <div
+        className="stage"
+        role="application"
+        tabIndex={0}
+        aria-label={
+          language === 'hi'
+            ? `${plot.title.hi}। बाएँ/दाएँ तीर से बिंदु बदलें, ऊपर/नीचे से विशेष बिंदु, P से वक्र सुनें।`
+            : `${plot.title.en}. Use Left/Right arrows for points, Up/Down for landmarks, P to play curve.`
+        }
+      >
         <div className="stage-canvas">
           {curtainMode ? (
             <div className="curtain">

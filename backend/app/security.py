@@ -27,12 +27,29 @@ def reset_rate_limits() -> None:
         _DAILY_LLM_COUNT = 0
 
 
+_PLACEHOLDER_TOKENS = {
+    "change-me-to-a-strong-random-token",
+    "changeme",
+    "admin",
+    "secret",
+    "test",
+    "password",
+}
+
+
 def require_admin_token(x_admin_token: str | None = Header(default=None)) -> None:
-    """Require a configured X-Admin-Token header for mutating administrative endpoints."""
-    if not settings.admin_token or not x_admin_token or not secrets.compare_digest(x_admin_token, settings.admin_token):
+    """Require a configured, non-placeholder X-Admin-Token header for mutating admin endpoints."""
+    tok = settings.admin_token.strip()
+    if (
+        not tok
+        or len(tok) < 8
+        or tok.lower() in _PLACEHOLDER_TOKENS
+        or not x_admin_token
+        or not secrets.compare_digest(x_admin_token, tok)
+    ):
         raise HTTPException(
             status_code=403,
-            detail="Admin token required for this write operation.",
+            detail="Valid non-placeholder ADMIN_TOKEN required for this write operation.",
         )
 
 
