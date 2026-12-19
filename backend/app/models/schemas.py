@@ -78,6 +78,7 @@ class GraphValidationReport(BaseModel):
     isolated_nodes: int = 0
     low_confidence_nodes: list[str] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
+    requires_educator_review: bool = False
 
 
 class DiagramGraph(BaseModel):

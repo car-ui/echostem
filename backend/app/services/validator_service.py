@@ -177,6 +177,7 @@ def validate_diagram_graph(graph: DiagramGraph) -> DiagramGraph:
         )
 
     warnings.extend(_check_unit_and_circuit_consistency(graph))
+    requires_review = bool(dangling > 0 or low_conf or any("mismatch" in w.lower() or "unit sanity" in w.lower() for w in warnings))
 
     graph.validation = GraphValidationReport(
         schema_valid=True,
@@ -185,6 +186,7 @@ def validate_diagram_graph(graph: DiagramGraph) -> DiagramGraph:
         isolated_nodes=len(isolated),
         low_confidence_nodes=low_conf,
         warnings=warnings,
+        requires_educator_review=requires_review,
     )
     return graph
 
