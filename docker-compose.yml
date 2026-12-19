@@ -1,14 +1,17 @@
 services:
   backend:
     build: ./backend
-    ports:
-      - "8000:8000"
+    expose:
+      - "8000"
     env_file:
       - path: .env
         required: false
     environment:
       - APP_ENV=production
       - CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
+    volumes:
+      - echostem_benchmarks:/app/app/data/benchmarks
+      - echostem_audio_cache:/app/app/data/audio_cache
     restart: unless-stopped
 
   frontend:
@@ -18,3 +21,7 @@ services:
     depends_on:
       - backend
     restart: unless-stopped
+
+volumes:
+  echostem_benchmarks:
+  echostem_audio_cache:

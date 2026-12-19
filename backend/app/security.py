@@ -1,6 +1,7 @@
 """Security helpers: admin-token guard, per-IP sliding-window rate limiter, and daily LLM call cap."""
 from __future__ import annotations
 
+import secrets
 import threading
 import time
 from collections import defaultdict, deque
@@ -28,7 +29,7 @@ def reset_rate_limits() -> None:
 
 def require_admin_token(x_admin_token: str | None = Header(default=None)) -> None:
     """Require a configured X-Admin-Token header for mutating administrative endpoints."""
-    if not settings.admin_token or x_admin_token != settings.admin_token:
+    if not settings.admin_token or not x_admin_token or not secrets.compare_digest(x_admin_token, settings.admin_token):
         raise HTTPException(
             status_code=403,
             detail="Admin token required for this write operation.",
@@ -36,12 +37,17 @@ def require_admin_token(x_admin_token: str | None = Header(default=None)) -> Non
 
 
 def check_rate_limit(request: Request, bucket: str, max_requests: int, window_seconds: int = 60) -> None:
-    """Thread-safe per-IP sliding-window rate limit."""
+    """Thread-safe per-IP sliding-window rate limit with stale bucket cleanup."""
     client_ip = (request.client.host if request.client else "unknown") or "unknown"
     now = time.monotonic()
     cutoff = now - window_seconds
     key = (bucket, client_ip)
     with _LOCK:
+        # Opportunistically prune empty/expired buckets to prevent unbounded growth
+        if len(_BUCKETS) > 1000:
+            stale = [k for k, v in _BUCKETS.items() if not v or v[-1] <= cutoff]
+            for k in stale:
+                del _BUCKETS[k]
         dq = _BUCKETS[key]
         while dq and dq[0] <= cutoff:
             dq.popleft()

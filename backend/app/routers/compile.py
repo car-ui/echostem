@@ -59,7 +59,6 @@ async def compile_upload(
     target_type: CompilerTargetType = Form(default="auto"),
 ) -> CompileResponse:
     check_rate_limit(request, "compile", settings.rate_limit_compile_per_min)
-    check_daily_llm_cap()
     filename = file.filename or "upload.png"
     if not filename.lower().endswith(ALLOWED_EXTENSIONS):
         raise HTTPException(
@@ -86,6 +85,7 @@ async def compile_upload(
             raise HTTPException(status_code=400, detail="Uploaded image is corrupted or unreadable.")
 
     try:
+        check_daily_llm_cap()
         return await compile_stem_upload(
             file_bytes=raw_bytes,
             filename=filename,

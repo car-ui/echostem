@@ -230,16 +230,19 @@ def _demo_socratic_reply(req: TutorRequest, focus_label: str, facts: list[str]) 
 
 
 async def answer_socratic_doubt(req: TutorRequest) -> TutorResponse:
-    # Load canonical server-side element when pack_id matches so client cannot spoof verified flags
+    # Load canonical server-side element when pack_id is provided so client cannot spoof verified flags.
+    # Reject unknown pack_id or mismatched element.id instead of falling back to untrusted client data.
     canonical_el = req.element
     if req.pack_id:
         from app.services.pack_store import pack_store
 
         pack = pack_store.get_pack(req.pack_id)
-        if pack:
-            found = next((e for e in pack.elements if e.id == req.element.id), None)
-            if found:
-                canonical_el = found
+        if pack is None:
+            raise ValueError(f"Unknown chapter pack '{req.pack_id}'.")
+        found = next((e for e in pack.elements if e.id == req.element.id), None)
+        if found is None:
+            raise ValueError(f"Element '{req.element.id}' does not belong to chapter pack '{req.pack_id}'.")
+        canonical_el = found
 
     focus_label, facts = _extract_focus_context(canonical_el, req.focused_node_id, req.language)
     req = req.model_copy(update={"element": canonical_el})

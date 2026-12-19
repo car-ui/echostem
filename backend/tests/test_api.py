@@ -202,6 +202,21 @@ def test_upload_magic_bytes_out_of_range_page_and_tts_rate_validation():
     )
     assert bad_eq_focus.status_code == 400
 
+    # Spoofed element with real pack_id must be rejected with 400 (never trusts client element)
+    forged = dict(elec["elements"][0], id="forged_circuit_id")
+    forged_resp = client.post(
+        "/api/tutor/ask",
+        json={
+            "pack_id": elec["id"],
+            "element": forged,
+            "focused_node_id": "battery",
+            "language": "en",
+            "question": "What is this?",
+            "history": [],
+        },
+    )
+    assert forged_resp.status_code == 400
+
 
 def test_tutor_distinguishes_battery_resistor_and_voltmeter_removal(monkeypatch):
     from app.config import settings

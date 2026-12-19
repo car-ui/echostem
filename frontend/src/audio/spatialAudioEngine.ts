@@ -10,12 +10,12 @@ import type { PlotPoint, PlotSeries } from '../types/stem';
 class SpatialAudioEngine {
   private ctx: AudioContext | null = null;
   private sweepCancelToken = 0;
-  private activeOscs = new Set<OscillatorNode>();
+  private sweepSources = new Set<AudioScheduledSourceNode>();
   public spatialEnabled = true;
 
-  private trackOsc(osc: OscillatorNode): void {
-    this.activeOscs.add(osc);
-    osc.onended = () => this.activeOscs.delete(osc);
+  private trackSweepSource(node: AudioScheduledSourceNode): void {
+    this.sweepSources.add(node);
+    node.onended = () => this.sweepSources.delete(node);
   }
 
   public ensureContext(): AudioContext {
@@ -68,7 +68,6 @@ class SpatialAudioEngine {
     gain.connect(panner);
     panner.connect(ctx.destination);
 
-    this.trackOsc(osc);
     osc.start(now);
     osc.stop(now + 0.24);
 
@@ -108,7 +107,7 @@ class SpatialAudioEngine {
     osc.stop(now + 0.12);
   }
 
-  private playNegativeHush(pan: number, startTime: number, dur: number): void {
+  private playNegativeHush(pan: number, startTime: number, dur: number, trackSweep = false): void {
     // Desmos Audio Trace-inspired soft band-passed noise signaling y < 0 (below x-axis)
     const ctx = this.ensureContext();
     const len = Math.max(1, Math.floor(ctx.sampleRate * dur));
@@ -119,6 +118,7 @@ class SpatialAudioEngine {
     }
     const src = ctx.createBufferSource();
     src.buffer = buf;
+    if (trackSweep) this.trackSweepSource(src);
 
     const filter = ctx.createBiquadFilter();
     filter.type = 'bandpass';
@@ -164,7 +164,6 @@ class SpatialAudioEngine {
       osc.connect(gain);
       gain.connect(panner);
       panner.connect(ctx.destination);
-      this.trackOsc(osc);
       osc.start(now);
       osc.stop(now + 0.27);
       await new Promise((r) => setTimeout(r, 340));
@@ -197,7 +196,6 @@ class SpatialAudioEngine {
     osc.connect(gain);
     gain.connect(panner);
     panner.connect(ctx.destination);
-    this.trackOsc(osc);
     osc.start(now);
     osc.stop(now + durationSec + 0.02);
 
@@ -215,7 +213,7 @@ class SpatialAudioEngine {
     }
   }
 
-  private playChime(freq: number, pan: number, startTime: number, dur: number): void {
+  private playChime(freq: number, pan: number, startTime: number, dur: number, trackSweep = false): void {
     const ctx = this.ensureContext();
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
@@ -229,6 +227,7 @@ class SpatialAudioEngine {
     osc.connect(gain);
     gain.connect(panner);
     panner.connect(ctx.destination);
+    if (trackSweep) this.trackSweepSource(osc);
     osc.start(startTime);
     osc.stop(startTime + dur + 0.02);
   }
@@ -269,13 +268,13 @@ class SpatialAudioEngine {
       panner.pan.linearRampToValueAtTime(pan, t);
 
       if (pt.y < 0) {
-        this.playNegativeHush(pan, t, stepSec * 0.95);
+        this.playNegativeHush(pan, t, stepSec * 0.95, true);
       }
       if (pt.landmark_kind === 'root') {
-        this.playChime(1046.5, pan, t, 0.14);
-        this.playChime(1318.5, pan, t + 0.08, 0.16);
+        this.playChime(1046.5, pan, t, 0.14, true);
+        this.playChime(1318.5, pan, t + 0.08, 0.16, true);
       } else if (pt.landmark_kind === 'vertex_min' || pt.landmark_kind === 'vertex_max') {
-        this.playChime(freq * 1.5, pan, t, 0.2);
+        this.playChime(freq * 1.5, pan, t, 0.2, true);
       }
     }
 
@@ -286,7 +285,7 @@ class SpatialAudioEngine {
     osc.connect(gain);
     gain.connect(panner);
     panner.connect(ctx.destination);
-    this.trackOsc(osc);
+    this.trackSweepSource(osc);
     osc.start(startTime);
     osc.stop(endTime + 0.02);
 
@@ -299,14 +298,14 @@ class SpatialAudioEngine {
 
   public stopSweep(): void {
     this.sweepCancelToken++;
-    for (const osc of this.activeOscs) {
+    for (const node of this.sweepSources) {
       try {
-        osc.stop();
+        node.stop();
       } catch {
         // already stopped
       }
     }
-    this.activeOscs.clear();
+    this.sweepSources.clear();
   }
 
   /**

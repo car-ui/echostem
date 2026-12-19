@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from fastapi import APIRouter, File, Header, HTTPException, UploadFile
+from fastapi import APIRouter, File, Header, HTTPException, Request, UploadFile
 from fastapi.responses import PlainTextResponse
 
 from app.config import settings
@@ -14,6 +14,7 @@ from app.models.schemas import (
     PdfAuditReport,
 )
 from app.routers.compile import _read_bounded
+from app.security import check_rate_limit
 from app.services.benchmark_service import (
     export_benchmarks_csv,
     get_benchmark_aggregate,
@@ -28,7 +29,8 @@ router = APIRouter(prefix="/api/audit", tags=["Accessibility Triage & Benchmarks
 
 
 @router.post("/pdf", response_model=PdfAuditReport)
-async def audit_pdf(file: UploadFile = File(...)) -> PdfAuditReport:
+async def audit_pdf(request: Request, file: UploadFile = File(...)) -> PdfAuditReport:
+    check_rate_limit(request, "audit_pdf", settings.rate_limit_compile_per_min)
     filename = file.filename or "chapter.pdf"
     if not filename.lower().endswith(".pdf"):
         raise HTTPException(status_code=400, detail="PDF triage requires a .pdf file.")
@@ -54,7 +56,8 @@ async def list_benchmarks() -> BenchmarkAggregate:
 
 
 @router.post("/benchmarks", response_model=BenchmarkRunRecord)
-async def create_benchmark(payload: BenchmarkRunCreate) -> BenchmarkRunRecord:
+async def create_benchmark(request: Request, payload: BenchmarkRunCreate) -> BenchmarkRunRecord:
+    check_rate_limit(request, "audit_benchmark", 30)
     return record_benchmark_run(payload)
 
 

@@ -196,7 +196,21 @@ export const DiagramExplorer: React.FC<Props> = ({
                 const a = byId.get(e.from), b = byId.get(e.to);
                 if (!a || !b) return null;
                 const on = e.from === active.id || e.to === active.id;
-                return <line key={i} className={`svg-edge${on ? ' on' : ''}`} x1={a.x * 100} y1={a.y * 100} x2={b.x * 100} y2={b.y * 100} style={{ color: on ? 'var(--accent)' : 'var(--line-strong)' }} markerEnd="url(#arr)" />;
+                const isNonFlow = e.edge_type === 'measures_across' || e.edge_type === 'structural_boundary';
+                return (
+                  <line
+                    key={i}
+                    className={`svg-edge${on ? ' on' : ''}`}
+                    x1={a.x * 100}
+                    y1={a.y * 100}
+                    x2={b.x * 100}
+                    y2={b.y * 100}
+                    strokeDasharray={isNonFlow ? '2 1.5' : undefined}
+                    style={{ color: on ? 'var(--accent)' : 'var(--line-strong)' }}
+                    markerStart={!isNonFlow && e.direction === 'bidirectional' ? 'url(#arr)' : undefined}
+                    markerEnd={!isNonFlow ? 'url(#arr)' : undefined}
+                  />
+                );
               })}
               {graph.nodes.map((n) => {
                 const on = n.id === active.id;

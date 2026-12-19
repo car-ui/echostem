@@ -177,7 +177,13 @@ def validate_diagram_graph(graph: DiagramGraph) -> DiagramGraph:
         )
 
     warnings.extend(_check_unit_and_circuit_consistency(graph))
-    requires_review = bool(dangling > 0 or low_conf or any("mismatch" in w.lower() or "unit sanity" in w.lower() for w in warnings))
+    requires_review = bool(
+        dangling > 0
+        or components > 1
+        or isolated
+        or low_conf
+        or any("mismatch" in w.lower() or "unit sanity" in w.lower() for w in warnings)
+    )
 
     graph.validation = GraphValidationReport(
         schema_valid=True,
@@ -223,13 +229,16 @@ def validate_plot_series(plot: PlotSeries) -> PlotSeries:
 
     # Semantic landmark sanity checks
     for i, p in enumerate(pts):
-        if p.landmark_kind == "root" and abs(p.y) > 0.25:
-            warnings.append(f"Landmark marked 'root' at ({p.x}, {p.y}) has |y| > 0.25; verify zero crossing.")
+        if p.landmark_kind == "root" and abs(p.y) > settings.plot_residual_abs_tol:
+            plot.needs_review = True
+            warnings.append(f"Landmark marked 'root' at ({p.x}, {p.y}) has |y| > {settings.plot_residual_abs_tol}; verify zero crossing.")
         if p.landmark_kind == "vertex_min" and 0 < i < len(pts) - 1:
             if not (pts[i - 1].y >= p.y and pts[i + 1].y >= p.y):
+                plot.needs_review = True
                 warnings.append(f"Landmark marked 'vertex_min' at ({p.x}, {p.y}) is not a local minimum of neighboring points.")
         if p.landmark_kind == "vertex_max" and 0 < i < len(pts) - 1:
             if not (pts[i - 1].y <= p.y and pts[i + 1].y <= p.y):
+                plot.needs_review = True
                 warnings.append(f"Landmark marked 'vertex_max' at ({p.x}, {p.y}) is not a local maximum of neighboring points.")
 
     # Cross-check plot points against simple y = f(x) equation_hint when parseable

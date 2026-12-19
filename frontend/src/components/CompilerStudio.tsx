@@ -34,8 +34,8 @@ export const CompilerStudio: React.FC<Props> = ({ language, onOpenCompiledElemen
             ? 'डेमो नमूना दिखाया गया है। यह आपके अपलोड से नहीं पढ़ा गया।'
             : 'Demo sample shown. It was not read from your upload.'
           : hi
-          ? `संकलित: ${r.element.title.hi}। ${r.audit_after_pct}% सत्यापित।`
-          : `Compiled: ${r.element.title.en}. ${r.audit_after_pct}% verified.`
+          ? `संकलित: ${r.element.title.hi}। ${r.audit_after_pct}% नोड बिना चेतावनी के (मानव स्रोत जाँच आवश्यक)।`
+          : `Compiled: ${r.element.title.en}. ${r.audit_after_pct}% nodes unflagged (human source review required).`
       );
     } catch (err) {
       const m = err instanceof Error ? err.message : hi ? 'संकलन विफल रहा' : 'Compilation failed';
@@ -53,6 +53,11 @@ export const CompilerStudio: React.FC<Props> = ({ language, onOpenCompiledElemen
       const savedPack = await saveCompiledElementToLibrary(result.element);
       onOpenCompiledElement(result.element, savedPack);
     } catch {
+      onAnnounce(
+        hi
+          ? 'सहेजना संभव नहीं हुआ (एडमिन टोकन आवश्यक) — अस्थायी रूप से खोला गया।'
+          : 'Opened temporarily — not saved to library (admin token required).'
+      );
       onOpenCompiledElement(result.element);
     } finally {
       setSaving(false);
@@ -64,7 +69,7 @@ export const CompilerStudio: React.FC<Props> = ({ language, onOpenCompiledElemen
       <header>
         <p className="eyebrow">{hi ? 'पृष्ठ संकलित करें' : 'Compile a page'}</p>
         <h2 style={{ fontSize: '1.75rem' }}>
-          {hi ? 'किसी भी पाठ्यपुस्तक पृष्ठ को सुनने योग्य बनाएँ' : 'Make any textbook page navigable by sound'}
+          {hi ? 'चयनित STEM आरेखों, ग्राफ़ और समीकरणों को सुनने योग्य बनाएँ' : 'Compile selected STEM diagrams, graphs & equations'}
         </h2>
         <p style={{ marginTop: '.4rem', maxWidth: '44rem' }}>
           {hi
@@ -111,7 +116,9 @@ export const CompilerStudio: React.FC<Props> = ({ language, onOpenCompiledElemen
 
           <div className="grid-2">
             <div className="card">
-              <p className="eyebrow">{hi ? 'आज, स्क्रीन रीडर के साथ' : 'Today, with a screen reader'}</p>
+              <p className="eyebrow">
+                {hi ? 'अनुमानित कच्चा स्क्रीन-रीडर पाठ (लाइव रिकॉर्डिंग नहीं)' : 'Simulated raw extraction (not a live NVDA/TalkBack recording)'}
+              </p>
               <pre className="code" style={{ marginTop: '.6rem' }}>{result.raw_screen_reader_before}</pre>
               {result.preview_image_base64 && (
                 <div style={{ marginTop: '.75rem', textAlign: 'center', background: '#fff', border: '1px solid var(--line)', borderRadius: 8, padding: '4px' }}>
