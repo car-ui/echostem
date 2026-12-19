@@ -160,7 +160,7 @@ export const EquationExplorer: React.FC<Props> = ({
         )}
         <div className="row-between" style={{ marginTop: '.8rem', alignItems: 'center' }}>
           <p className="meta" style={{ fontSize: '.82rem' }}>
-            {equation.validation.sympy_parseable ?? equation.validation.sympy_verified
+            {equation.validation.sympy_parseable
               ? language === 'hi'
                 ? '✓ SymPy द्वारा प्रतीकात्मक पद पार्स किया गया (दृश्य मिलान हेतु मानव जाँच आवश्यक)'
                 : '✓ SymPy parsed the symbolic expression (structure only; visual match needs human check)'

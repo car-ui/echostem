@@ -97,8 +97,7 @@ export interface EquationNode {
 
 export interface EquationValidationReport {
   schema_valid: boolean;
-  sympy_parseable?: boolean;
-  sympy_verified: boolean;
+  sympy_parseable: boolean;
   visual_grounding_verified?: boolean;
   sympy_expression?: string | null;
   node_count: number;

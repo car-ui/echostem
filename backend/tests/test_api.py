@@ -186,6 +186,22 @@ def test_upload_magic_bytes_out_of_range_page_and_tts_rate_validation():
     )
     assert bad_focus.status_code == 400
 
+    # Invalid equation focus ID also rejected with 400 (never silently falls back to root)
+    math_pack = client.get("/api/packs/ncert-10-quadratic-equations").json()
+    eq_el = next(e for e in math_pack["elements"] if e["type"] == "equation_tree")
+    bad_eq_focus = client.post(
+        "/api/tutor/ask",
+        json={
+            "pack_id": math_pack["id"],
+            "element": eq_el,
+            "focused_node_id": "nonexistent_term",
+            "language": "en",
+            "question": "What is this?",
+            "history": [],
+        },
+    )
+    assert bad_eq_focus.status_code == 400
+
 
 def test_tutor_distinguishes_battery_resistor_and_voltmeter_removal(monkeypatch):
     from app.config import settings

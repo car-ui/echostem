@@ -85,7 +85,9 @@ def _extract_focus_context(element: StemElement, focused_node_id: str, lang: str
         return label, facts
 
     # EquationTree
-    eq_node = _find_eq_node(element.root, focused_node_id) or element.root
+    eq_node = _find_eq_node(element.root, focused_node_id)
+    if eq_node is None:
+        raise ValueError(f"Unknown equation node ID '{focused_node_id}'. Please select a valid term.")
     loc = lambda bt: bt.hi if lang == "hi" else bt.en
     facts.append(f"Equation: {loc(element.title)} | LaTeX: {element.latex}")
     facts.append(f"Focused Sub-Expression: {loc(eq_node.label)} (kind: {eq_node.kind})")

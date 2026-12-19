@@ -16,9 +16,9 @@
     "screen_reader_output": "Page 179. Figure 11.6 Resistors in parallel. [Image]. Activity 11.6 Make a parallel combination, XY, of three resistors... [Image: unreadable vector]. 1 R p = 1 R 1 + 1 R 2 + 1 R 3 [garbled math reading]. Figure 11.3 V-I graph for a nichrome wire. [Image].",
     "total_visual_elements": 3,
     "accessible_before": 0,
-    "accessible_after": 3,
+    "accessible_after": 2,
     "before_coverage_pct": 0.0,
-    "after_coverage_pct": 100.0
+    "after_coverage_pct": 66.7
   },
   "elements": [
     {
