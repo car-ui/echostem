@@ -58,13 +58,19 @@ export async function verifyNodeLabel(
     description_en?: string;
     description_hi?: string;
     teacher_verified: boolean;
-  }
+  },
+  adminToken?: string
 ): Promise<DiagramGraph> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (adminToken?.trim()) headers['X-Admin-Token'] = adminToken.trim();
   const res = await fetch(`${API_BASE}/api/packs/${packId}/elements/${elementId}/nodes/${nodeId}`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify(payload),
   });
+  if (res.status === 403) {
+    throw new Error('Educator token required (403). Enter your ADMIN_TOKEN in Display & Audio.');
+  }
   if (!res.ok) throw new Error('Failed to verify node');
   const updated = (await res.json()) as DiagramGraph;
   // Refresh cached pack in background
@@ -77,12 +83,17 @@ export async function verifyNodeLabel(
   return updated;
 }
 
-export async function saveCompiledElementToLibrary(element: StemElement): Promise<ChapterPack> {
+export async function saveCompiledElementToLibrary(element: StemElement, adminToken?: string): Promise<ChapterPack> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (adminToken?.trim()) headers['X-Admin-Token'] = adminToken.trim();
   const res = await fetch(`${API_BASE}/api/packs/compiled`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify(element),
   });
+  if (res.status === 403) {
+    throw new Error('Educator token required (403). Enter your ADMIN_TOKEN in Display & Audio.');
+  }
   if (!res.ok) throw new Error('Failed to save compiled element');
   const pack = (await res.json()) as ChapterPack;
   saveSingleCachedPack(pack);
