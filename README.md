@@ -54,7 +54,7 @@ When assistive technology encounters a circuit diagram, coordinate plot, or mult
 
   | Modality | Runs | Mean (Min–Max Range) — All Metrics Reported |
   | :--- | ---: | :--- |
-  | **Diagrams** | 33 | Node R `0.591 (0.0–1.0)`, Node P `0.627 (0.0–1.0)`, Role Acc `0.394 (0.0–1.0)`, BBox IoU `0.007 (0.0–0.072)`, Strict Edge F1 `0.020`, Matched Undirected Edge F1 `0.371 (0.0–1.0)`, **Directed Typed Edge F1 `0.244 (0.0–1.0)`**, Det-Gate Flagged **`17/33`** |
+  | **Diagrams** | 33 | Node R `0.591 (0.0–1.0)`, Node P `0.627 (0.0–1.0)`, Role Acc `0.394 (0.0–1.0)`, BBox IoU `0.007 (0.0–0.072)`, Strict Edge F1 `0.020`, Matched Undirected Edge F1 `0.371 (0.0–1.0)`, **Directed Typed Edge F1 `0.192 (0.0–1.0)`**, Det-Gate Flagged **`17/33`** |
   | **2D Plots** | 9 | Landmark R `0.667 (0.0–1.0)` (1-to-1), Landmark P `0.347 (0.0–0.5)`, Curve RMSE `1.371`, **NRMSE `0.208 (0.0–0.476)`** |
   | **Equations** | 15 | **SymPy Equivalence `0.800 (0.0–1.0)`** (`12/15` on `eval_20261219T141347Z`; in a follow-up targeted check after adding the `Tuple(...)` `±` prompt rule, `eq_4_4` scored **`3/3`** while `503 UNAVAILABLE` interrupted `41/63` of the full batch), Tree Node Ratio `0.729` |
   | **No-Visual Negatives** | 6 | **Abstention Rate `1.000`** (`6/6` prose pages rejected via `type="none"` without fabrication) |
