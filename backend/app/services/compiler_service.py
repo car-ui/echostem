@@ -34,7 +34,7 @@ CRITICAL RULES:
 3. Never hallucinate components not visible in the image. For any faint/uncertain label, set 'confidence' below 0.78 and 'needs_review': true.
 4. For 'diagram_graph': every node needs normalized x (0.0 left -> 1.0 right) and y (0.0 top -> 1.0 bottom) for stereo audio panning, plus bbox [x1,y1,x2,y2], and edges must reference exact node IDs using keys "from", "to", and "edge_type" (one of: current_flow, electrical_connection, measures_across, contains, anatomical_flow, structural_boundary, optical_ray).
 5. For 'plot_series': provide ordered (x, y) points covering the curve plus explicit landmarks (root, vertex_min, vertex_max, intercept).
-6. For 'equation_tree': provide 'latex', a valid Python/SymPy expression in 'sympy_raw' (e.g. "Eq(V, I*R)"), and a recursive 'root' tree breaking down LHS, fractions (numerator/denominator), roots, and powers with clear spoken text.
+6. For 'equation_tree': provide 'latex', a valid Python/SymPy expression in 'sympy_raw' (e.g. "Eq(V, I*R)"), and a recursive 'root' tree breaking down LHS, fractions (numerator/denominator), roots, and powers with clear spoken text. If the equation contains '±' (e.g. the Quadratic Formula), 'sympy_raw' MUST use Tuple(Eq(..., ... + ...), Eq(..., ... - ...)) so both branches are preserved!
 
 Return ONLY valid JSON matching the exact schema for the chosen type:
 
@@ -199,6 +199,9 @@ async def compile_stem_upload(
         schema_version="1.0",
         compiled_at=datetime.now(timezone.utc).isoformat(),
     )
+    from app.services.pack_store import pack_store
+
+    pack_store.register_temp_element(element)
     return CompileResponse(
         provider_used=provider_used,
         page_number=page_number,

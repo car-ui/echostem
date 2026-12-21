@@ -119,7 +119,7 @@ def score_diagram(gold: dict, pred: dict) -> dict[str, float]:
     strict_prec = tp_strict / len(p_edges_raw) if p_edges_raw else (1.0 if not g_edges_raw else 0.0)
     strict_f1 = (2 * strict_prec * strict_rec / (strict_prec + strict_rec)) if (strict_prec + strict_rec) > 0 else 0.0
 
-    # Matched-pair undirected endpoint edge scoring (maps gold node IDs -> matched predicted node IDs)
+    # Matched-pair undirected endpoint edge scoring + directed typed matched-pair edge scoring
     g_pairs_mapped = {
         tuple(sorted((gold_to_pred_id.get(e.get("from") or e.get("source"), f"__unmatched_{e.get('from')}"), gold_to_pred_id.get(e.get("to") or e.get("target"), f"__unmatched_{e.get('to')}"))))
         for e in gold.get("edges", [])
@@ -133,6 +133,23 @@ def score_diagram(gold: dict, pred: dict) -> dict[str, float]:
     m_prec = tp_matched / len(p_pairs) if p_pairs else (1.0 if not g_pairs_mapped else 0.0)
     m_f1 = (2 * m_prec * m_rec / (m_prec + m_rec)) if (m_prec + m_rec) > 0 else 0.0
 
+    g_typed_mapped = {
+        (
+            gold_to_pred_id.get(e.get("from") or e.get("source"), f"__unmatched_{e.get('from')}"),
+            gold_to_pred_id.get(e.get("to") or e.get("target"), f"__unmatched_{e.get('to')}"),
+            e.get("edge_type"),
+        )
+        for e in gold.get("edges", [])
+    }
+    p_typed = {
+        (e.get("from") or e.get("source"), e.get("to") or e.get("target"), e.get("edge_type"))
+        for e in pred.get("edges", [])
+    }
+    tp_typed = len(g_typed_mapped & p_typed)
+    dt_rec = tp_typed / len(g_typed_mapped) if g_typed_mapped else (1.0 if not p_typed else 0.0)
+    dt_prec = tp_typed / len(p_typed) if p_typed else (1.0 if not g_typed_mapped else 0.0)
+    dt_f1 = (2 * dt_prec * dt_rec / (dt_prec + dt_rec)) if (dt_prec + dt_rec) > 0 else 0.0
+
     return {
         "node_recall": round(recall, 3),
         "node_precision": round(precision, 3),
@@ -142,6 +159,7 @@ def score_diagram(gold: dict, pred: dict) -> dict[str, float]:
         "matched_edge_precision": round(m_prec, 3),
         "matched_edge_recall": round(m_rec, 3),
         "matched_edge_f1": round(m_f1, 3),
+        "matched_typed_edge_f1": round(dt_f1, 3),
         "flagged_share": round(flagged, 3),
     }
 
@@ -169,23 +187,36 @@ def score_plot(gold: dict, pred: dict) -> dict[str, float]:
                         break
             sq_errs.append((gy - py) ** 2)
     rmse = math.sqrt(sum(sq_errs) / len(sq_errs)) if sq_errs else float("inf")
+    y_vals = [p["y"] for p in g_pts]
+    y_span = max(1e-6, (max(y_vals) - min(y_vals)) if y_vals else 1.0)
+    nrmse = (rmse / y_span) if math.isfinite(rmse) else float("inf")
 
+    # Enforce strict one-to-one landmark matching
     g_lm = [p for p in g_pts if p.get("landmark_kind")]
     p_lm = [p for p in p_pts if p.get("landmark_kind")]
+    matched_p_lm: set[int] = set()
     lm_hits = 0
     for gl in g_lm:
-        if any(
-            pl.get("landmark_kind") == gl.get("landmark_kind")
-            and abs(pl["x"] - gl["x"]) <= 0.3
-            and abs(pl["y"] - gl["y"]) <= 0.5
-            for pl in p_lm
-        ):
+        match_j = next(
+            (
+                j
+                for j, pl in enumerate(p_lm)
+                if j not in matched_p_lm
+                and pl.get("landmark_kind") == gl.get("landmark_kind")
+                and abs(pl["x"] - gl["x"]) <= 0.3
+                and abs(pl["y"] - gl["y"]) <= 0.5
+            ),
+            None,
+        )
+        if match_j is not None:
+            matched_p_lm.add(match_j)
             lm_hits += 1
     lm_rec = lm_hits / len(g_lm) if g_lm else 1.0
     lm_prec = lm_hits / len(p_lm) if p_lm else (1.0 if not g_lm else 0.0)
 
     return {
         "curve_rmse": round(rmse, 4) if math.isfinite(rmse) else -1.0,
+        "curve_nrmse": round(nrmse, 4) if math.isfinite(nrmse) else -1.0,
         "landmark_recall": round(lm_rec, 3),
         "landmark_precision": round(lm_prec, 3),
         "flagged_share": 1.0 if pred.get("needs_review") else 0.0,

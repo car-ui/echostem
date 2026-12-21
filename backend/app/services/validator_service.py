@@ -33,9 +33,20 @@ def _assert_safe_expression(expr: str) -> set[str]:
     if len(expr) > 400:
         raise ValueError("expression too long")
     tree = ast.parse(expr, mode="eval")
+    nodes = list(ast.walk(tree))
+    if len(nodes) > 120:
+        raise ValueError("expression AST exceeds node limit (120)")
+
+    def _ast_depth(n: ast.AST) -> int:
+        children = list(ast.iter_child_nodes(n))
+        return 1 + max((_ast_depth(c) for c in children), default=0)
+
+    if _ast_depth(tree) > 16:
+        raise ValueError("expression AST exceeds depth limit (16)")
+
     discovered_symbols: set[str] = set()
     ident_re = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
-    for node in ast.walk(tree):
+    for node in nodes:
         if isinstance(node, ast.Call):
             if not (isinstance(node.func, ast.Name) and node.func.id in _ALLOWED_FUNCS):
                 raise ValueError("function call not allowed in sympy_raw")
@@ -50,9 +61,17 @@ def _assert_safe_expression(expr: str) -> set[str]:
             if isinstance(node.value, bool) or not isinstance(node.value, (int, float)):
                 raise ValueError("only numeric constants allowed")
         elif isinstance(node, ast.BinOp) and isinstance(node.op, ast.Pow):
+            # Reject nested exponentiation (e.g. 2**(2**(2**12))) or non-simple exponents
+            for sub in ast.walk(node.right):
+                if isinstance(sub, ast.BinOp) and isinstance(sub.op, ast.Pow):
+                    raise ValueError("nested exponentiation is not allowed")
             if isinstance(node.right, ast.Constant) and isinstance(node.right.value, (int, float)):
                 if abs(node.right.value) > 12:
                     raise ValueError("exponent magnitude exceeds safe limit (12)")
+            elif isinstance(node.right, ast.UnaryOp) and isinstance(node.right.right if hasattr(node.right, 'right') else node.right.operand, ast.Constant):
+                pass
+            else:
+                raise ValueError("exponent must be a simple numeric constant <= 12")
         elif not isinstance(
             node,
             (ast.Expression, ast.BinOp, ast.UnaryOp, ast.Load, ast.Add, ast.Sub,
@@ -360,6 +379,12 @@ def validate_equation_tree(eq_tree: EquationTree) -> EquationTree:
             parsed = sympify(raw_expr, locals=local_ns)
             sympy_ok = parsed is not None
             sympy_repr = str(parsed)
+            # Cross-representation check: if LaTeX has ± / \pm, sympy_raw must encode multiple branches (Tuple)
+            if ("\\pm" in eq_tree.latex or "±" in eq_tree.latex) and not raw_expr.startswith("Tuple("):
+                warnings.append(
+                    "MISSING_PM_BRANCH: LaTeX contains '±' but sympy_raw encodes only a single branch instead of Tuple(...)."
+                )
+                eq_tree.needs_review = True
         except Exception as exc:
             warnings.append(f"SymPy parsing failed for '{raw_expr}': {exc}")
             eq_tree.needs_review = True

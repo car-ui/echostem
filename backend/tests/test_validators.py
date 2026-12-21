@@ -188,3 +188,23 @@ def test_plot_equation_hint_residual_flags_review():
     res = validate_plot_series(plot)
     assert res.needs_review is True
     assert any("deviates from equation_hint" in w for w in res.validation.warnings)
+
+
+def test_equation_validator_flags_missing_pm_branch():
+    quad_single = EquationTree(
+        id="quad-single",
+        title=BilingualText(en="Quadratic", hi="द्विघात"),
+        latex=r"x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}",
+        sympy_raw="Eq(x, (-b + sqrt(b**2 - 4*a*c)) / (2*a))",
+        summary=BilingualText(en="Summary", hi="सारांश"),
+        static_alt_text=BilingualText(en="Alt", hi="ऑल्ट"),
+        root=EquationNode(
+            id="r",
+            kind="equality",
+            label=BilingualText(en="x", hi="x"),
+            spoken=BilingualText(en="x", hi="x"),
+        ),
+    )
+    res = validate_equation_tree(quad_single)
+    assert res.needs_review is True
+    assert any("MISSING_PM_BRANCH" in w for w in res.validation.warnings)

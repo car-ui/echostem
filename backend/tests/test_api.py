@@ -217,6 +217,38 @@ def test_upload_magic_bytes_out_of_range_page_and_tts_rate_validation():
     )
     assert forged_resp.status_code == 400
 
+    # Missing pack_id must also be rejected with 400 (no unauthenticated client-element bypass)
+    no_pack_resp = client.post(
+        "/api/tutor/ask",
+        json={
+            "element": elec["elements"][0],
+            "focused_node_id": "battery",
+            "language": "en",
+            "question": "What is this?",
+            "history": [],
+        },
+    )
+    assert no_pack_resp.status_code == 400
+
+    # Temporary compiled element registered server-side works via pack_id='__temp__'
+    from app.models.schemas import DiagramGraph
+    from app.services.pack_store import pack_store
+
+    temp_el = DiagramGraph.model_validate(dict(elec["elements"][0], id="temp_compiled_01"))
+    pack_store.register_temp_element(temp_el)
+    temp_resp = client.post(
+        "/api/tutor/ask",
+        json={
+            "pack_id": "__temp__",
+            "element": temp_el.model_dump(by_alias=True),
+            "focused_node_id": "battery",
+            "language": "en",
+            "question": "What is this?",
+            "history": [],
+        },
+    )
+    assert temp_resp.status_code == 200
+
 
 def test_tutor_distinguishes_battery_resistor_and_voltmeter_removal(monkeypatch):
     from app.config import settings
@@ -474,13 +506,29 @@ def test_eval_scorer_gold_vs_gold():
         gtype = gold.get("type")
         if gtype == "diagram_graph":
             m = eval_run.score_diagram(gold, gold)
-            assert m["node_recall"] == 1.0 and m["matched_edge_f1"] == 1.0
+            assert m["node_recall"] == 1.0 and m["matched_edge_f1"] == 1.0 and m["matched_typed_edge_f1"] == 1.0
         elif gtype == "plot_series":
             m = eval_run.score_plot(gold, gold)
-            assert m["curve_rmse"] == 0.0 and m["landmark_recall"] == 1.0
+            assert m["curve_rmse"] == 0.0 and m["curve_nrmse"] == 0.0 and m["landmark_recall"] == 1.0
         elif gtype == "equation_tree":
             m = eval_run.score_equation(gold, gold)
             assert m["sympy_equivalent"] == 1.0
+
+    # Benchmark rejects email/PII in participant_code
+    bad_bench = client.post(
+        "/api/audit/benchmarks",
+        json={
+            "participant_code": "student@example.com",
+            "pack_id": "ncert-10-electricity",
+            "mode": "echostem_spatial",
+            "language": "en",
+            "total_questions": 3,
+            "correct_answers": 2,
+            "total_time_sec": 30.0,
+            "cognitive_load_rating": 2,
+        },
+    )
+    assert bad_bench.status_code == 422
 
     # Algebraic equivalence check: Eq(I, V/R) == Eq(V, I*R)
     assert eval_run.score_equation(

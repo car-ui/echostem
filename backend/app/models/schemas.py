@@ -342,7 +342,13 @@ class PdfAuditReport(BaseModel):
 
 
 class BenchmarkRunCreate(BaseModel):
-    participant_code: str = Field(default="P-Anon", max_length=32)
+    participant_code: str = Field(
+        default="P-01",
+        min_length=2,
+        max_length=24,
+        pattern=r"^[A-Za-z0-9_-]{2,24}$",
+        description="Anonymous alphanumeric tester code (no emails or names)",
+    )
     pack_id: str
     mode: Literal["control_static_alt", "echostem_spatial"]
     language: LanguageCode = "en"

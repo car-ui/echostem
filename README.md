@@ -49,7 +49,7 @@ When assistive technology encounters a circuit diagram, coordinate plot, or mult
 
 ## Evidence
 
-- **Automated tests:** Backend `pytest -v` (`29` tests covering API contracts, auth `403` + placeholder rejection, rate limits `429`, oversized history `422`, AST-safe SymPy security, circuit consistency, unit sanity, compiler `"none"` abstention, overlay persistence, gold-vs-gold eval scoring, and Hindi tutor semantics) + frontend `npx tsc --noEmit && npm run build` (including `temml` LaTeX → MathML).
+- **Automated tests:** Backend `pytest -v` (`31` tests covering API contracts, auth `403` + placeholder rejection, rate limits `429`, oversized history `422`, AST-safe SymPy security including nested-exponentiation DoS, `MISSING_PM_BRANCH` check, strict canonical tutor lookup + `__temp__`, circuit consistency, unit sanity, compiler `"none"` abstention, overlay persistence, gold-vs-gold eval scoring, and Hindi tutor semantics) + frontend `npx tsc --noEmit && npm run build` (including `temml` LaTeX → MathML).
 - **Compiler evaluation harness (honest full metrics, 3× repeats + abstention):** Reproducible scorer in [eval/run.py](eval/run.py) ([methodology](eval/README.md) · [figure fetch script](eval/fetch_figures.py) · [auto-generated results](eval/RESULTS.md) · [raw predictions JSON](eval/results/eval_20261219T141347Z.json)). Evaluated live (`gemini:gemini-2.5-flash`) across **21 audited NCERT cases × 3 repeats = 63 runs** (`5.09 s` mean latency):
 
   | Modality | Runs | Mean (Min–Max Range) — All Metrics Reported |
@@ -113,7 +113,7 @@ flowchart LR
 | `POST` | `/api/tutor/ask` | Node-focused bilingual Socratic response (canonical server-side element lookup; HTTP `400` on invalid focus ID) |
 | `POST` | `/api/tts` | Neural `en-IN` / `hi-IN` speech with regex-validated rate and atomic disk cache (`200`-clip cap) |
 | `POST` | `/api/audit/pdf` | Heuristic PDF visual accessibility triage (`50`-page cap, thread-pool execution) |
-| `GET/POST/DELETE` | `/api/audit/benchmarks` | Prototype task-trial logger, weighted aggregates, CSV export (`DELETE` guarded by `ADMIN_TOKEN` / disabled in `production`) |
+| `GET/POST/DELETE` | `/api/audit/benchmarks` | Prototype task-trial logger, weighted aggregates, CSV export (`DELETE` guarded by `X-Admin-Token`) |
 
 ---
 
@@ -159,7 +159,7 @@ Open **`http://localhost:5173`** (or run `.\start_dev.ps1` from the repo root on
 
 ### 3. Tests & Type-Checks
 ```powershell
-# Backend (26 automated tests)
+# Backend (31 automated tests)
 cd backend
 .\.venv\Scripts\pip install -r requirements-dev.txt
 .\.venv\Scripts\pytest.exe -v
@@ -193,7 +193,7 @@ npx tsc --noEmit && npm run build
 - **Offline vs. online capabilities:** *Offline* supports navigating saved chapter packs (cached in IndexedDB via **Save chapter offline**), spatial tones, pitch sweeps, and browser speech synthesis fallback. *Online* is required for live multimodal compilation, cloud LLM tutoring, neural `edge-tts`, and network-backed browser speech recognition.
 - **Heuristic PDF triage:** The PDF triage tool counts embedded/vector figures, `/Alt` tags, and math-pattern anomalies as a diagnostic proxy. It does **not** report a measured screen-reader accessibility percentage.
 - **Evaluation status:** The *Prototype Evaluation Runner* collects anonymous timed task trials and computes weighted accuracy (`sum(correct) / sum(total)`). Structured usability sessions with blind and low-vision learners on NVDA/TalkBack are required before claiming learning gains.
-- **Privacy, storage & NCERT attribution:** No student accounts or PII are required. When live compilation or tutoring is enabled, uploaded pages and typed/transcribed questions are sent to the configured LLM provider. The application stores semantic descriptions (not textbook PDFs); cropped Class 10 figures in `eval/figures/` are sourced from public NCERT textbooks (`ncert.nic.in`, 2024–26 Edition) solely for non-commercial accessibility evaluation. Persistence uses atomic local JSON files intended for single-user prototype execution.
+- **Privacy, TTS & NCERT attribution:** No student accounts or PII are required (`participant_code` enforces anonymous alphanumeric IDs `^[A-Za-z0-9_-]{2,24}$`). When live compilation or tutoring is enabled, uploaded pages and typed/transcribed questions are sent to the configured LLM provider. When neural speech (`edge-tts`) is enabled, spoken text is sent to Microsoft Edge's external TTS endpoint and cached as hashed `.mp3` clips under `/audio/` (200-clip FIFO cap; use **Screen reader only** voice mode to disable internal TTS). The repo stores semantic descriptions, not textbook PDFs; `eval/fetch_figures.py` downloads public NCERT Class 10 chapters (`ncert.nic.in`) locally for non-commercial evaluation. Persistence uses atomic local JSON files intended for single-user prototype execution.
 - **Tested environment:** Windows 11, Python 3.11.9, Node v25.3.0, Chromium/Edge desktop (`1280×800`) and mobile viewport (`420×800`).
 
 ---

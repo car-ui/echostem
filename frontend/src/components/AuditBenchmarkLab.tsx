@@ -158,8 +158,8 @@ export const AuditBenchmarkLab: React.FC<Props> = ({ packs, language, onAnnounce
         </div>
         <p className="meta" style={{ fontSize: '.82rem' }}>
           {hi
-            ? 'शामिल अध्याय इस प्रोटोटाइप के लिए संकलित और जाँचे गए हैं। उनके “आज” के आँकड़े मूल PDF पृष्ठों की स्क्रीन-रीडर जाँच से लिए गए हैं।'
-            : 'Bundled chapters were compiled and checked by hand for this prototype. Their “today” figures come from a screen-reader pass over the original PDF pages.'}
+            ? 'शामिल अध्याय इस प्रोटोटाइप के लिए संकलित और जाँचे गए हैं। उनके “आज” के आँकड़े मूल PDF पृष्ठों के टेक्स्ट-लेयर निष्कर्षण पर आधारित हैं (NVDA/TalkBack परीक्षण लंबित)।'
+            : 'Bundled chapters were authored and checked for this prototype. Their “today” baseline strings reflect raw untagged PDF text extraction (live NVDA/TalkBack testing pending).'}
         </p>
       </section>
 
@@ -167,7 +167,7 @@ export const AuditBenchmarkLab: React.FC<Props> = ({ packs, language, onAnnounce
         <div className="row-between">
           <div>
             <h3 id="trial-h" style={{ fontSize: '1.2rem' }}>
-              {hi ? '2. प्रोटोटाइप मूल्यांकन रनर (नियंत्रित तुलना)' : '2. Prototype Evaluation Runner (Controlled Comparison)'}
+              {hi ? '2. प्रोटोटाइप कार्य तुलना (प्रारंभिक)' : '2. Formative Task Comparison (Uncontrolled Prototype)'}
             </h3>
             <p className="meta" style={{ marginTop: '.2rem' }}>
               {hi

@@ -24,8 +24,10 @@ cd backend
 ```
 
 ## Metrics Reported
-- **Node Recall & Precision** (fuzzy normalized English label match + bbox IoU `>= 0.30`)
-- **Edge Accuracy** (exact `(source, target, edge_type)` match)
-- **Equation SymPy Equivalence** (`simplify(lhs_gold - lhs_pred) == 0` when both parse)
-- **Flagged Share** (% of nodes flagged `needs_review` — used to check the `0.80` confidence threshold)
+- **Node Recall & Precision** (fuzzy normalized English label match `>= 0.55`, with **Mean BBox IoU** reported separately)
+- **Matched-Pair Edge F1** (both undirected endpoint F1 and **directed typed edge F1** `(src, dst, edge_type)`)
+- **2D Plot NRMSE & 1-to-1 Landmark Recall/Precision** (axis-range normalized RMSE + strict 1-to-1 landmark matching)
+- **Equation SymPy Equivalence** (AST-safe symbolic equality across single and `Tuple` multi-branch equations)
+- **Flagged Share** (% flagged by deterministic gate or model confidence)
+- **No-Visual Abstention Rate** (% of prose-only negative pages rejected via `type="none"` without fabrication)
 - **Latency (s/figure)**

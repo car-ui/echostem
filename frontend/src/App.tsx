@@ -626,7 +626,7 @@ export function App() {
 
               {activeElement && (
                 <SocraticTutorPanel
-                  packId={activePack.id}
+                  packId={customElement ? '__temp__' : activePack.id}
                   element={activeElement}
                   focusedNodeId={focusedNodeId}
                   focusedLabel={focusedLabel}

@@ -36,8 +36,8 @@ export const CompilerStudio: React.FC<Props> = ({ language, adminToken, onOpenCo
             ? 'डेमो नमूना दिखाया गया है। यह आपके अपलोड से नहीं पढ़ा गया।'
             : 'Demo sample shown. It was not read from your upload.'
           : hi
-          ? `संकलित: ${r.element.title.hi}। ${r.audit_after_pct}% नोड बिना चेतावनी के (मानव स्रोत जाँच आवश्यक)।`
-          : `Compiled: ${r.element.title.en}. ${r.audit_after_pct}% nodes unflagged (human source review required).`
+          ? `संकलित: ${r.element.title.hi}। संरचनात्मक जाँच पूर्ण (मानव स्रोत समीक्षा आवश्यक)।`
+          : `Compiled: ${r.element.title.en}. Structural check passed — human source review required.`
       );
     } catch (err) {
       const m = err instanceof Error ? err.message : hi ? 'संकलन विफल रहा' : 'Compilation failed';

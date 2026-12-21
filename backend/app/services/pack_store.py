@@ -27,7 +27,21 @@ class PackStore:
         self.overlays_dir = overlays_dir if overlays_dir is not None else (PACK_OVERLAYS_DIR if packs_dir == NCERT_PACKS_DIR else packs_dir)
         self._lock = threading.Lock()
         self._cache: dict[str, ChapterPack] = {}
+        self._temp_elements: dict[str, StemElement] = {}
         self.reload()
+
+    def register_temp_element(self, element: StemElement) -> None:
+        """Store a server-compiled temporary element (bounded FIFO) for canonical tutor lookup."""
+        with self._lock:
+            if len(self._temp_elements) >= 100:
+                oldest = next(iter(self._temp_elements))
+                del self._temp_elements[oldest]
+            self._temp_elements[element.id] = validate_stem_element(element.model_copy(deep=True))
+
+    def get_temp_element(self, element_id: str) -> Optional[StemElement]:
+        with self._lock:
+            el = self._temp_elements.get(element_id)
+            return el.model_copy(deep=True) if el else None
 
     def reload(self) -> None:
         with self._lock:
