@@ -17,8 +17,6 @@ export const CompilerStudio: React.FC<Props> = ({ language, adminToken, onOpenCo
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<CompileResponse | null>(null);
-  const [selectedBboxNode, setSelectedBboxNode] = useState<string | null>(null);
-  const [showBoxes, setShowBoxes] = useState(false);
   const hi = language === 'hi';
 
   const submit = async (e: React.FormEvent) => {
@@ -130,76 +128,7 @@ export const CompilerStudio: React.FC<Props> = ({ language, adminToken, onOpenCo
                       alt={hi ? 'अपलोड किए गए पृष्ठ का पूर्वावलोकन' : 'Preview of the page you uploaded'}
                       style={{ display: 'block', width: 'auto', maxWidth: '100%', maxHeight: 320, height: 'auto' }}
                     />
-                    {result.element.type === 'diagram_graph' && showBoxes && (
-                      <svg
-                        viewBox="0 0 100 100"
-                        preserveAspectRatio="none"
-                        aria-hidden="true"
-                        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
-                      >
-                        {result.element.nodes.map((node, idx) => {
-                          const [x1, y1, x2, y2] = node.bbox;
-                          const active = selectedBboxNode === node.id;
-                          return (
-                            <g
-                              key={node.id}
-                              style={{ cursor: 'pointer' }}
-                              onClick={() => setSelectedBboxNode((cur) => (cur === node.id ? null : node.id))}
-                            >
-                              <rect
-                                x={x1 * 100}
-                                y={y1 * 100}
-                                width={Math.max(2, (x2 - x1) * 100)}
-                                height={Math.max(2, (y2 - y1) * 100)}
-                                fill={active ? 'rgba(29, 78, 216, 0.24)' : node.needs_review ? 'rgba(180, 83, 9, 0.14)' : 'rgba(29, 78, 216, 0.08)'}
-                                stroke={node.needs_review ? '#b45309' : '#1d4ed8'}
-                                strokeWidth={active ? 1.0 : 0.5}
-                                rx={0.6}
-                              />
-                              <text
-                                x={x1 * 100 + 0.8}
-                                y={Math.max(3, y1 * 100 + 2.8)}
-                                fontSize="2.8"
-                                fontWeight={700}
-                                fill={node.needs_review ? '#92400e' : '#1e3a8a'}
-                              >
-                                {idx + 1}
-                              </text>
-                            </g>
-                          );
-                        })}
-                      </svg>
-                    )}
                   </div>
-                </div>
-              )}
-              {result.element.type === 'diagram_graph' && (
-                <div className="stack" style={{ marginTop: '.6rem', gap: '.45rem' }}>
-                  <label className="meta" style={{ display: 'inline-flex', alignItems: 'center', gap: '.4rem', fontSize: '.82rem', cursor: 'pointer' }}>
-                    <input type="checkbox" checked={showBoxes} onChange={(e) => setShowBoxes(e.target.checked)} />
-                    {hi
-                      ? 'मॉडल-प्रस्तावित बॉक्स दिखाएँ (असत्यापित — स्थिति की जाँच करें)'
-                      : 'Show model-proposed boxes (experimental — verify positions)'}
-                  </label>
-                  {showBoxes && (
-                    <div className="row" style={{ flexWrap: 'wrap', gap: '.35rem' }}>
-                      {[...result.element.nodes]
-                        .map((node, origIdx) => ({ node, origIdx }))
-                        .sort((a, b) => Number(Boolean(b.node.needs_review)) - Number(Boolean(a.node.needs_review)))
-                        .map(({ node, origIdx }) => (
-                          <button
-                            key={node.id}
-                            type="button"
-                            className="btn btn-sm"
-                            aria-pressed={selectedBboxNode === node.id}
-                            style={node.needs_review ? { borderColor: 'var(--warn)', color: 'var(--warn)' } : undefined}
-                            onClick={() => setSelectedBboxNode((cur) => (cur === node.id ? null : node.id))}
-                          >
-                            {origIdx + 1}. {node.label[language]}{node.needs_review ? ' ⚠' : ''}
-                          </button>
-                        ))}
-                    </div>
-                  )}
                 </div>
               )}
             </div>

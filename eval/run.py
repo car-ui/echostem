@@ -294,6 +294,9 @@ def _mean(vals: list[float]) -> float:
     return round(sum(vals) / len(vals), 3) if vals else 0.0
 
 
+SCORER_VERSION = "2.1"
+
+
 def _range_str(vals: list[float]) -> str:
     if not vals:
         return "0.0"
@@ -306,20 +309,26 @@ def generate_results_markdown(rows: list[dict], stamp: str, json_rel: str) -> st
     plots = [r for r in rows if r["type"] == "plot_series"]
     eqs = [r for r in rows if r["type"] == "equation_tree"]
     negs = [r for r in rows if r["type"] == "none"]
+    pos_runs = diags + plots + eqs
+    false_abstains = sum(1 for r in pos_runs if "Abstained:" in str(r.get("error", "")))
+    false_abstain_pct = round(100.0 * false_abstains / max(1, len(pos_runs)), 1)
+    scorer_ver = rows[0].get("scorer_version", SCORER_VERSION) if rows else SCORER_VERSION
 
     lines = [
         "# Compiler Evaluation Results (Auto-Generated from Raw JSON)",
         "",
-        f"**Run timestamp:** `{stamp}` · **Model:** `{rows[0]['provider'] if rows else 'unknown'}` · **Runs:** `{len(rows)}` (`{len({r['figure'] for r in rows})}` audited cases) · **Raw JSON:** [{json_rel}]({json_rel})",
+        f"**Run timestamp:** `{stamp}` · **Scorer version:** `{scorer_ver}` · **Model:** `{rows[0]['provider'] if rows else 'unknown'}` · **Runs:** `{len(rows)}` (`{len({r['figure'] for r in rows})}` audited cases) · **Raw JSON:** [{json_rel}]({json_rel})",
         "",
         "## Aggregate Metrics — Mean (Min–Max Range Across Repeats)",
         "",
         "| Modality | Runs | Mean Latency | Primary Measured Metrics |",
         "| :--- | ---: | ---: | :--- |",
-        f"| **Diagrams** | {len(diags)} | {_mean([r['latency_sec'] for r in diags])}s | Node R `{_range_str([r['node_recall'] for r in diags])}`, Node P `{_range_str([r['node_precision'] for r in diags])}`, Role Acc `{_range_str([r['role_accuracy'] for r in diags])}`, Mean BBox IoU `{_range_str([r['mean_bbox_iou'] for r in diags])}`, Strict Edge F1 `{_range_str([r['strict_edge_f1'] for r in diags])}`, Matched Undirected Edge F1 `{_range_str([r['matched_edge_f1'] for r in diags])}`, **Directed Typed Edge F1 `{_range_str([r['matched_typed_edge_f1'] for r in diags])}`**, Det-Gate Flagged `{sum(1 for r in diags if r.get('det_flagged'))}/{len(diags)}` |",
+        f"| **Diagrams** | {len(diags)} | {_mean([r['latency_sec'] for r in diags])}s | Node R `{_range_str([r['node_recall'] for r in diags])}`, Node P `{_range_str([r['node_precision'] for r in diags])}`, Role Acc `{_range_str([r['role_accuracy'] for r in diags])}`, Strict Edge F1 `{_range_str([r['strict_edge_f1'] for r in diags])}`, Matched Undirected Edge F1 `{_range_str([r['matched_edge_f1'] for r in diags])}`, **Directed Typed Edge F1 `{_range_str([r['matched_typed_edge_f1'] for r in diags])}`**, Det-Gate Flagged `{sum(1 for r in diags if r.get('det_flagged'))}/{len(diags)}` |",
         f"| **2D Plots** | {len(plots)} | {_mean([r['latency_sec'] for r in plots])}s | Landmark R `{_range_str([r['landmark_recall'] for r in plots])}`, Landmark P `{_range_str([r['landmark_precision'] for r in plots])}`, Curve RMSE `{_range_str([r['curve_rmse'] for r in plots])}`, **NRMSE `{_range_str([r['curve_nrmse'] for r in plots])}`** |",
         f"| **Equations** | {len(eqs)} | {_mean([r['latency_sec'] for r in eqs])}s | **SymPy Equivalence `{_range_str([r['sympy_equivalent'] for r in eqs])}`**, Tree Node Ratio `{_range_str([r['tree_node_ratio'] for r in eqs])}`, Det-Gate Flagged `{sum(1 for r in eqs if r.get('det_flagged'))}/{len(eqs)}` |",
         f"| **No-Visual Negatives** | {len(negs)} | {_mean([r['latency_sec'] for r in negs])}s | **Abstention Rate `{_mean([r['abstained'] for r in negs])}`** (`{sum(1 for r in negs if r.get('abstained') == 1.0)}/{len(negs)}` prose pages rejected without fabrication) |",
+        "",
+        f"**Positive-Crop False Abstention Rate:** `{false_abstains}/{len(pos_runs)}` (`{false_abstain_pct}%`) · *Note: positive runs that abstained or errored are scored `0.0` in the aggregates above.*",
         "",
         "## Per-Run Measured Results",
         "",
@@ -328,7 +337,10 @@ def generate_results_markdown(rows: list[dict], stamp: str, json_rel: str) -> st
     ]
     for r in rows:
         if r["type"] == "diagram_graph":
-            m = f"Node R `{r['node_recall']}`, P `{r['node_precision']}`, Role `{r['role_accuracy']}`, IoU `{r['mean_bbox_iou']}`, Edge F1 `{r['matched_edge_f1']}`, Typed Edge F1 `{r['matched_typed_edge_f1']}`"
+            if r.get("error"):
+                m = f"ERROR / ABSTAINED: `{r['error'][:80]}`"
+            else:
+                m = f"Node R `{r['node_recall']}`, P `{r['node_precision']}`, Role `{r['role_accuracy']}`, Edge F1 `{r['matched_edge_f1']}`, Typed Edge F1 `{r['matched_typed_edge_f1']}`"
         elif r["type"] == "plot_series":
             m = f"RMSE `{r['curve_rmse']}`, NRMSE `{r['curve_nrmse']}`, Landmark R `{r['landmark_recall']}`, P `{r['landmark_precision']}`"
         elif r["type"] == "equation_tree":
@@ -336,7 +348,17 @@ def generate_results_markdown(rows: list[dict], stamp: str, json_rel: str) -> st
         else:
             m = f"Abstained `{r['abstained']}` ({r.get('note', '')})"
         lines.append(f"| `{r['figure']}` | {r.get('repeat', 1)} | `{r['type']}` | {r['latency_sec']}s | {m} |")
-    lines.append("")
+
+    lines.extend([
+        "",
+        "## Failure Analysis & Weak Figures",
+        "",
+        "- **Directed Typed Edge F1 & Role Accuracy:** Edge connectivity and component-role typing remain the weakest diagram metrics. Models frequently omit `direction` or collapse specific roles (`meter`, `resistor`, `chamber`) into generic labels, so educator review remains mandatory before classroom use.",
+        "- **2D Plot Scale & Landmarks (`fig_2_1_linear_graph.png`):** On textbook coordinate grids without dense tick labels, sampled `(x, y)` points drift in scale (elevating NRMSE) and key landmarks (intercepts/slope endpoints) are inconsistently detected across repeats.",
+        "- **BBox Localization Dropped:** Model-predicted normalized bounding boxes (`mean_bbox_iou` ~`0.007` in prior runs) do not reliably align with component positions; the experimental bbox overlay was removed from Compiler Studio.",
+        "- **Deterministic Gate Scope:** Structural checks catch missing `±` branches (`MISSING_PM_BRANCH`), invalid ASTs, and disconnected/isolated graph nodes, but passing the gate does not verify semantic faithfulness to the source textbook figure.",
+        "",
+    ])
     return "\n".join(lines)
 
 
@@ -362,16 +384,16 @@ async def run_eval(figures_dir: Path, gold_dir: Path, out_dir: Path, repeats: in
                     resp = await compile_stem_upload(fig_path.read_bytes(), fig_path.name, page_number=1, target_type=req_type)
                     elapsed = round(time.perf_counter() - t0, 2)
                     pred = resp.element.model_dump(by_alias=True)
-                    rows.append({"figure": fig_path.name, "repeat": rep, "type": "none", "provider": resp.provider_used, "latency_sec": elapsed, "abstained": 0.0, "note": f"fabricated {resp.element.type}", "pred": pred})
+                    rows.append({"figure": fig_path.name, "repeat": rep, "type": "none", "scorer_version": SCORER_VERSION, "provider": resp.provider_used, "latency_sec": elapsed, "abstained": 0.0, "note": f"fabricated {resp.element.type}", "pred": pred})
                     print(f"[done] {fig_path.name} (r{rep}/{repeats}, {elapsed}s): fabricated {resp.element.type}")
                 except ValueError as exc:
                     elapsed = round(time.perf_counter() - t0, 2)
                     ok = 1.0 if "Abstained:" in str(exc) else 0.0
-                    rows.append({"figure": fig_path.name, "repeat": rep, "type": "none", "provider": "gemini", "latency_sec": elapsed, "abstained": ok, "note": str(exc)[:100], "pred": None})
+                    rows.append({"figure": fig_path.name, "repeat": rep, "type": "none", "scorer_version": SCORER_VERSION, "provider": "gemini", "latency_sec": elapsed, "abstained": ok, "note": str(exc)[:100], "pred": None})
                     print(f"[done] {fig_path.name} (r{rep}/{repeats}, {elapsed}s): abstained={ok}")
                 except Exception as exc:
                     elapsed = round(time.perf_counter() - t0, 2)
-                    rows.append({"figure": fig_path.name, "repeat": rep, "type": "none", "provider": "gemini", "latency_sec": elapsed, "abstained": 0.0, "note": f"error: {type(exc).__name__}", "pred": None})
+                    rows.append({"figure": fig_path.name, "repeat": rep, "type": "none", "scorer_version": SCORER_VERSION, "provider": "gemini", "latency_sec": elapsed, "abstained": 0.0, "note": f"error: {type(exc).__name__}", "pred": None})
                     print(f"[err ] {fig_path.name} (r{rep}/{repeats}, {elapsed}s): {exc}")
             else:
                 try:
@@ -385,15 +407,20 @@ async def run_eval(figures_dir: Path, gold_dir: Path, out_dir: Path, repeats: in
                         metrics = score_plot(gold, pred)
                     else:
                         metrics = score_diagram(gold, pred)
-                    rows.append({"figure": fig_path.name, "repeat": rep, "type": g_type, "provider": resp.provider_used, "latency_sec": elapsed, "det_flagged": det_flagged, **metrics, "pred": pred})
+                    rows.append({"figure": fig_path.name, "repeat": rep, "type": g_type, "scorer_version": SCORER_VERSION, "provider": resp.provider_used, "latency_sec": elapsed, "det_flagged": det_flagged, **metrics, "pred": pred})
                     print(f"[done] {fig_path.name} (r{rep}/{repeats}, {elapsed}s): {metrics}")
                 except Exception as exc:
                     elapsed = round(time.perf_counter() - t0, 2)
                     zero = {"sympy_equivalent": 0.0, "tree_node_ratio": 0.0, "flagged_share": 1.0} if g_type == "equation_tree" else {"curve_rmse": -1.0, "curve_nrmse": -1.0, "landmark_recall": 0.0, "landmark_precision": 0.0, "flagged_share": 1.0} if g_type == "plot_series" else {"node_recall": 0.0, "node_precision": 0.0, "role_accuracy": 0.0, "mean_bbox_iou": 0.0, "strict_edge_f1": 0.0, "matched_edge_precision": 0.0, "matched_edge_recall": 0.0, "matched_edge_f1": 0.0, "matched_typed_edge_f1": 0.0, "flagged_share": 1.0}
-                    rows.append({"figure": fig_path.name, "repeat": rep, "type": g_type, "provider": "gemini", "latency_sec": elapsed, "det_flagged": True, "error": str(exc)[:120], **zero, "pred": None})
+                    rows.append({"figure": fig_path.name, "repeat": rep, "type": g_type, "scorer_version": SCORER_VERSION, "provider": "gemini", "latency_sec": elapsed, "det_flagged": True, "error": str(exc)[:120], **zero, "pred": None})
                     print(f"[err ] {fig_path.name} (r{rep}/{repeats}, {elapsed}s): {exc}")
             if delay > 0:
                 await asyncio.sleep(delay)
+
+    quota_errors = sum(1 for r in rows if "429" in str(r.get("error", "")) or "RESOURCE_EXHAUSTED" in str(r.get("error", "")) or "ResourceExhausted" in str(r.get("note", "")))
+    if rows and quota_errors * 2 >= len(rows):
+        print(f"Aborting write: {quota_errors}/{len(rows)} runs failed with 429/quota errors; keeping existing RESULTS.md.")
+        return 2
 
     out_dir.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
@@ -405,6 +432,30 @@ async def run_eval(figures_dir: Path, gold_dir: Path, out_dir: Path, repeats: in
     return 0
 
 
+def rescore_json(json_path: Path, gold_dir: Path) -> int:
+    rows = json.loads(json_path.read_text(encoding="utf-8"))
+    for r in rows:
+        r["scorer_version"] = SCORER_VERSION
+        if r.get("pred") is None or r.get("type") == "none":
+            continue
+        stem = Path(r["figure"]).stem
+        gf = gold_dir / f"{stem}.json"
+        if not gf.exists():
+            continue
+        gold = json.loads(gf.read_text(encoding="utf-8"))
+        if r["type"] == "equation_tree":
+            r.update(score_equation(gold, r["pred"]))
+        elif r["type"] == "plot_series":
+            r.update(score_plot(gold, r["pred"]))
+        else:
+            r.update(score_diagram(gold, r["pred"]))
+    stamp = json_path.stem.replace("eval_", "")
+    md_path = json_path.parent.parent / "RESULTS.md"
+    md_path.write_text(generate_results_markdown(rows, stamp, f"results/{json_path.name}"), encoding="utf-8")
+    print(f"Rescored {len(rows)} row(s) from {json_path.name} with scorer_version={SCORER_VERSION} -> {md_path}")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Evaluate EchoSTEM visual compiler against gold NCERT JSONs.")
     parser.add_argument("--figures", type=Path, default=Path(__file__).parent / "figures")
@@ -412,7 +463,10 @@ def main() -> int:
     parser.add_argument("--out", type=Path, default=Path(__file__).parent / "results")
     parser.add_argument("--repeats", type=int, default=1)
     parser.add_argument("--delay", type=float, default=4.2)
+    parser.add_argument("--rescore", type=Path, default=None, help="Re-score an existing eval JSON into RESULTS.md without calling the LLM.")
     args = parser.parse_args()
+    if args.rescore is not None:
+        return rescore_json(args.rescore, args.gold)
     return asyncio.run(run_eval(args.figures, args.gold, args.out, repeats=max(1, args.repeats), delay=max(0.0, args.delay)))
 
 
