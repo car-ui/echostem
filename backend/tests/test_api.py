@@ -289,11 +289,29 @@ def test_benchmark_recording_and_csv_export(tmp_path, monkeypatch):
     monkeypatch.setattr(benchmark_service, "RUNS_FILE", tmp_path / "runs.json")
     monkeypatch.setattr(settings, "admin_token", "test-secret")
 
-    # Unauthenticated DELETE must be rejected
+    # Unauthenticated POST and DELETE must both be rejected
     assert client.delete("/api/audit/benchmarks").status_code == 403
+    assert (
+        client.post(
+            "/api/audit/benchmarks",
+            json={
+                "participant_code": "T-01",
+                "pack_id": "ncert-10-electricity",
+                "mode": "control_static_alt",
+                "language": "hi",
+                "total_questions": 3,
+                "correct_answers": 1,
+                "total_time_sec": 95.0,
+                "cognitive_load_rating": 5,
+            },
+        ).status_code
+        == 403
+    )
 
+    auth = {"X-Admin-Token": "test-secret"}
     r1 = client.post(
         "/api/audit/benchmarks",
+        headers=auth,
         json={
             "participant_code": "T-01",
             "pack_id": "ncert-10-electricity",
@@ -309,6 +327,7 @@ def test_benchmark_recording_and_csv_export(tmp_path, monkeypatch):
 
     r2 = client.post(
         "/api/audit/benchmarks",
+        headers=auth,
         json={
             "participant_code": "T-01",
             "pack_id": "ncert-10-electricity",
@@ -491,10 +510,11 @@ def test_pack_store_overlay_persists_across_reload(tmp_path):
     assert r3.teacher_verified is True
 
 
-def test_eval_scorer_gold_vs_gold():
+def test_eval_scorer_gold_vs_gold(monkeypatch):
     import json
     import sys
     from pathlib import Path
+    from app.config import settings
 
     eval_dir = Path(__file__).resolve().parents[2] / "eval"
     if str(eval_dir) not in sys.path:
@@ -514,9 +534,11 @@ def test_eval_scorer_gold_vs_gold():
             m = eval_run.score_equation(gold, gold)
             assert m["sympy_equivalent"] == 1.0
 
-    # Benchmark rejects email/PII in participant_code
+    # Benchmark rejects email/PII in participant_code (when authenticated)
+    monkeypatch.setattr(settings, "admin_token", "valid-test-token-1234")
     bad_bench = client.post(
         "/api/audit/benchmarks",
+        headers={"X-Admin-Token": "valid-test-token-1234"},
         json={
             "participant_code": "student@example.com",
             "pack_id": "ncert-10-electricity",

@@ -126,6 +126,46 @@ def _measured_access_pct(element: StemElement) -> float:
     return 0.0 if element.needs_review else 100.0
 
 
+async def critique_compiled_element(
+    element: StemElement,
+    image_bytes: bytes,
+    mime_type: str = "image/png",
+) -> StemElement:
+    """Optional second-pass visual critique: ask the LLM what is missing or wrong and flag those parts."""
+    critique_prompt = (
+        "You are a strict STEM textbook QA reviewer. Compare the image with the extracted JSON below.\n"
+        "List any missing labeled parts, wrong values, or wrong connections/directions.\n"
+        'Return ONLY JSON: {"flagged_node_ids": ["id1"], "issues": ["short issue description"]}\n\n'
+        f"EXTRACTED JSON:\n{element.model_dump_json(by_alias=True)[:12000]}"
+    )
+    try:
+        crit, _ = await llm_provider.generate_json_from_image(
+            prompt=critique_prompt,
+            image_bytes=image_bytes,
+            mime_type=mime_type,
+        )
+    except Exception:
+        return element
+
+    issues = [str(x).strip() for x in (crit.get("issues") or []) if str(x).strip()]
+    flagged_ids = {str(x).strip() for x in (crit.get("flagged_node_ids") or []) if str(x).strip()}
+    if not issues and not flagged_ids:
+        return element
+
+    if isinstance(element, DiagramGraph):
+        for n in element.nodes:
+            if n.id in flagged_ids and not n.teacher_verified:
+                n.needs_review = True
+        element.validation.warnings.extend(f"AI_CRITIQUE_FLAG: {msg}" for msg in issues)
+        if "AI_CRITIQUE_FLAG" not in element.validation.warning_codes:
+            element.validation.warning_codes.append("AI_CRITIQUE_FLAG")
+        element.validation.requires_educator_review = True
+    else:
+        element.needs_review = True
+        element.validation.warnings.extend(f"AI_CRITIQUE_FLAG: {msg}" for msg in issues)
+    return element
+
+
 async def compile_stem_upload(
     file_bytes: bytes,
     filename: str,

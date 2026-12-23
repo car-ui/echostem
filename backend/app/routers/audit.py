@@ -55,7 +55,7 @@ async def list_benchmarks() -> BenchmarkAggregate:
     return get_benchmark_aggregate()
 
 
-@router.post("/benchmarks", response_model=BenchmarkRunRecord)
+@router.post("/benchmarks", response_model=BenchmarkRunRecord, dependencies=[Depends(require_admin_token)])
 async def create_benchmark(request: Request, payload: BenchmarkRunCreate) -> BenchmarkRunRecord:
     check_rate_limit(request, "audit_benchmark", 30)
     return record_benchmark_run(payload)

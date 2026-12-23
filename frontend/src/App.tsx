@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { SlidersHorizontal, VolumeX } from 'lucide-react';
-import { fetchChapterPacks, fetchHealth, verifyNodeLabel, verifyStemElement } from './api/client';
+import { fetchChapterPacks, fetchHealth, updateDiagramEdge, verifyNodeLabel, verifyStemElement } from './api/client';
 import { speechEngine } from './audio/speechEngine';
 import { spatialAudio } from './audio/spatialAudioEngine';
 import { saveSingleCachedPack } from './storage/offlineStore';
@@ -696,6 +696,19 @@ export function App() {
                   onFocusNode={setFocusedNodeId}
                   onAnnounce={setCaption}
                   onVerifyNode={!customElement ? handleVerifyNode : undefined}
+                  onUpdateEdge={!customElement ? async (edgeIdx, payload) => {
+                    try {
+                      const updated = await updateDiagramEdge(activePack.id, activeElement.id, edgeIdx, payload, adminToken);
+                      setPacks((prev) =>
+                        prev.map((p) =>
+                          p.id !== activePack.id ? p : { ...p, elements: p.elements.map((el) => (el.id === updated.id ? updated : el)) }
+                        )
+                      );
+                    } catch (err) {
+                      setCaption(err instanceof Error ? err.message : 'Failed to update edge.');
+                      throw err;
+                    }
+                  } : undefined}
                 />
               )}
               {activeElement?.type === 'plot_series' && (
@@ -802,6 +815,7 @@ export function App() {
           <AuditBenchmarkLab
             packs={packs}
             language={language}
+            adminToken={adminToken}
             onOpenExplorer={(pid) => {
               setSelectedPackId(pid);
               const p = packs.find((x) => x.id === pid);

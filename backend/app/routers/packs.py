@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from app.models.schemas import ChapterPack, DiagramGraph, ElementUpdateRequest, NodeUpdateRequest, StemElement
+from app.models.schemas import ChapterPack, DiagramGraph, EdgeUpdateRequest, ElementUpdateRequest, NodeUpdateRequest, StemElement
 from app.security import require_admin_token
 from app.services.pack_store import pack_store
 
@@ -38,6 +38,23 @@ async def verify_node(
     updated = pack_store.verify_diagram_node(pack_id, element_id, node_id, payload)
     if not updated:
         raise HTTPException(status_code=404, detail="Diagram element or node not found.")
+    return updated
+
+
+@router.patch(
+    "/{pack_id}/elements/{element_id}/edges/{edge_index}",
+    response_model=DiagramGraph,
+    dependencies=[Depends(require_admin_token)],
+)
+async def update_edge(
+    pack_id: str,
+    element_id: str,
+    edge_index: int,
+    payload: EdgeUpdateRequest,
+) -> DiagramGraph:
+    updated = pack_store.update_diagram_edge(pack_id, element_id, edge_index, payload)
+    if not updated:
+        raise HTTPException(status_code=404, detail="Diagram element or edge not found.")
     return updated
 
 

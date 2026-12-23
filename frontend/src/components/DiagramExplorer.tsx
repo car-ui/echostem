@@ -22,6 +22,15 @@ interface Props {
     role?: string,
     value?: string
   ) => Promise<void>;
+  onUpdateEdge?: (
+    edgeIndex: number,
+    payload: {
+      edge_type: 'current_flow' | 'electrical_connection' | 'measures_across' | 'contains' | 'anatomical_flow' | 'structural_boundary' | 'optical_ray';
+      direction: 'forward' | 'bidirectional';
+      relation_en: string;
+      relation_hi: string;
+    }
+  ) => Promise<void>;
 }
 
 const EDGE_TYPE_HI: Record<string, string> = {
@@ -35,13 +44,19 @@ const EDGE_TYPE_HI: Record<string, string> = {
 };
 
 export const DiagramExplorer: React.FC<Props> = ({
-  graph, language, curtainMode, onToggleCurtain, focusedNodeId, onFocusNode, onAnnounce, onVerifyNode,
+  graph, language, curtainMode, onToggleCurtain, focusedNodeId, onFocusNode, onAnnounce, onVerifyNode, onUpdateEdge,
 }) => {
   const [touring, setTouring] = useState(false);
   const tourCancelRef = useRef(false);
   const [branchIdx, setBranchIdx] = useState<number>(-1);
   const [verifying, setVerifying] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [editEdgeIdx, setEditEdgeIdx] = useState<number | null>(null);
+  const [edgeType, setEdgeType] = useState<'current_flow' | 'electrical_connection' | 'measures_across' | 'contains' | 'anatomical_flow' | 'structural_boundary' | 'optical_ray'>('electrical_connection');
+  const [edgeDir, setEdgeDir] = useState<'forward' | 'bidirectional'>('forward');
+  const [edgeRelEn, setEdgeRelEn] = useState('');
+  const [edgeRelHi, setEdgeRelHi] = useState('');
+  const [edgeErr, setEdgeErr] = useState<string | null>(null);
   const [editError, setEditError] = useState<string | null>(null);
   const [editEn, setEditEn] = useState('');
   const [editHi, setEditHi] = useState('');
@@ -439,10 +454,88 @@ export const DiagramExplorer: React.FC<Props> = ({
             {outgoing.length === 0 && <p className="meta">{t(language, 'endOfBranch')}</p>}
             {outgoing.map((e) => {
               const target = byId.get(e.to);
+              const globalIdx = graph.edges.indexOf(e);
+              const isEditingThis = editEdgeIdx === globalIdx;
               return target ? (
-                <button key={`out-${e.from}-${e.to}`} type="button" onClick={() => go(target)}>
-                  <span className="meta">{e.relation[language]}</span><br /><strong>{target.label[language]}</strong>
-                </button>
+                <div key={`out-${e.from}-${e.to}-${globalIdx}`} className="stack" style={{ gap: '.35rem' }}>
+                  <div className="row" style={{ gap: '.35rem', alignItems: 'stretch' }}>
+                    <button type="button" style={{ flex: 1 }} onClick={() => go(target)}>
+                      <span className="meta">{edgeTypeLabel(e.edge_type)} · {e.relation[language]}</span><br /><strong>{target.label[language]}</strong>
+                    </button>
+                    {onUpdateEdge && globalIdx >= 0 && (
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-quiet"
+                        aria-label={language === 'hi' ? `जुड़ाव संपादित करें: ${target.label.hi}` : `Edit connection to ${target.label.en}`}
+                        onClick={() => {
+                          if (isEditingThis) {
+                            setEditEdgeIdx(null);
+                          } else {
+                            setEditEdgeIdx(globalIdx);
+                            setEdgeType((e.edge_type || 'electrical_connection') as typeof edgeType);
+                            setEdgeDir(e.direction);
+                            setEdgeRelEn(e.relation.en);
+                            setEdgeRelHi(e.relation.hi);
+                            setEdgeErr(null);
+                          }
+                        }}
+                      >
+                        {language === 'hi' ? 'बदलें' : 'Edit'}
+                      </button>
+                    )}
+                  </div>
+                  {isEditingThis && onUpdateEdge && (
+                    <form
+                      className="stack"
+                      style={{ padding: '.6rem', border: '1px solid var(--line-strong)', borderRadius: '8px', background: 'var(--surface-2)', gap: '.4rem' }}
+                      onSubmit={async (ev) => {
+                        ev.preventDefault();
+                        setEdgeErr(null);
+                        try {
+                          await onUpdateEdge(globalIdx, {
+                            edge_type: edgeType,
+                            direction: edgeDir,
+                            relation_en: edgeRelEn.trim() || e.relation.en,
+                            relation_hi: edgeRelHi.trim() || e.relation.hi,
+                          });
+                          setEditEdgeIdx(null);
+                          onAnnounce(language === 'hi' ? 'जुड़ाव सहेजा गया।' : 'Connection updated.');
+                        } catch (err) {
+                          setEdgeErr(err instanceof Error ? err.message : 'Could not update connection.');
+                        }
+                      }}
+                    >
+                      {edgeErr && <p role="alert" className="note note-danger">{edgeErr}</p>}
+                      <label className="field">
+                        {language === 'hi' ? 'जुड़ाव प्रकार' : 'Edge type'}
+                        <select value={edgeType} onChange={(ev) => setEdgeType(ev.target.value as typeof edgeType)}>
+                          {(['current_flow', 'electrical_connection', 'measures_across', 'anatomical_flow', 'structural_boundary', 'optical_ray', 'contains'] as const).map((et) => (
+                            <option key={et} value={et}>{edgeTypeLabel(et)}</option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="field">
+                        {language === 'hi' ? 'दिशा' : 'Direction'}
+                        <select value={edgeDir} onChange={(ev) => setEdgeDir(ev.target.value as typeof edgeDir)}>
+                          <option value="forward">{language === 'hi' ? 'एकदिशीय (आगे)' : 'Forward'}</option>
+                          <option value="bidirectional">{language === 'hi' ? 'द्विदिशीय' : 'Bidirectional'}</option>
+                        </select>
+                      </label>
+                      <label className="field">
+                        {language === 'hi' ? 'संबंध (English)' : 'Relation (English)'}
+                        <input type="text" value={edgeRelEn} onChange={(ev) => setEdgeRelEn(ev.target.value)} />
+                      </label>
+                      <label className="field">
+                        {language === 'hi' ? 'संबंध (Hindi)' : 'Relation (Hindi)'}
+                        <input type="text" value={edgeRelHi} onChange={(ev) => setEdgeRelHi(ev.target.value)} />
+                      </label>
+                      <div className="row">
+                        <button type="submit" className="btn btn-sm btn-primary">{language === 'hi' ? 'सहेजें' : 'Save edge'}</button>
+                        <button type="button" className="btn btn-sm" onClick={() => setEditEdgeIdx(null)}>{language === 'hi' ? 'रद्द करें' : 'Cancel'}</button>
+                      </div>
+                    </form>
+                  )}
+                </div>
               ) : null;
             })}
           </div>

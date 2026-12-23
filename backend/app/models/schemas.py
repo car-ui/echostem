@@ -294,6 +294,13 @@ class ElementUpdateRequest(BaseModel):
     teacher_verified: bool = True
 
 
+class EdgeUpdateRequest(BaseModel):
+    edge_type: Optional[EdgeRelationType] = None
+    relation_en: Optional[str] = None
+    relation_hi: Optional[str] = None
+    direction: Optional[Literal["forward", "bidirectional"]] = None
+
+
 class TutorTurn(BaseModel):
     role: Literal["user", "assistant"]
     text: str

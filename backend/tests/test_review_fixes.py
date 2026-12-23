@@ -213,6 +213,7 @@ def test_plot_sparse_range_and_element_verify_endpoint(tmp_path, monkeypatch):
     assert checked.needs_review is True
     assert any("PLOT_SPARSE_RANGE" in w for w in checked.validation.warnings)
 
+    monkeypatch.setattr(pack_store, "overlays_dir", tmp_path / "overlays")
     monkeypatch.setattr(settings, "admin_token", "valid-test-token-1234")
     r_no_auth = client.patch(
         "/api/packs/ncert-10-electricity/elements/elec-ohms-law-plot",
@@ -226,3 +227,21 @@ def test_plot_sparse_range_and_element_verify_endpoint(tmp_path, monkeypatch):
     )
     assert r_ok.status_code == 200
     assert r_ok.json()["teacher_verified"] is True
+
+    # Diagram edge update endpoint
+    assert (
+        client.patch(
+            "/api/packs/ncert-10-electricity/elements/elec-parallel-circuit/edges/0",
+            json={"edge_type": "current_flow"},
+        ).status_code
+        == 403
+    )
+    r_edge = client.patch(
+        "/api/packs/ncert-10-electricity/elements/elec-parallel-circuit/edges/0",
+        headers={"X-Admin-Token": "valid-test-token-1234"},
+        json={"edge_type": "current_flow", "direction": "bidirectional"},
+    )
+    assert r_edge.status_code == 200
+    assert r_edge.json()["edges"][0]["edge_type"] == "current_flow"
+    assert r_edge.json()["edges"][0]["direction"] == "bidirectional"
+    pack_store.reload()

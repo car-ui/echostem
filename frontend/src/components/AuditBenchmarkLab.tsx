@@ -7,6 +7,7 @@ import { localizeCatalogue } from '../utils/format';
 interface Props {
   packs: ChapterPack[];
   language: LanguageCode;
+  adminToken?: string;
   onOpenExplorer?: (packId: string) => void;
   onAnnounce: (msg: string) => void;
 }
@@ -23,7 +24,7 @@ const Bar: React.FC<{ pct: number; bad?: boolean; label: string }> = ({ pct, bad
   </div>
 );
 
-export const AuditBenchmarkLab: React.FC<Props> = ({ packs, language, onOpenExplorer, onAnnounce }) => {
+export const AuditBenchmarkLab: React.FC<Props> = ({ packs, language, adminToken, onOpenExplorer, onAnnounce }) => {
   const savedTrial = (() => {
     try {
       const raw = window.sessionStorage.getItem(TRIAL_STORAGE_KEY);
@@ -113,7 +114,7 @@ export const AuditBenchmarkLab: React.FC<Props> = ({ packs, language, onOpenExpl
         question_set: questionSet,
         total_time_sec: secs,
         cognitive_load_rating: load,
-      });
+      }, adminToken);
       setActive(false);
       await refresh();
       onAnnounce(

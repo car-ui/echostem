@@ -14,6 +14,7 @@ from app.models.schemas import (
     BilingualText,
     ChapterPack,
     DiagramGraph,
+    EdgeUpdateRequest,
     ElementUpdateRequest,
     EquationTree,
     NodeUpdateRequest,
@@ -230,6 +231,37 @@ class PackStore:
                     return None
                 saved = self._write_pack_unlocked(pack)
                 return saved.elements[idx]
+            return None
+
+    def update_diagram_edge(
+        self,
+        pack_id: str,
+        element_id: str,
+        edge_index: int,
+        update: EdgeUpdateRequest,
+    ) -> Optional[DiagramGraph]:
+        """Update an existing diagram edge's type, direction, or bilingual relation."""
+        with self._lock:
+            raw_pack = self._cache.get(pack_id)
+            if not raw_pack:
+                return None
+            pack = raw_pack.model_copy(deep=True)
+            for idx, el in enumerate(pack.elements):
+                if isinstance(el, DiagramGraph) and el.id == element_id:
+                    if edge_index < 0 or edge_index >= len(el.edges):
+                        return None
+                    edge = el.edges[edge_index]
+                    if update.edge_type is not None:
+                        edge.edge_type = update.edge_type
+                    if update.direction is not None:
+                        edge.direction = update.direction
+                    if update.relation_en:
+                        edge.relation.en = update.relation_en
+                    if update.relation_hi:
+                        edge.relation.hi = update.relation_hi
+                    saved = self._write_pack_unlocked(pack)
+                    updated_el = saved.elements[idx]
+                    return updated_el if isinstance(updated_el, DiagramGraph) else None
             return None
 
     def add_compiled_element(self, element: StemElement) -> ChapterPack:

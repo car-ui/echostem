@@ -99,6 +99,39 @@ export async function verifyNodeLabel(
   return updated;
 }
 
+export async function updateDiagramEdge(
+  packId: string,
+  elementId: string,
+  edgeIndex: number,
+  payload: {
+    edge_type?: 'current_flow' | 'electrical_connection' | 'measures_across' | 'contains' | 'anatomical_flow' | 'structural_boundary' | 'optical_ray';
+    direction?: 'forward' | 'bidirectional';
+    relation_en?: string;
+    relation_hi?: string;
+  },
+  adminToken?: string
+): Promise<DiagramGraph> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (adminToken?.trim()) headers['X-Admin-Token'] = adminToken.trim();
+  const res = await fetch(`${API_BASE}/api/packs/${packId}/elements/${elementId}/edges/${edgeIndex}`, {
+    method: 'PATCH',
+    headers,
+    body: JSON.stringify(payload),
+  });
+  if (res.status === 403) {
+    throw new Error('Educator token required (403). Enter your ADMIN_TOKEN in Display & Audio.');
+  }
+  if (!res.ok) throw new Error('Failed to update edge');
+  const updated = (await res.json()) as DiagramGraph;
+  fetch(`${API_BASE}/api/packs/${packId}`)
+    .then((r) => (r.ok ? r.json() : null))
+    .then((p) => {
+      if (p) saveSingleCachedPack(p as ChapterPack);
+    })
+    .catch(() => {});
+  return updated;
+}
+
 export async function verifyStemElement(
   packId: string,
   elementId: string,
@@ -231,23 +264,31 @@ export async function fetchBenchmarks(): Promise<BenchmarkAggregate> {
   return res.json();
 }
 
-export async function submitBenchmarkRun(payload: {
-  participant_code: string;
-  pack_id: string;
-  mode: 'control_static_alt' | 'echostem_spatial';
-  language: LanguageCode;
-  total_questions: number;
-  correct_answers: number;
-  skipped_answers?: number;
-  question_set?: 'A' | 'B' | 'all';
-  total_time_sec: number;
-  cognitive_load_rating: number;
-}): Promise<BenchmarkRunRecord> {
+export async function submitBenchmarkRun(
+  payload: {
+    participant_code: string;
+    pack_id: string;
+    mode: 'control_static_alt' | 'echostem_spatial';
+    language: LanguageCode;
+    total_questions: number;
+    correct_answers: number;
+    skipped_answers?: number;
+    question_set?: 'A' | 'B' | 'all';
+    total_time_sec: number;
+    cognitive_load_rating: number;
+  },
+  adminToken?: string
+): Promise<BenchmarkRunRecord> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (adminToken?.trim()) headers['X-Admin-Token'] = adminToken.trim();
   const res = await fetch(`${API_BASE}/api/audit/benchmarks`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify(payload),
   });
+  if (res.status === 403) {
+    throw new Error('Educator token required (403). Enter your ADMIN_TOKEN under Display & Audio to record study trials.');
+  }
   if (!res.ok) throw new Error('Failed to submit benchmark run');
   return res.json();
 }
