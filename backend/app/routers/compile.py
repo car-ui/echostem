@@ -57,6 +57,7 @@ async def compile_upload(
     file: UploadFile = File(...),
     page_number: int = Form(default=1, ge=1),
     target_type: CompilerTargetType = Form(default="auto"),
+    enable_critique: bool = Form(default=False),
     x_session_id: str = Header(default="default"),
 ) -> CompileResponse:
     check_rate_limit(request, "compile", settings.rate_limit_compile_per_min)
@@ -92,6 +93,7 @@ async def compile_upload(
             page_number=page_number,
             target_type=target_type,
             session_id=x_session_id,
+            enable_critique=enable_critique,
         )
     except TimeoutError as exc:
         raise HTTPException(status_code=504, detail=f"{exc} Please try again.") from exc

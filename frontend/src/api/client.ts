@@ -185,12 +185,14 @@ export async function saveCompiledElementToLibrary(element: StemElement, adminTo
 export async function compileUploadFile(
   file: File,
   pageNumber: number,
-  targetType: 'auto' | 'diagram_graph' | 'plot_series' | 'equation_tree'
+  targetType: 'auto' | 'diagram_graph' | 'plot_series' | 'equation_tree',
+  enableCritique = false
 ): Promise<CompileResponse> {
   const form = new FormData();
   form.append('file', file);
   form.append('page_number', String(pageNumber));
   form.append('target_type', targetType);
+  if (enableCritique) form.append('enable_critique', 'true');
 
   const res = await fetchWithTimeout(`${API_BASE}/api/compile`, {
     method: 'POST',

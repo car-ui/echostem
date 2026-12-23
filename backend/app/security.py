@@ -54,11 +54,13 @@ def require_admin_token(x_admin_token: str | None = Header(default=None)) -> Non
 
 
 def check_rate_limit(request: Request, bucket: str, max_requests: int, window_seconds: int = 60) -> None:
-    """Thread-safe per-IP sliding-window rate limit with stale bucket cleanup."""
+    """Thread-safe sliding-window rate limit scoped by IP+Session-ID so school NAT networks don't block classmates."""
     client_ip = (request.client.host if request.client else "unknown") or "unknown"
+    session_id = (request.headers.get("x-session-id") or "").strip()[:32]
+    actor = f"{client_ip}:{session_id}" if session_id else client_ip
     now = time.monotonic()
     cutoff = now - window_seconds
-    key = (bucket, client_ip)
+    key = (bucket, actor)
     with _LOCK:
         # Opportunistically prune empty/expired buckets to prevent unbounded growth
         if len(_BUCKETS) > 1000:

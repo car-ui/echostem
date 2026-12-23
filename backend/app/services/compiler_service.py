@@ -172,6 +172,7 @@ async def compile_stem_upload(
     page_number: int = 1,
     target_type: CompilerTargetType = "auto",
     session_id: str = "default",
+    enable_critique: bool = False,
 ) -> CompileResponse:
     """
     Ingest an NCERT PDF page or textbook image, extract raw screen-reader baseline,
@@ -244,6 +245,8 @@ async def compile_stem_upload(
         schema_version="1.0",
         compiled_at=datetime.now(timezone.utc).isoformat(),
     )
+    if enable_critique:
+        element = await critique_compiled_element(element, img_bytes, mime_type)
     from app.services.pack_store import pack_store
 
     pack_store.register_temp_element(element, session_id=session_id)

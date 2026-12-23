@@ -13,6 +13,7 @@ export const CompilerStudio: React.FC<Props> = ({ language, adminToken, onOpenCo
   const [file, setFile] = useState<File | null>(null);
   const [page, setPage] = useState(1);
   const [target, setTarget] = useState<'auto' | 'diagram_graph' | 'plot_series' | 'equation_tree'>('auto');
+  const [enableCritique, setEnableCritique] = useState(false);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -26,7 +27,7 @@ export const CompilerStudio: React.FC<Props> = ({ language, adminToken, onOpenCo
     setError(null);
     onAnnounce(hi ? 'पृष्ठ संकलित हो रहा है…' : 'Compiling the page…');
     try {
-      const r = await compileUploadFile(file, page, target);
+      const r = await compileUploadFile(file, page, target, enableCritique);
       setResult(r);
       onAnnounce(
         r.is_demo_sample
@@ -105,6 +106,10 @@ export const CompilerStudio: React.FC<Props> = ({ language, adminToken, onOpenCo
             <option value="plot_series">{hi ? 'ग्राफ (Plot)' : 'A graph'}</option>
             <option value="equation_tree">{hi ? 'समीकरण (Equation)' : 'An equation'}</option>
           </select>
+        </label>
+        <label className="meta" style={{ display: 'inline-flex', alignItems: 'center', gap: '.4rem', fontSize: '.84rem', cursor: 'pointer' }}>
+          <input type="checkbox" checked={enableCritique} onChange={(e) => setEnableCritique(e.target.checked)} />
+          {hi ? 'दूसरी-बार AI जाँच चलाएँ (अधिक सटीकता, थोड़ा धीमा)' : 'Second-pass AI critique (flags missing/wrong parts)'}
         </label>
         <button type="submit" className="btn btn-primary" disabled={!file || loading}>
           {loading ? (hi ? 'संकलन (~6–10 सेकंड)…' : 'Compiling (~6–10s)…') : hi ? 'संकलित करें' : 'Compile'}
