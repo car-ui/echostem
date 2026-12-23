@@ -13,10 +13,12 @@ interface Props {
   focusedPointIdx: number;
   onFocusPoint: (i: number) => void;
   onAnnounce: (msg: string) => void;
+  onVerifyElement?: (payload: { summary_en?: string; summary_hi?: string; equation_hint?: string; teacher_verified: boolean }) => Promise<void>;
 }
 
-export const PlotExplorer: React.FC<Props> = ({ plot, language, curtainMode, onToggleCurtain, focusedPointIdx, onFocusPoint, onAnnounce }) => {
+export const PlotExplorer: React.FC<Props> = ({ plot, language, curtainMode, onToggleCurtain, focusedPointIdx, onFocusPoint, onAnnounce, onVerifyElement }) => {
   const [sweeping, setSweeping] = useState(false);
+  const [verifying, setVerifying] = useState(false);
   const idx = Math.max(0, Math.min(focusedPointIdx, plot.points.length - 1));
   const pt = plot.points[idx];
   const marks = useMemo(() => plot.points.map((p, i) => (p.landmark ? i : -1)).filter((i) => i >= 0), [plot.points]);
@@ -89,9 +91,29 @@ export const PlotExplorer: React.FC<Props> = ({ plot, language, curtainMode, onT
       <header className="figure-head">
         <p className="eyebrow">{localizeCatalogue(plot.figure_ref, language)}{plot.equation_hint ? ` · ${prettyLatex(plot.equation_hint)}` : ''}</p>
         <h1 id="fig-title">{plot.title[language]}</h1>
-        <p className="meta" style={{ marginTop: '.25rem' }}>
-          {plot.needs_review ? `⚠ ${t(language, 'needsReview')}` : `○ ${t(language, 'aiUnchecked')}`}
-        </p>
+        <div className="row" style={{ marginTop: '.25rem', gap: '.5rem' }}>
+          <span className="meta">
+            {plot.teacher_verified ? `✓ ${t(language, 'verified')}` : plot.needs_review ? `⚠ ${t(language, 'needsReview')}` : `○ ${t(language, 'aiUnchecked')}`}
+          </span>
+          {onVerifyElement && !plot.teacher_verified && (
+            <button
+              type="button"
+              className="btn btn-sm"
+              disabled={verifying}
+              onClick={async () => {
+                setVerifying(true);
+                try {
+                  await onVerifyElement({ teacher_verified: true });
+                  onAnnounce(`${plot.title[language]}: ${t(language, 'verified')}`);
+                } finally {
+                  setVerifying(false);
+                }
+              }}
+            >
+              {verifying ? t(language, 'verifying') : t(language, 'verify')}
+            </button>
+          )}
+        </div>
         <p style={{ marginTop: '.4rem', maxWidth: '46rem' }}>{plot.trend_summary[language]}</p>
       </header>
 

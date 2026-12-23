@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { SlidersHorizontal, VolumeX } from 'lucide-react';
-import { fetchChapterPacks, fetchHealth, verifyNodeLabel } from './api/client';
+import { fetchChapterPacks, fetchHealth, verifyNodeLabel, verifyStemElement } from './api/client';
 import { speechEngine } from './audio/speechEngine';
 import { spatialAudio } from './audio/spatialAudioEngine';
 import { saveSingleCachedPack } from './storage/offlineStore';
@@ -710,6 +710,19 @@ export function App() {
                     setFocusedNodeId(`pt_${i}`);
                   }}
                   onAnnounce={setCaption}
+                  onVerifyElement={!customElement ? async (payload) => {
+                    try {
+                      const updated = await verifyStemElement(activePack.id, activeElement.id, payload, adminToken);
+                      setPacks((prev) =>
+                        prev.map((p) =>
+                          p.id !== activePack.id ? p : { ...p, elements: p.elements.map((el) => (el.id === updated.id ? updated : el)) }
+                        )
+                      );
+                    } catch (err) {
+                      setCaption(err instanceof Error ? err.message : 'Failed to save verification.');
+                      throw err;
+                    }
+                  } : undefined}
                 />
               )}
               {activeElement?.type === 'equation_tree' && (
@@ -721,6 +734,19 @@ export function App() {
                   focusedNodeId={focusedNodeId}
                   onFocusNode={setFocusedNodeId}
                   onAnnounce={setCaption}
+                  onVerifyElement={!customElement ? async (payload) => {
+                    try {
+                      const updated = await verifyStemElement(activePack.id, activeElement.id, payload, adminToken);
+                      setPacks((prev) =>
+                        prev.map((p) =>
+                          p.id !== activePack.id ? p : { ...p, elements: p.elements.map((el) => (el.id === updated.id ? updated : el)) }
+                        )
+                      );
+                    } catch (err) {
+                      setCaption(err instanceof Error ? err.message : 'Failed to save verification.');
+                      throw err;
+                    }
+                  } : undefined}
                 />
               )}
 

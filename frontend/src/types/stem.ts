@@ -83,6 +83,8 @@ export interface PlotSeries {
   static_alt_text: BilingualText;
   confidence: number;
   needs_review: boolean;
+  teacher_verified?: boolean;
+  verified_at?: string | null;
   validation: PlotValidationReport;
 }
 
@@ -116,6 +118,8 @@ export interface EquationTree {
   static_alt_text: BilingualText;
   confidence: number;
   needs_review: boolean;
+  teacher_verified?: boolean;
+  verified_at?: string | null;
   root: EquationNode;
   validation: EquationValidationReport;
 }

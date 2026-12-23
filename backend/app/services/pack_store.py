@@ -14,7 +14,10 @@ from app.models.schemas import (
     BilingualText,
     ChapterPack,
     DiagramGraph,
+    ElementUpdateRequest,
+    EquationTree,
     NodeUpdateRequest,
+    PlotSeries,
     RawAccessibilityBaseline,
     StemElement,
 )
@@ -184,6 +187,49 @@ class PackStore:
                             saved = self._write_pack_unlocked(pack)
                             updated_el = saved.elements[idx]
                             return updated_el if isinstance(updated_el, DiagramGraph) else None
+            return None
+
+    def verify_stem_element(
+        self,
+        pack_id: str,
+        element_id: str,
+        update: ElementUpdateRequest,
+    ) -> Optional[StemElement]:
+        """Record educator review/edits on a PlotSeries or EquationTree."""
+        with self._lock:
+            raw_pack = self._cache.get(pack_id)
+            if not raw_pack:
+                return None
+            pack = raw_pack.model_copy(deep=True)
+            for idx, el in enumerate(pack.elements):
+                if el.id != element_id:
+                    continue
+                if isinstance(el, PlotSeries):
+                    if update.summary_en:
+                        el.trend_summary.en = update.summary_en
+                    if update.summary_hi:
+                        el.trend_summary.hi = update.summary_hi
+                    if update.equation_hint is not None:
+                        el.equation_hint = update.equation_hint
+                    el.teacher_verified = update.teacher_verified
+                    if update.teacher_verified:
+                        el.needs_review = False
+                        el.verified_at = datetime.now(timezone.utc).isoformat()
+                elif isinstance(el, EquationTree):
+                    if update.summary_en:
+                        el.summary.en = update.summary_en
+                    if update.summary_hi:
+                        el.summary.hi = update.summary_hi
+                    if update.latex:
+                        el.latex = update.latex
+                    el.teacher_verified = update.teacher_verified
+                    if update.teacher_verified:
+                        el.needs_review = False
+                        el.verified_at = datetime.now(timezone.utc).isoformat()
+                else:
+                    return None
+                saved = self._write_pack_unlocked(pack)
+                return saved.elements[idx]
             return None
 
     def add_compiled_element(self, element: StemElement) -> ChapterPack:

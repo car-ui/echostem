@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import temml from 'temml';
 import type { EquationNode, EquationTree, LanguageCode } from '../types/stem';
 import { spatialAudio } from '../audio/spatialAudioEngine';
@@ -14,6 +14,7 @@ interface Props {
   focusedNodeId: string;
   onFocusNode: (id: string) => void;
   onAnnounce: (msg: string) => void;
+  onVerifyElement?: (payload: { summary_en?: string; summary_hi?: string; latex?: string; teacher_verified: boolean }) => Promise<void>;
 }
 
 interface Meta { node: EquationNode; parentId: string | null; depth: number; i: number; siblings: string[] }
@@ -37,7 +38,9 @@ export const EquationExplorer: React.FC<Props> = ({
   focusedNodeId,
   onFocusNode,
   onAnnounce,
+  onVerifyElement,
 }) => {
+  const [verifying, setVerifying] = useState(false);
   const idx = useMemo(() => index(equation.root), [equation.root]);
   const meta = idx.get(focusedNodeId) || idx.get(equation.root.id)!;
   const active = meta.node;
@@ -113,9 +116,29 @@ export const EquationExplorer: React.FC<Props> = ({
       <header className="figure-head">
         <p className="eyebrow">{localizeCatalogue(equation.figure_ref, language)}</p>
         <h1 id="fig-title">{equation.title[language]}</h1>
-        <p className="meta" style={{ marginTop: '.25rem' }}>
-          {equation.needs_review ? `⚠ ${t(language, 'needsReview')}` : `○ ${t(language, 'aiUnchecked')}`}
-        </p>
+        <div className="row" style={{ marginTop: '.25rem', gap: '.5rem' }}>
+          <span className="meta">
+            {equation.teacher_verified ? `✓ ${t(language, 'verified')}` : equation.needs_review ? `⚠ ${t(language, 'needsReview')}` : `○ ${t(language, 'aiUnchecked')}`}
+          </span>
+          {onVerifyElement && !equation.teacher_verified && (
+            <button
+              type="button"
+              className="btn btn-sm"
+              disabled={verifying}
+              onClick={async () => {
+                setVerifying(true);
+                try {
+                  await onVerifyElement({ teacher_verified: true });
+                  onAnnounce(`${equation.title[language]}: ${t(language, 'verified')}`);
+                } finally {
+                  setVerifying(false);
+                }
+              }}
+            >
+              {verifying ? t(language, 'verifying') : t(language, 'verify')}
+            </button>
+          )}
+        </div>
         <p style={{ marginTop: '.4rem', maxWidth: '46rem' }}>{equation.summary[language]}</p>
         {!curtainMode && (
           <div

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from app.models.schemas import ChapterPack, DiagramGraph, NodeUpdateRequest, StemElement
+from app.models.schemas import ChapterPack, DiagramGraph, ElementUpdateRequest, NodeUpdateRequest, StemElement
 from app.security import require_admin_token
 from app.services.pack_store import pack_store
 
@@ -38,6 +38,22 @@ async def verify_node(
     updated = pack_store.verify_diagram_node(pack_id, element_id, node_id, payload)
     if not updated:
         raise HTTPException(status_code=404, detail="Diagram element or node not found.")
+    return updated
+
+
+@router.patch(
+    "/{pack_id}/elements/{element_id}",
+    response_model=StemElement,
+    dependencies=[Depends(require_admin_token)],
+)
+async def verify_element(
+    pack_id: str,
+    element_id: str,
+    payload: ElementUpdateRequest,
+) -> StemElement:
+    updated = pack_store.verify_stem_element(pack_id, element_id, payload)
+    if not updated:
+        raise HTTPException(status_code=404, detail="Element not found.")
     return updated
 
 

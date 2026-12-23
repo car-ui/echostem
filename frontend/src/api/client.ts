@@ -99,6 +99,39 @@ export async function verifyNodeLabel(
   return updated;
 }
 
+export async function verifyStemElement(
+  packId: string,
+  elementId: string,
+  payload: {
+    summary_en?: string;
+    summary_hi?: string;
+    equation_hint?: string;
+    latex?: string;
+    teacher_verified: boolean;
+  },
+  adminToken?: string
+): Promise<StemElement> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (adminToken?.trim()) headers['X-Admin-Token'] = adminToken.trim();
+  const res = await fetch(`${API_BASE}/api/packs/${packId}/elements/${elementId}`, {
+    method: 'PATCH',
+    headers,
+    body: JSON.stringify(payload),
+  });
+  if (res.status === 403) {
+    throw new Error('Educator token required (403). Enter your ADMIN_TOKEN in Display & Audio.');
+  }
+  if (!res.ok) throw new Error('Failed to save element verification');
+  const updated = (await res.json()) as StemElement;
+  fetch(`${API_BASE}/api/packs/${packId}`)
+    .then((r) => (r.ok ? r.json() : null))
+    .then((p) => {
+      if (p) saveSingleCachedPack(p as ChapterPack);
+    })
+    .catch(() => {});
+  return updated;
+}
+
 export async function saveCompiledElementToLibrary(element: StemElement, adminToken?: string): Promise<ChapterPack> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (adminToken?.trim()) headers['X-Admin-Token'] = adminToken.trim();

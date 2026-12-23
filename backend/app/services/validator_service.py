@@ -296,6 +296,16 @@ def validate_plot_series(plot: PlotSeries) -> PlotSeries:
     pts = sorted(raw_pts, key=lambda p: p.x)
     plot.points = pts
 
+    # Axis range coverage check: a line/curve plot should span at least half of its declared x-axis
+    x_span = plot.x_axis.max_val - plot.x_axis.min_val
+    if x_span > 0 and len(pts) >= 2:
+        covered = pts[-1].x - pts[0].x
+        if covered < 0.5 * x_span and not plot.teacher_verified:
+            plot.needs_review = True
+            warnings.append(
+                f"PLOT_SPARSE_RANGE: sampled points cover only {round(100 * covered / x_span, 1)}% of the declared x-axis range."
+            )
+
     landmarks = sum(1 for p in pts if p.landmark is not None)
     if landmarks == 0:
         warnings.append("No key landmarks (roots/peaks/intercepts) annotated on plot.")

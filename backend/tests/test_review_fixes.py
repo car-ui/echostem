@@ -194,3 +194,35 @@ async def test_tutor_30_questions_en_hi(monkeypatch):
         )
     )
     assert "3 Ω" in resp2.answer
+
+
+def test_plot_sparse_range_and_element_verify_endpoint(tmp_path, monkeypatch):
+    from app.models.schemas import PlotAxis, PlotPoint, PlotSeries
+    from app.services import validator_service
+
+    sparse = PlotSeries(
+        id="sparse-plot",
+        title=BilingualText(en="Sparse", hi="विरल"),
+        x_axis=PlotAxis(label=BilingualText(en="x", hi="x"), min=0, max=10, unit=""),
+        y_axis=PlotAxis(label=BilingualText(en="y", hi="y"), min=0, max=10, unit=""),
+        points=[PlotPoint(x=0, y=0), PlotPoint(x=2, y=2)],
+        trend_summary=BilingualText(en="Short", hi="छोटा"),
+        static_alt_text=BilingualText(en="Short line", hi="छोटी रेखा"),
+    )
+    checked = validator_service.validate_plot_series(sparse)
+    assert checked.needs_review is True
+    assert any("PLOT_SPARSE_RANGE" in w for w in checked.validation.warnings)
+
+    monkeypatch.setattr(settings, "admin_token", "valid-test-token-1234")
+    r_no_auth = client.patch(
+        "/api/packs/ncert-10-electricity/elements/elec-ohms-law-plot",
+        json={"teacher_verified": True},
+    )
+    assert r_no_auth.status_code == 403
+    r_ok = client.patch(
+        "/api/packs/ncert-10-electricity/elements/elec-ohms-law-plot",
+        headers={"X-Admin-Token": "valid-test-token-1234"},
+        json={"teacher_verified": True},
+    )
+    assert r_ok.status_code == 200
+    assert r_ok.json()["teacher_verified"] is True

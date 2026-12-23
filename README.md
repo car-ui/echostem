@@ -37,7 +37,7 @@ When assistive technology encounters a circuit diagram, coordinate plot, or mult
 
 ## Screenshots
 
-| Overview (Playable Stereo Hero) | Diagram Explorer (NCERT Fig 11.6) |
+| Overview (Playable Stereo Hero) | Diagram Explorer (NCERT Fig 11.7) |
 | :---: | :---: |
 | ![EchoSTEM Overview landing page showing editorial typography and playable parallel circuit preview](docs/screenshots/01-overview.png) | ![EchoSTEM Diagram Explorer showing parallel circuit nodes, stereo panning bar, and connected branches](docs/screenshots/02-circuit-explorer.png) |
 
@@ -49,17 +49,17 @@ When assistive technology encounters a circuit diagram, coordinate plot, or mult
 
 ## Evidence
 
-- **Automated tests:** Backend `pytest -v` (`37` tests covering API contracts, auth `403` + placeholder rejection, rate limits `429`, oversized history `422`, AST-safe SymPy security including negative/nested-exponentiation DoS + trig/log/fractional powers, `MISSING_PM_BRANCH` & `CIRCUIT_OPEN_LOOP` checks, unique server IDs + session-scoped temp store, 30-question EN/HI tutor suite + refusals, compiler `"none"` abstention, overlay persistence, gold-vs-gold eval scoring, and NCERT content checks) + frontend `npx tsc --noEmit && npm run build` (including `temml` LaTeX → MathML and `precache-manifest.json` offline asset precaching).
-- **Compiler evaluation harness (honest full metrics, 3× repeats + abstention):** Reproducible scorer (`scorer_version: 2.1`) in [eval/run.py](eval/run.py) ([methodology](eval/README.md) · [figure fetch script](eval/fetch_figures.py) · [auto-generated results](eval/RESULTS.md) · [raw predictions JSON](eval/results/eval_20261219T141347Z.json)). Evaluated live (`gemini:gemini-2.5-flash`) across **21 audited NCERT cases × 3 repeats = 63 runs** (`5.09 s` mean latency):
+- **Automated tests:** Backend `pytest -v` (`38` tests covering API contracts, auth `403` + placeholder rejection, rate limits `429`, oversized history `422`, AST-safe SymPy security including negative/nested-exponentiation DoS + trig/log/fractional powers, `MISSING_PM_BRANCH`, `CIRCUIT_OPEN_LOOP` & `PLOT_SPARSE_RANGE` checks, unique server IDs + session-scoped temp store, `PATCH /api/packs/{id}/elements/{el_id}` educator review, 30-question EN/HI tutor suite + refusals, compiler `"none"` abstention, overlay persistence, gold-vs-gold eval scoring, and NCERT content checks) + frontend `npx tsc --noEmit && npm run build` (including `temml` LaTeX → MathML and `precache-manifest.json` offline asset precaching).
+- **Compiler evaluation harness (honest full metrics, 3× repeats + abstention):** Reproducible scorer (`scorer_version: 2.1`) in [eval/run.py](eval/run.py) ([methodology](eval/README.md) · [figure fetch script](eval/fetch_figures.py) · [auto-generated results](eval/RESULTS.md) · [raw predictions JSON](eval/results/eval_20261223T083607Z.json)). Evaluated live (`gemini:gemini-2.5-flash` with `gemini-3.5-flash-lite` fallback on transient spikes) across **21 audited NCERT cases × 3 repeats = 63 runs** on the fixed, visually verified crops:
 
-  | Modality | Runs | Mean (Min–Max Range) — All Metrics Reported |
-  | :--- | ---: | :--- |
-  | **Diagrams** | 33 | Node R `0.591 (0.0–1.0)`, Node P `0.627 (0.0–1.0)`, Role Acc `0.394 (0.0–1.0)`, Strict Edge F1 `0.020`, Matched Undirected Edge F1 `0.371 (0.0–1.0)`, **Directed Typed Edge F1 `0.192 (0.0–1.0)`**, Det-Gate Flagged **`17/33`** |
-  | **2D Plots** | 9 | Landmark R `0.667 (0.0–1.0)` (1-to-1), Landmark P `0.347 (0.0–0.5)`, Curve RMSE `1.371`, **NRMSE `0.208 (0.0–0.476)`** |
-  | **Equations** | 15 | **SymPy Equivalence `0.800 (0.0–1.0)`** (`12/15` on `eval_20261219T141347Z`; `eq_4_4` missed `±` prior to the `Tuple(...)` prompt update), Tree Node Ratio `0.729` |
-  | **No-Visual Negatives** | 6 | **Abstention Rate `1.000`** (`6/6` prose pages rejected via `type="none"` without fabrication) |
+  | Modality | Runs | Mean Latency | Mean (Min–Max Range) — All Metrics Reported |
+  | :--- | ---: | ---: | :--- |
+  | **Diagrams** | 33 | 10.108s | Node R **`0.97 (0.667–1.0)`**, Node P **`0.81 (0.5–1.0)`**, Role Acc **`0.781 (0.0–1.0)`**, Strict Edge F1 `0.035 (0.0–0.5)`, Matched Undirected Edge F1 **`0.646 (0.0–1.0)`**, **Directed Typed Edge F1 `0.462 (0.0–1.0)`**, Det-Gate Flagged **`11/33`** |
+  | **2D Plots** | 9 | 8.972s | Valid Plots `9/9`, Landmark R **`0.861 (0.5–1.0)`** (1-to-1), Landmark P `0.394 (0.25–0.5)`, Curve RMSE **`0.019 (0.0–0.095)`**, **NRMSE `0.007 (0.0–0.019)`** |
+  | **Equations** | 15 | 6.829s | **SymPy Equivalence `0.867 (0.0–1.0)`** (`13/15`; `eq_4_4` passed `1.0` on repeat 2 and hit transient `503 UNAVAILABLE` on repeats 1 & 3), Tree Node Ratio `0.628 (0.0–1.0)`, Det-Gate Flagged `2/15` |
+  | **No-Visual Negatives** | 6 | 4.102s | **Abstention Rate `1.0`** (`6/6` prose pages rejected via `type="none"` without fabrication) |
 
-  > **Honest limitations in these numbers:** Positive-crop **false abstention rate is `7/57` (`12.3%`)** on `eval_20261219T141347Z` due to mis-cropped regions; all flagged crops (`fig_11_7`, `fig_9_10`, `fig_11_12`, `fig_5_14`, `fig_11_1`, `fig_11_13`, `fig_2_1`, `fig_11_3`, `eq_11_5`) are now fixed and visually verified in `eval/manifest.json` with an automated crop-presence check in `eval/fetch_figures.py` (full live re-run pending Gemini free-tier daily quota reset). `Directed Typed Edge F1 (0.192)` and `Role Accuracy (0.394)` remain weak, and VLM bounding-box localization (`~0.007` IoU) was dropped from the UI, so educator review remains mandatory.
+  > **Positive-crop false abstention rate:** **`0/57` (`0.0%`)** (down from `7/57` / `12.3%` in the Dec 19 clipped-crop run [eval_20261219T141347Z.json](eval/results/eval_20261219T141347Z.json)). `Directed Typed Edge F1 (0.462)` and `Strict Edge F1 (0.035)` show relationship direction/typing is still imperfect, and VLM bounding-box localization was dropped from the UI, so educator review remains mandatory.
 - **Usability & assistive technology:** NVDA + Chrome and Android TalkBack testing logs and blind/low-vision learner sessions are pending — no learning-gain percentages are claimed.
 
 ---

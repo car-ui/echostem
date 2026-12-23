@@ -162,6 +162,8 @@ class PlotSeries(BaseModel):
     static_alt_text: BilingualText
     confidence: float = Field(default=0.95, ge=0.0, le=1.0)
     needs_review: bool = False
+    teacher_verified: bool = False
+    verified_at: Optional[str] = None
     provenance: Optional[SourceProvenance] = None
     validation: PlotValidationReport = Field(default_factory=PlotValidationReport)
 
@@ -202,6 +204,8 @@ class EquationTree(BaseModel):
     static_alt_text: BilingualText
     confidence: float = Field(default=0.96, ge=0.0, le=1.0)
     needs_review: bool = False
+    teacher_verified: bool = False
+    verified_at: Optional[str] = None
     provenance: Optional[SourceProvenance] = None
     root: EquationNode
     validation: EquationValidationReport = Field(default_factory=EquationValidationReport)
@@ -279,6 +283,14 @@ class NodeUpdateRequest(BaseModel):
     description_hi: Optional[str] = None
     role: Optional[str] = None
     value: Optional[str] = None
+    teacher_verified: bool = True
+
+
+class ElementUpdateRequest(BaseModel):
+    summary_en: Optional[str] = None
+    summary_hi: Optional[str] = None
+    equation_hint: Optional[str] = None
+    latex: Optional[str] = None
     teacher_verified: bool = True
 
 

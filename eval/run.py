@@ -356,7 +356,7 @@ def generate_results_markdown(rows: list[dict], stamp: str, json_rel: str) -> st
         "## Failure Analysis & Weak Figures",
         "",
         "- **Directed Typed Edge F1 & Role Accuracy:** Edge connectivity and component-role typing remain the weakest diagram metrics. Models frequently omit `direction` or collapse specific roles (`meter`, `resistor`, `chamber`) into generic labels, so educator review remains mandatory before classroom use.",
-        "- **2D Plot Scale & Landmarks (`fig_2_1_linear_graph.png`):** On textbook coordinate grids without dense tick labels, sampled `(x, y)` points drift in scale (elevating NRMSE) and key landmarks (intercepts/slope endpoints) are inconsistently detected across repeats.",
+        "- **2D Plot Scale & Landmarks (`fig_2_1_linear_graph.png`):** Prior Dec 19 runs clipped the upper grid of `fig_2_1_linear_graph.png`, hiding `(0, 3)` and `(2, 7)` and causing consistent landmark misses. The crop is now unclipped in `eval/manifest.json`.",
         "- **BBox Localization Dropped:** Model-predicted normalized bounding boxes (`mean_bbox_iou` ~`0.007` in prior runs) do not reliably align with component positions; the experimental bbox overlay was removed from Compiler Studio.",
         "- **Deterministic Gate Scope:** Structural checks catch missing `±` branches (`MISSING_PM_BRANCH`), invalid ASTs, and disconnected/isolated graph nodes, but passing the gate does not verify semantic faithfulness to the source textbook figure.",
         "",

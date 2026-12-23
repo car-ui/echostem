@@ -11,7 +11,7 @@
     "en": "Hear the shape of a quadratic parabola with pitch sonification, locate exact roots and vertex by ear, and step cleanly inside the Quadratic Formula's numerator, discriminant, and denominator.",
     "hi": "पिच सोनिफिकेशन से द्विघात परवलय के आकार को सुनें, कानों से शून्यक व शीर्ष पहचानें, और द्विघात सूत्र के अंश, विविक्तकर व हर में चरणबद्ध नेविगेट करें।"
   },
-  "source_citation": "NCERT Class 10 Mathematics Textbook (2024–26 Edition), Chapter 4: Quadratic Equations & Chapter 2 Parabola Graph",
+  "source_citation": "NCERT Class 10 Mathematics Textbook (Reprint 2026–27), Chapter 4: Quadratic Equations & Chapter 2 Parabola Graph",
   "baseline": {
     "screen_reader_output": "Page 44. Quadratic Formula: x = - b ± v b 2 - 4 a c 2 a [flat garbled reading — numerator and denominator boundaries lost]. Figure 2.2 Graph of y = x2 - 3x - 4. [Image].",
     "total_visual_elements": 2,
