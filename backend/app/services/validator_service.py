@@ -18,7 +18,8 @@ from app.models.schemas import (
 )
 
 
-_ALLOWED_FUNCS = {"Eq", "sqrt", "Rational", "Abs", "Tuple"}
+_ALLOWED_FUNCS = {"Eq", "sqrt", "Rational", "Abs", "Tuple", "sin", "cos", "tan", "log", "exp"}
+_ALLOWED_CONSTANTS = {"pi"}
 
 
 def _assert_safe_expression(expr: str) -> set[str]:
@@ -53,7 +54,7 @@ def _assert_safe_expression(expr: str) -> set[str]:
             if node.keywords:
                 raise ValueError("keyword arguments not allowed")
         elif isinstance(node, ast.Name):
-            if node.id not in _ALLOWED_FUNCS:
+            if node.id not in _ALLOWED_FUNCS and node.id not in _ALLOWED_CONSTANTS:
                 if not ident_re.match(node.id) or node.id.startswith("_"):
                     raise ValueError(f"invalid symbol '{node.id}'")
                 discovered_symbols.add(node.id)
@@ -65,13 +66,26 @@ def _assert_safe_expression(expr: str) -> set[str]:
             for sub in ast.walk(node.right):
                 if isinstance(sub, ast.BinOp) and isinstance(sub.op, ast.Pow):
                     raise ValueError("nested exponentiation is not allowed")
-            if isinstance(node.right, ast.Constant) and isinstance(node.right.value, (int, float)):
-                if abs(node.right.value) > 12:
-                    raise ValueError("exponent magnitude exceeds safe limit (12)")
-            elif isinstance(node.right, ast.UnaryOp) and isinstance(node.right.right if hasattr(node.right, 'right') else node.right.operand, ast.Constant):
-                pass
-            else:
+
+            def _simple_num(n: ast.AST) -> float | None:
+                if isinstance(n, ast.Constant) and not isinstance(n.value, bool) and isinstance(n.value, (int, float)):
+                    return float(n.value)
+                if isinstance(n, ast.UnaryOp) and isinstance(n.op, (ast.USub, ast.UAdd)):
+                    inner = _simple_num(n.operand)
+                    if inner is not None:
+                        return -inner if isinstance(n.op, ast.USub) else inner
+                if isinstance(n, ast.BinOp) and isinstance(n.op, ast.Div):
+                    num = _simple_num(n.left)
+                    den = _simple_num(n.right)
+                    if num is not None and den is not None and den != 0:
+                        return num / den
+                return None
+
+            exp_val = _simple_num(node.right)
+            if exp_val is None:
                 raise ValueError("exponent must be a simple numeric constant <= 12")
+            if abs(exp_val) > 12:
+                raise ValueError("exponent magnitude exceeds safe limit (12)")
         elif not isinstance(
             node,
             (ast.Expression, ast.BinOp, ast.UnaryOp, ast.Load, ast.Add, ast.Sub,
@@ -229,6 +243,14 @@ def validate_diagram_graph(graph: DiagramGraph) -> DiagramGraph:
     sem_warnings, sem_codes, sem_flagged = _check_unit_and_circuit_consistency(graph)
     warnings.extend(sem_warnings)
     warning_codes.extend(sem_codes)
+    # Circuit closed-loop sanity check: if a power_source exists in a >=3-node circuit, it should have degree >= 2
+    power_nodes = [n.id for n in graph.nodes if n.role.lower() == "power_source"]
+    if power_nodes and len(graph.nodes) >= 3:
+        for pid in power_nodes:
+            if g_nx.degree(pid) < 2:
+                warning_codes.append("CIRCUIT_OPEN_LOOP")
+                warnings.append(f"Power source '{pid}' has fewer than 2 connections; circuit may be missing a return loop.")
+                sem_flagged.add(pid)
     for node in graph.nodes:
         if node.id in sem_flagged and not node.teacher_verified:
             node.needs_review = True
@@ -368,15 +390,27 @@ def validate_equation_tree(eq_tree: EquationTree) -> EquationTree:
     raw_expr = (eq_tree.sympy_raw or "").strip()
     if raw_expr:
         try:
-            from sympy import Tuple
+            import concurrent.futures
+            from sympy import Abs, Rational, Tuple, cos, exp, log, pi, sin, sqrt, tan
 
             discovered = _assert_safe_expression(raw_expr)
             local_ns = {
                 "Eq": Eq,
+                "sqrt": sqrt,
+                "Rational": Rational,
+                "Abs": Abs,
                 "Tuple": Tuple,
+                "sin": sin,
+                "cos": cos,
+                "tan": tan,
+                "log": log,
+                "exp": exp,
+                "pi": pi,
                 **{name: Symbol(name) for name in discovered},
             }
-            parsed = sympify(raw_expr, locals=local_ns)
+            with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+                fut = pool.submit(sympify, raw_expr, local_ns)
+                parsed = fut.result(timeout=2.0)
             sympy_ok = parsed is not None
             sympy_repr = str(parsed)
             # Cross-representation check: if LaTeX has ± / \pm, sympy_raw must encode multiple branches (Tuple)

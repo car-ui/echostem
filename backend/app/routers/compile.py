@@ -3,12 +3,12 @@ from __future__ import annotations
 
 import io
 import logging
-from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
+from fastapi import APIRouter, File, Form, Header, HTTPException, Request, UploadFile
 from PIL import Image, UnidentifiedImageError
 
 from app.config import settings
 from app.models.schemas import CompileResponse
-from app.security import check_daily_llm_cap, check_rate_limit
+from app.security import check_rate_limit
 from app.services.compiler_service import CompilerTargetType, compile_stem_upload
 
 # Guard against decompression-bomb images (e.g. tiny PNG expanding to gigabytes)
@@ -57,6 +57,7 @@ async def compile_upload(
     file: UploadFile = File(...),
     page_number: int = Form(default=1, ge=1),
     target_type: CompilerTargetType = Form(default="auto"),
+    x_session_id: str = Header(default="default"),
 ) -> CompileResponse:
     check_rate_limit(request, "compile", settings.rate_limit_compile_per_min)
     filename = file.filename or "upload.png"
@@ -85,13 +86,15 @@ async def compile_upload(
             raise HTTPException(status_code=400, detail="Uploaded image is corrupted or unreadable.")
 
     try:
-        check_daily_llm_cap()
         return await compile_stem_upload(
             file_bytes=raw_bytes,
             filename=filename,
             page_number=page_number,
             target_type=target_type,
+            session_id=x_session_id,
         )
+    except TimeoutError as exc:
+        raise HTTPException(status_code=504, detail=f"{exc} Please try again.") from exc
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except Exception:

@@ -6,6 +6,8 @@ Keeps copyrighted NCERT textbook images out of git while making eval/run.py
 from __future__ import annotations
 
 import json
+import os
+import ssl
 import tempfile
 import urllib.request
 from pathlib import Path
@@ -17,6 +19,27 @@ BASE_URL = "https://ncert.nic.in/textbook/pdf/"
 EVAL_DIR = Path(__file__).resolve().parent
 MANIFEST = EVAL_DIR / "manifest.json"
 FIGURES_DIR = EVAL_DIR / "figures"
+
+
+def _download_with_verified_tls(url: str, dest: Path) -> None:
+    """Download with full TLS verification, supporting certifi or a custom CA bundle via SSL_CERT_FILE."""
+    ca_file = os.environ.get("SSL_CERT_FILE")
+    if not ca_file:
+        try:
+            import certifi
+            ca_file = certifi.where()
+        except ImportError:
+            ca_file = None
+    ctx = ssl.create_default_context(cafile=ca_file)
+    try:
+        with urllib.request.urlopen(url, context=ctx, timeout=45) as resp:
+            dest.write_bytes(resp.read())
+    except ssl.SSLCertVerificationError as exc:
+        raise RuntimeError(
+            f"TLS verification failed for {url}: {exc}. "
+            "On Linux, ncert.nic.in may omit an intermediate CA certificate; "
+            "install the intermediate PEM and set SSL_CERT_FILE=/path/to/bundle.pem before retrying."
+        ) from exc
 
 
 def fetch_and_crop(cache_dir: Path | None = None) -> None:
@@ -31,7 +54,7 @@ def fetch_and_crop(cache_dir: Path | None = None) -> None:
         dest = work_dir / pdf_name
         if not dest.exists():
             print(f"Downloading {BASE_URL}{pdf_name}...")
-            urllib.request.urlretrieve(f"{BASE_URL}{pdf_name}", dest)
+            _download_with_verified_tls(f"{BASE_URL}{pdf_name}", dest)
 
     for item in items:
         doc = fitz.open(work_dir / item["pdf"])

@@ -80,6 +80,7 @@ export const EquationExplorer: React.FC<Props> = ({
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (document.documentElement.dataset.shortcuts === 'off') return;
       const k = e.key.toLowerCase();
       if (e.key === 'ArrowDown') { e.preventDefault(); inside(); }
       else if (e.key === 'ArrowUp') { e.preventDefault(); up(); }
@@ -111,7 +112,10 @@ export const EquationExplorer: React.FC<Props> = ({
     <section className="stack" aria-labelledby="fig-title">
       <header className="figure-head">
         <p className="eyebrow">{localizeCatalogue(equation.figure_ref, language)}</p>
-        <h2 id="fig-title">{equation.title[language]}</h2>
+        <h1 id="fig-title">{equation.title[language]}</h1>
+        <p className="meta" style={{ marginTop: '.25rem' }}>
+          {equation.needs_review ? `⚠ ${t(language, 'needsReview')}` : `○ ${t(language, 'aiUnchecked')}`}
+        </p>
         <p style={{ marginTop: '.4rem', maxWidth: '46rem' }}>{equation.summary[language]}</p>
         {!curtainMode && (
           <div

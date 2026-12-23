@@ -1,9 +1,22 @@
-const CACHE_NAME = 'echostem-v3';
+const CACHE_NAME = 'echostem-v4';
 const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)).catch(() => {})
+    caches.open(CACHE_NAME).then(async (cache) => {
+      await cache.addAll(APP_SHELL).catch(() => {});
+      try {
+        const res = await fetch('/precache-manifest.json', { cache: 'no-store' });
+        if (res.ok) {
+          const assets = await res.json();
+          if (Array.isArray(assets) && assets.length > 0) {
+            await cache.addAll(assets).catch(() => {});
+          }
+        }
+      } catch {
+        // Dev mode has no precache-manifest.json
+      }
+    })
   );
   self.skipWaiting();
 });

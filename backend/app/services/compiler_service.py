@@ -32,9 +32,9 @@ CRITICAL RULES:
 1. If the image contains ONLY plain prose, exercise questions, or text with NO diagram, 2D plot, or mathematical equation, return {{"type": "none", "reason": "No STEM visual found in image."}}. NEVER fabricate a diagram from prose!
 2. Provide BOTH natural Indian English ('en') AND natural Devanagari Hindi ('hi') for every bilingual field.
 3. Never hallucinate components not visible in the image. For any faint/uncertain label, set 'confidence' below 0.78 and 'needs_review': true.
-4. For 'diagram_graph': every node needs normalized x (0.0 left -> 1.0 right) and y (0.0 top -> 1.0 bottom) for stereo audio panning, plus bbox [x1,y1,x2,y2], and edges must reference exact node IDs using keys "from", "to", and "edge_type" (one of: current_flow, electrical_connection, measures_across, contains, anatomical_flow, structural_boundary, optical_ray).
-5. For 'plot_series': provide ordered (x, y) points covering the curve plus explicit landmarks (root, vertex_min, vertex_max, intercept).
-6. For 'equation_tree': provide 'latex', a valid Python/SymPy expression in 'sympy_raw' (e.g. "Eq(V, I*R)"), and a recursive 'root' tree breaking down LHS, fractions (numerator/denominator), roots, and powers with clear spoken text. If the equation contains '±' (e.g. the Quadratic Formula), 'sympy_raw' MUST use Tuple(Eq(..., ... + ...), Eq(..., ... - ...)) so both branches are preserved!
+4. For 'diagram_graph': every node needs normalized x (0.0 left -> 1.0 right) and y (0.0 top -> 1.0 bottom) for stereo audio panning, plus bbox [x1,y1,x2,y2], and a specific role from: power_source (battery/cell), switch (plug key), meter (ammeter/voltmeter), resistor, bulb, junction, lens_mirror, vessel_in, vessel_out, filtration, reabsorption, exchange, output, heart_chamber_deox, heart_chamber_ox, oxygenation_site, systemic_capillaries, barrier. Edges must reference exact node IDs using keys "from", "to", and "edge_type" from: current_flow (directed electric current), electrical_connection (wire link), measures_across (voltmeter across two points), anatomical_flow (blood/filtrate flow), structural_boundary (septum/wall), optical_ray (light ray), contains (parent encloses child).
+5. For 'plot_series': provide ordered (x, y) points covering the FULL visible axis range of the curve plus explicit landmarks (root, vertex_min, vertex_max, intercept, linear_point).
+6. For 'equation_tree': provide 'latex', a valid Python/SymPy expression in 'sympy_raw' (e.g. "Eq(V, I*R)"; sin/cos/tan/log/exp/pi and fractional powers like x**(1/2) are supported), and a recursive 'root' tree breaking down LHS, fractions (numerator/denominator), roots, and powers with clear spoken text. If the equation contains '±' (e.g. the Quadratic Formula), 'sympy_raw' MUST use Tuple(Eq(..., ... + ...), Eq(..., ... - ...)) so both branches are preserved!
 
 Return ONLY valid JSON matching the exact schema for the chosen type:
 
@@ -108,8 +108,9 @@ def _parse_element_dict(payload: dict, target_type: CompilerTargetType = "auto")
         raise ValueError(f"Abstained: {reason}")
     if target_type != "auto" and el_type != target_type:
         raise ValueError(f"Expected target_type='{target_type}' but compiler returned '{el_type}'.")
-    if not payload.get("id"):
-        payload["id"] = f"compiled-{uuid.uuid4().hex[:8]}"
+    # Always mint a unique server-side ID so AI-copied template IDs never collide or overwrite saved items
+    prefix = {"diagram_graph": "diag", "plot_series": "plot", "equation_tree": "eq"}.get(el_type, "stem")
+    payload["id"] = f"compiled-{prefix}-{uuid.uuid4().hex[:8]}"
     if el_type == "plot_series":
         return validate_stem_element(PlotSeries.model_validate(payload))
     if el_type == "equation_tree":
@@ -130,10 +131,11 @@ async def compile_stem_upload(
     filename: str,
     page_number: int = 1,
     target_type: CompilerTargetType = "auto",
+    session_id: str = "default",
 ) -> CompileResponse:
     """
     Ingest an NCERT PDF page or textbook image, extract raw screen-reader baseline,
-    run multimodal VLM compilation with 1-shot self-repair on validation failure,
+    run multimodal VLM compilation with 1-shot self-repair on parse/validation failure,
     and return a structurally validated StemElement + preview image.
     """
     img_bytes, mime_type, raw_before, before_pct = extract_page_for_compiler(
@@ -149,25 +151,26 @@ async def compile_stem_upload(
     if provider == "demo":
         raise ValueError(
             "Live compilation requires an AI provider key (GEMINI_API_KEY, OPENAI_API_KEY, or OPENROUTER_API_KEY in .env). "
-            "Without a key, arbitrary uploads are not compiled — explore the verified NCERT chapters in the Explore tab instead."
+            "Without a key, arbitrary uploads are not compiled — explore the NCERT chapters in the Explore tab instead."
         )
 
     prompt = _COMPILER_PROMPT_TEMPLATE.format(target_type=target_type)
-    raw_json, provider_used = await llm_provider.generate_json_from_image(
-        prompt=prompt,
-        image_bytes=img_bytes,
-        mime_type=mime_type,
-    )
+    raw_json: dict | None = None
 
     try:
+        raw_json, provider_used = await llm_provider.generate_json_from_image(
+            prompt=prompt,
+            image_bytes=img_bytes,
+            mime_type=mime_type,
+        )
         element = _parse_element_dict(raw_json, target_type=target_type)
     except ValueError as ve:
         if str(ve).startswith("Abstained:"):
             raise
-        # 1-Shot Automated Self-Repair Loop for type/validation mismatch
+        prior = json.dumps(raw_json)[:12000] if raw_json is not None else "(malformed or non-JSON response)"
         repair_prompt = (
-            f"{prompt}\n\nYour previous JSON failed validation with error:\n"
-            f"{ve}\n\nPrevious JSON:\n{json.dumps(raw_json)[:12000]}\n\n"
+            f"{prompt}\n\nYour previous response failed JSON parsing or validation with error:\n"
+            f"{ve}\n\nPrevious JSON:\n{prior}\n\n"
             "Return ONLY the corrected valid JSON (or type='none' if no visual is present)."
         )
         repaired_json, provider_used = await llm_provider.generate_json_from_image(
@@ -178,10 +181,12 @@ async def compile_stem_upload(
         element = _parse_element_dict(repaired_json, target_type=target_type)
         self_repaired = True
     except Exception as first_err:
-        # 1-Shot Automated Self-Repair Loop
+        if isinstance(first_err, TimeoutError):
+            raise
+        prior = json.dumps(raw_json)[:12000] if raw_json is not None else "(no valid JSON returned)"
         repair_prompt = (
             f"{prompt}\n\nYour previous JSON failed Pydantic/SymPy/NetworkX validation with error:\n"
-            f"{first_err}\n\nPrevious JSON:\n{json.dumps(raw_json)[:12000]}\n\n"
+            f"{first_err}\n\nPrevious JSON:\n{prior}\n\n"
             "Return ONLY the corrected valid JSON."
         )
         repaired_json, provider_used = await llm_provider.generate_json_from_image(
@@ -201,7 +206,7 @@ async def compile_stem_upload(
     )
     from app.services.pack_store import pack_store
 
-    pack_store.register_temp_element(element)
+    pack_store.register_temp_element(element, session_id=session_id)
     return CompileResponse(
         provider_used=provider_used,
         page_number=page_number,

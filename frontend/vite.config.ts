@@ -1,9 +1,27 @@
-import { defineConfig } from 'vite';
+import fs from 'node:fs';
+import path from 'node:path';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
+function precacheManifestPlugin(): Plugin {
+  return {
+    name: 'echostem-precache-manifest',
+    closeBundle() {
+      const distDir = path.resolve(__dirname, 'dist');
+      const assetsDir = path.join(distDir, 'assets');
+      if (!fs.existsSync(assetsDir)) return;
+      const files = fs
+        .readdirSync(assetsDir)
+        .filter((f) => /\.(js|css|woff2?|svg)$/.test(f))
+        .map((f) => `/assets/${f}`);
+      fs.writeFileSync(path.join(distDir, 'precache-manifest.json'), JSON.stringify(files, null, 2));
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), precacheManifestPlugin()],
   server: {
     port: 5173,
     proxy: {

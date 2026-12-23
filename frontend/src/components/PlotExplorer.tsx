@@ -68,6 +68,7 @@ export const PlotExplorer: React.FC<Props> = ({ plot, language, curtainMode, onT
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (document.documentElement.dataset.shortcuts === 'off') return;
       const k = e.key.toLowerCase();
       if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
       else if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
@@ -87,7 +88,10 @@ export const PlotExplorer: React.FC<Props> = ({ plot, language, curtainMode, onT
     <section className="stack" aria-labelledby="fig-title">
       <header className="figure-head">
         <p className="eyebrow">{localizeCatalogue(plot.figure_ref, language)}{plot.equation_hint ? ` · ${prettyLatex(plot.equation_hint)}` : ''}</p>
-        <h2 id="fig-title">{plot.title[language]}</h2>
+        <h1 id="fig-title">{plot.title[language]}</h1>
+        <p className="meta" style={{ marginTop: '.25rem' }}>
+          {plot.needs_review ? `⚠ ${t(language, 'needsReview')}` : `○ ${t(language, 'aiUnchecked')}`}
+        </p>
         <p style={{ marginTop: '.4rem', maxWidth: '46rem' }}>{plot.trend_summary[language]}</p>
       </header>
 
@@ -134,17 +138,7 @@ export const PlotExplorer: React.FC<Props> = ({ plot, language, curtainMode, onT
                   cx={mx(p.x)}
                   cy={my(p.y)}
                   r={i === idx ? 2.6 : p.landmark ? 1.9 : 1.2}
-                  tabIndex={0}
-                  role="button"
-                  aria-label={`${xs.label[language]} ${p.x}${xs.unit ? ' ' + xs.unit : ''}, ${ys.label[language]} ${p.y}${ys.unit ? ' ' + ys.unit : ''}${p.landmark ? ', ' + p.landmark[language] : ''}`}
                   onClick={() => { onFocusPoint(i); speakPoint(i); }}
-                  onKeyDown={(ev) => {
-                    if (ev.key === 'Enter' || ev.key === ' ') {
-                      ev.preventDefault();
-                      onFocusPoint(i);
-                      speakPoint(i);
-                    }
-                  }}
                 />
               ))}
               <text className="svg-text" x="53" y="95" textAnchor="middle">{xs.label[language]}{xs.unit ? ` (${xs.unit})` : ''}</text>

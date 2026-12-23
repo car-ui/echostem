@@ -69,7 +69,7 @@ class BilingualSpeechEngine {
     }
 
     if (token !== this.speechToken) return;
-    this.speakWithBrowserSynthesis(cleaned, language);
+    await this.speakWithBrowserSynthesis(cleaned, language, token);
   }
 
   private async playSpatialAudioUrl(url: string, normX: number, token: number): Promise<boolean> {
@@ -99,20 +99,37 @@ class BilingualSpeechEngine {
     });
   }
 
-  private speakWithBrowserSynthesis(text: string, language: LanguageCode): void {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = language === 'hi' ? 'hi-IN' : 'en-IN';
-    utter.rate = this.playbackRate;
+  private speakWithBrowserSynthesis(text: string, language: LanguageCode, token: number): Promise<void> {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return Promise.resolve();
+    return new Promise((resolve) => {
+      if (token !== this.speechToken) {
+        resolve();
+        return;
+      }
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = language === 'hi' ? 'hi-IN' : 'en-IN';
+      utter.rate = this.playbackRate;
 
-    const voices = window.speechSynthesis.getVoices();
-    const targetPrefix = language === 'hi' ? 'hi' : 'en-IN';
-    const match =
-      voices.find((v) => v.lang.toLowerCase().startsWith(targetPrefix.toLowerCase())) ||
-      voices.find((v) => v.lang.toLowerCase().startsWith(language));
-    if (match) utter.voice = match;
+      const voices = window.speechSynthesis.getVoices();
+      const targetPrefix = language === 'hi' ? 'hi' : 'en-IN';
+      const match =
+        voices.find((v) => v.lang.toLowerCase().startsWith(targetPrefix.toLowerCase())) ||
+        voices.find((v) => v.lang.toLowerCase().startsWith(language));
+      if (match) utter.voice = match;
 
-    window.speechSynthesis.speak(utter);
+      let settled = false;
+      const done = () => {
+        if (!settled) {
+          settled = true;
+          resolve();
+        }
+      };
+      utter.onend = done;
+      utter.onerror = done;
+      // Safety fallback in case browser speechSynthesis stalls without firing onend
+      window.setTimeout(done, Math.max(4000, text.length * 95));
+      window.speechSynthesis.speak(utter);
+    });
   }
 
   /**

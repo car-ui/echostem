@@ -11,9 +11,9 @@
     "en": "Explore NCERT Class 10 Electricity diagrams, V-I graphs, and resistance equations interactively using stereo spatial audio and Hindi/English voice guidance.",
     "hi": "एनसीईआरटी कक्षा 10 विद्युत के परिपथ आरेख, V-I ग्राफ और प्रतिरोध समीकरणों को स्टीरियो ऑडियो और हिंदी/अंग्रेज़ी वॉइस गाइड के साथ समझें।"
   },
-  "source_citation": "NCERT Class 10 Science Textbook (2024–26 Edition), Chapter 11: Electricity, Figures 11.3 & 11.6",
+  "source_citation": "NCERT Class 10 Science Textbook (Reprint 2026–27), Chapter 11: Electricity, Figures 11.3 & 11.7 (with Example 11.8 values)",
   "baseline": {
-    "screen_reader_output": "Page 179. Figure 11.6 Resistors in parallel. [Image]. Activity 11.6 Make a parallel combination, XY, of three resistors... [Image: unreadable vector]. 1 R p = 1 R 1 + 1 R 2 + 1 R 3 [garbled math reading]. Figure 11.3 V-I graph for a nichrome wire. [Image].",
+    "screen_reader_output": "Page 182. Figure 11.7 Resistors in parallel. [Image]. Activity 11.6 Make a parallel combination, XY, of three resistors... [Image: unreadable vector]. 1 R p = 1 R 1 + 1 R 2 + 1 R 3 [garbled math reading]. Figure 11.3 V-I graph for a nichrome wire. [Image].",
     "total_visual_elements": 3,
     "accessible_before": 0,
     "accessible_after": 2,
@@ -25,29 +25,29 @@
       "id": "elec-parallel-circuit",
       "type": "diagram_graph",
       "title": {
-        "en": "Resistors Connected in Parallel (NCERT Fig 11.6)",
-        "hi": "समांतर क्रम में जुड़े प्रतिरोधक (NCERT चित्र 11.6)"
+        "en": "Resistors Connected in Parallel (NCERT Fig 11.7 · Example 11.8 Values)",
+        "hi": "समांतर क्रम में जुड़े प्रतिरोधक (NCERT चित्र 11.7 · उदाहरण 11.8 के मान)"
       },
-      "figure_ref": "NCERT Class 10 Science Fig 11.6",
+      "figure_ref": "NCERT Class 10 Science Fig 11.7 (Example 11.8: 12V, 5Ω, 10Ω, 30Ω)",
       "summary": {
-        "en": "A 6-volt battery drives main current I through a closed plug key and ammeter to junction X, where current splits across three parallel resistors R1 (5 ohms), R2 (10 ohms), and R3 (30 ohms), measured by a voltmeter across X and Y, before recombining at junction Y.",
-        "hi": "6 वोल्ट की बैटरी से मुख्य धारा I बंद प्लग कुंजी और ऐमीटर से होकर संधि X तक जाती है, जहाँ यह तीन समांतर प्रतिरोधकों R1 (5 ओम), R2 (10 ओम) और R3 (30 ओम) में बँट जाती है। X और Y के बीच वोल्टमीटर विभवांतर मापता है और संधि Y पर धारा पुनः मिल जाती है।"
+        "en": "A 12-volt battery (Example 11.8 values applied to Fig 11.7) drives main current I (4.0 A) through a closed plug key and ammeter to junction X, where current splits across three parallel resistors R1 (5 ohms, 2.4 A), R2 (10 ohms, 1.2 A), and R3 (30 ohms, 0.4 A), measured by a voltmeter across X and Y, before recombining at junction Y.",
+        "hi": "12 वोल्ट की बैटरी (चित्र 11.7 पर उदाहरण 11.8 के मान) से मुख्य धारा I (4.0 A) बंद प्लग कुंजी और ऐमीटर से होकर संधि X तक जाती है, जहाँ यह तीन समांतर प्रतिरोधकों R1 (5 ओम, 2.4 A), R2 (10 ओम, 1.2 A) और R3 (30 ओम, 0.4 A) में बँट जाती है। X और Y के बीच वोल्टमीटर विभवांतर मापता है और संधि Y पर धारा पुनः मिल जाती है।"
       },
       "static_alt_text": {
-        "en": "Diagram showing a circuit with a battery, key, ammeter, voltmeter, and three resistors R1, R2, R3 connected in parallel between points X and Y.",
-        "hi": "एक विद्युत परिपथ का चित्र जिसमें बैटरी, कुंजी, ऐमीटर, वोल्टमीटर और तीन प्रतिरोधक R1, R2, R3 बिंदु X और Y के बीच समांतर क्रम में जुड़े हैं।"
+        "en": "Diagram showing a circuit with a 12V battery, key, ammeter (4.0 A), voltmeter (12 V), and three resistors R1 (5 ohms), R2 (10 ohms), and R3 (30 ohms) connected in parallel between points X and Y.",
+        "hi": "एक विद्युत परिपथ का चित्र जिसमें 12V बैटरी, कुंजी, ऐमीटर (4.0 A), वोल्टमीटर (12 V) और तीन प्रतिरोधक R1 (5 ओम), R2 (10 ओम), R3 (30 ओम) बिंदु X और Y के बीच समांतर क्रम में जुड़े हैं।"
       },
       "nodes": [
         {
           "id": "battery",
           "label": {
-            "en": "6V Battery (Power Source)",
-            "hi": "6 वोल्ट बैटरी (विद्युत स्रोत)"
+            "en": "12V Battery (Power Source)",
+            "hi": "12 वोल्ट बैटरी (विद्युत स्रोत)"
           },
           "role": "power_source",
           "description": {
-            "en": "Located at the bottom left. Supplies a constant potential difference of 6 volts across the circuit. Positive terminal drives conventional current rightward.",
-            "hi": "नीचे बाईं ओर स्थित है। पूरे परिपथ में 6 वोल्ट का स्थिर विभवांतर प्रदान करती है। धनात्मक टर्मिनल धारा को दाईं ओर भेजता है।"
+            "en": "Located at the bottom left. Supplies a constant potential difference of 12 volts across the circuit (NCERT Example 11.8). Positive terminal drives conventional current rightward.",
+            "hi": "नीचे बाईं ओर स्थित है। पूरे परिपथ में 12 वोल्ट का स्थिर विभवांतर प्रदान करती है (NCERT उदाहरण 11.8)। धनात्मक टर्मिनल धारा को दाईं ओर भेजता है।"
           },
           "x": 0.12,
           "y": 0.8,
@@ -57,7 +57,7 @@
             0.2,
             0.88
           ],
-          "value": "6 V",
+          "value": "12 V",
           "confidence": 0.98,
           "needs_review": false,
           "teacher_verified": true,
@@ -96,8 +96,8 @@
           },
           "role": "meter",
           "description": {
-            "en": "Connected in series on the left branch before junction X. Measures the total main circuit current I = 2.0 Amperes.",
-            "hi": "संधि X से पहले बाईं शाखा में श्रेणीक्रम में जुड़ा है। कुल मुख्य धारा I = 2.0 ऐम्पियर मापता है।"
+            "en": "Connected in series on the left branch before junction X. Measures the total main circuit current I = 4.0 Amperes.",
+            "hi": "संधि X से पहले बाईं शाखा में श्रेणीक्रम में जुड़ा है। कुल मुख्य धारा I = 4.0 ऐम्पियर मापता है।"
           },
           "x": 0.18,
           "y": 0.45,
@@ -107,7 +107,7 @@
             0.24,
             0.52
           ],
-          "value": "2.0 A",
+          "value": "4.0 A",
           "confidence": 0.95,
           "needs_review": false,
           "teacher_verified": true,
@@ -121,8 +121,8 @@
           },
           "role": "junction",
           "description": {
-            "en": "Left junction point where total current I (2.0 A) splits into three separate branches: I1 through R1, I2 through R2, and I3 through R3. Every branch shares the full 6V voltage.",
-            "hi": "बायाँ संधि बिंदु जहाँ कुल धारा I (2.0 A) तीन शाखाओं I1, I2 और I3 में बँटती है। प्रत्येक शाखा को पूरा 6 वोल्ट विभवांतर मिलता है।"
+            "en": "Left junction point where total current I (4.0 A) splits into three separate branches: I1 through R1, I2 through R2, and I3 through R3. Every branch shares the full 12V voltage.",
+            "hi": "बायाँ संधि बिंदु जहाँ कुल धारा I (4.0 A) तीन शाखाओं I1, I2 और I3 में बँटती है। प्रत्येक शाखा को पूरा 12 वोल्ट विभवांतर मिलता है।"
           },
           "x": 0.34,
           "y": 0.45,
@@ -146,8 +146,8 @@
           },
           "role": "resistor",
           "description": {
-            "en": "Top parallel branch with lowest resistance of 5 ohms, so it draws the largest branch current I1 = 6V / 5 = 1.2 Amperes.",
-            "hi": "सबसे ऊपरी समांतर शाखा जिसका प्रतिरोध सबसे कम 5 ओम है, इसलिए इसमें सबसे अधिक धारा I1 = 6/5 = 1.2 ऐम्पियर बहती है।"
+            "en": "Top parallel branch with lowest resistance of 5 ohms, so it draws the largest branch current I1 = 12V / 5 = 2.4 Amperes.",
+            "hi": "सबसे ऊपरी समांतर शाखा जिसका प्रतिरोध सबसे कम 5 ओम है, इसलिए इसमें सबसे अधिक धारा I1 = 12/5 = 2.4 ऐम्पियर बहती है।"
           },
           "x": 0.55,
           "y": 0.22,
@@ -157,7 +157,7 @@
             0.64,
             0.27
           ],
-          "value": "5 Ω (I1 = 1.2 A)",
+          "value": "5 Ω (I1 = 2.4 A)",
           "confidence": 0.96,
           "needs_review": false,
           "teacher_verified": true,
@@ -171,8 +171,8 @@
           },
           "role": "resistor",
           "description": {
-            "en": "Middle parallel branch with resistance 10 ohms. Draws branch current I2 = 6V / 10 = 0.6 Amperes. If R2 is disconnected, R1 and R3 keep working at 6V.",
-            "hi": "मध्य समांतर शाखा जिसका प्रतिरोध 10 ओम है। इसमें I2 = 6/10 = 0.6 ऐम्पियर धारा बहती है। यदि R2 हटा दिया जाए, तो R1 और R3 फिर भी 6V पर चलते रहेंगे।"
+            "en": "Middle parallel branch with resistance 10 ohms. Draws branch current I2 = 12V / 10 = 1.2 Amperes. If R2 is disconnected, R1 and R3 keep working at 12V.",
+            "hi": "मध्य समांतर शाखा जिसका प्रतिरोध 10 ओम है। इसमें I2 = 12/10 = 1.2 ऐम्पियर धारा बहती है। यदि R2 हटा दिया जाए, तो R1 और R3 फिर भी 12V पर चलते रहेंगे।"
           },
           "x": 0.55,
           "y": 0.45,
@@ -182,7 +182,7 @@
             0.64,
             0.5
           ],
-          "value": "10 Ω (I2 = 0.6 A)",
+          "value": "10 Ω (I2 = 1.2 A)",
           "confidence": 0.94,
           "needs_review": false,
           "teacher_verified": true,
@@ -196,8 +196,8 @@
           },
           "role": "resistor",
           "description": {
-            "en": "Lower parallel branch with highest resistance 30 ohms, drawing the smallest current I3 = 6V / 30 = 0.2 Amperes.",
-            "hi": "निचली समांतर शाखा जिसका प्रतिरोध सबसे अधिक 30 ओम है, इसलिए इसमें सबसे कम धारा I3 = 6/30 = 0.2 ऐम्पियर बहती है।"
+            "en": "Lower parallel branch with highest resistance 30 ohms, drawing the smallest current I3 = 12V / 30 = 0.4 Amperes.",
+            "hi": "निचली समांतर शाखा जिसका प्रतिरोध सबसे अधिक 30 ओम है, इसलिए इसमें सबसे कम धारा I3 = 12/30 = 0.4 ऐम्पियर बहती है।"
           },
           "x": 0.55,
           "y": 0.65,
@@ -207,7 +207,7 @@
             0.64,
             0.7
           ],
-          "value": "30 Ω (I3 = 0.2 A)",
+          "value": "30 Ω (I3 = 0.4 A)",
           "confidence": 0.76,
           "needs_review": true,
           "teacher_verified": false,
@@ -221,8 +221,8 @@
           },
           "role": "meter",
           "description": {
-            "en": "Connected in parallel across points X and Y at the very top. Reads the same potential difference of 6 volts across all three resistors.",
-            "hi": "सबसे ऊपर बिंदु X और Y के समांतर क्रम में जुड़ा है। तीनों प्रतिरोधकों के सिरों पर एक समान 6 वोल्ट विभवांतर दर्शाता है।"
+            "en": "Connected in parallel across points X and Y at the very top. Reads the same potential difference of 12 volts across all three resistors.",
+            "hi": "सबसे ऊपर बिंदु X और Y के समांतर क्रम में जुड़ा है। तीनों प्रतिरोधकों के सिरों पर एक समान 12 वोल्ट विभवांतर दर्शाता है।"
           },
           "x": 0.55,
           "y": 0.08,
@@ -232,7 +232,7 @@
             0.61,
             0.13
           ],
-          "value": "6.0 V",
+          "value": "12.0 V",
           "confidence": 0.95,
           "needs_review": false,
           "teacher_verified": true,
@@ -246,8 +246,8 @@
           },
           "role": "junction",
           "description": {
-            "en": "Right junction point where I1 (1.2 A), I2 (0.6 A), and I3 (0.2 A) recombine into total current I = 2.0 Amperes returning toward the battery. Equivalent resistance Rp = 3 ohms.",
-            "hi": "दायाँ संधि बिंदु जहाँ I1 (1.2 A), I2 (0.6 A) और I3 (0.2 A) पुनः मिलकर कुल 2.0 ऐम्पियर धारा बनकर बैटरी की ओर लौटती हैं। तुल्य प्रतिरोध Rp = 3 ओम है।"
+            "en": "Right junction point where I1 (2.4 A), I2 (1.2 A), and I3 (0.4 A) recombine into total current I = 4.0 Amperes returning toward the battery. Equivalent resistance Rp = 3 ohms.",
+            "hi": "दायाँ संधि बिंदु जहाँ I1 (2.4 A), I2 (1.2 A) और I3 (0.4 A) पुनः मिलकर कुल 4.0 ऐम्पियर धारा बनकर बैटरी की ओर लौटती हैं। तुल्य प्रतिरोध Rp = 3 ओम है।"
           },
           "x": 0.8,
           "y": 0.45,
@@ -370,8 +370,8 @@
           "to": "plug_key",
           "edge_type": "electrical_connection",
           "relation": {
-            "en": "returns total current 2.0 A through",
-            "hi": "कुल 2.0 A धारा वापस भेजती है"
+            "en": "returns total current 4.0 A through",
+            "hi": "कुल 4.0 A धारा वापस भेजती है"
           },
           "direction": "forward"
         },
@@ -403,7 +403,7 @@
         "hi": "नाइक्रोम तार के लिए ओम का नियम V-I ग्राफ (NCERT चित्र 11.3)"
       },
       "figure_ref": "NCERT Class 10 Science Fig 11.3",
-      "equation_hint": "V = 4 * I (R = 4 Ohms)",
+      "equation_hint": "V = 2.8 * I (R ≈ 2.8 Ohms)",
       "x_axis": {
         "label": {
           "en": "Electric Current I",
@@ -419,7 +419,7 @@
           "hi": "विभवांतर V"
         },
         "min": 0.0,
-        "max": 2.4,
+        "max": 2.0,
         "unit": "V"
       },
       "points": [
@@ -434,53 +434,53 @@
         },
         {
           "x": 0.1,
-          "y": 0.4,
+          "y": 0.28,
           "landmark": {
-            "en": "Current 0.1 A at 0.4 V — ratio V/I = 4 ohms",
-            "hi": "0.1 A धारा पर 0.4 V — अनुपात V/I = 4 ओम"
+            "en": "Current 0.1 A at 0.28 V — ratio V/I ≈ 2.8 ohms",
+            "hi": "0.1 A धारा पर 0.28 V — अनुपात V/I ≈ 2.8 ओम"
           },
           "landmark_kind": "linear_point"
         },
         {
           "x": 0.2,
-          "y": 0.8,
+          "y": 0.56,
           "landmark": null,
           "landmark_kind": null
         },
         {
           "x": 0.3,
-          "y": 1.2,
+          "y": 0.84,
           "landmark": {
-            "en": "Midpoint (0.3 A, 1.2 V): steady constant slope confirms Ohm's Law",
-            "hi": "मध्य बिंदु (0.3 A, 1.2 V): एकसमान ढाल ओम के नियम की पुष्टि करता है"
+            "en": "Midpoint (0.3 A, 0.84 V): steady constant slope confirms Ohm's Law",
+            "hi": "मध्य बिंदु (0.3 A, 0.84 V): एकसमान ढाल ओम के नियम की पुष्टि करता है"
           },
           "landmark_kind": "linear_point"
         },
         {
           "x": 0.4,
-          "y": 1.6,
+          "y": 1.12,
           "landmark": null,
           "landmark_kind": null
         },
         {
           "x": 0.5,
-          "y": 2.0,
-          "landmark": null,
-          "landmark_kind": null
+          "y": 1.4,
+          "landmark": {
+            "en": "Printed landmark (0.5 A, 1.4 V): constant resistance R ≈ 2.8 ohms",
+            "hi": "मुद्रित बिंदु (0.5 A, 1.4 V): स्थिर प्रतिरोध R ≈ 2.8 ओम"
+          },
+          "landmark_kind": "linear_point"
         },
         {
           "x": 0.6,
-          "y": 2.4,
-          "landmark": {
-            "en": "Upper endpoint (0.6 A, 2.4 V): constant resistance R = 4 ohms",
-            "hi": "ऊपरी छोर (0.6 A, 2.4 V): स्थिर प्रतिरोध R = 4 ओम"
-          },
-          "landmark_kind": "linear_point"
+          "y": 1.68,
+          "landmark": null,
+          "landmark_kind": null
         }
       ],
       "trend_summary": {
-        "en": "A straight line rising steadily from the origin (0, 0) to (0.6 A, 2.4 V). The constant rising pitch shows V is directly proportional to I with constant resistance R = 4 ohms.",
-        "hi": "मूल बिंदु (0, 0) से (0.6 A, 2.4 V) तक लगातार ऊपर जाती हुई सीधी रेखा। समान रूप से बढ़ता स्वर दर्शाता है कि V, I के अनुक्रमानुपाती है और प्रतिरोध R = 4 ओम स्थिर है।"
+        "en": "A straight line rising steadily from the origin (0, 0) through (0.5 A, 1.4 V) to (0.6 A, 1.68 V). The constant rising pitch shows V is directly proportional to I with constant resistance R ≈ 2.8 ohms.",
+        "hi": "मूल बिंदु (0, 0) से (0.5 A, 1.4 V) होते हुए (0.6 A, 1.68 V) तक लगातार ऊपर जाती हुई सीधी रेखा। समान रूप से बढ़ता स्वर दर्शाता है कि V, I के अनुक्रमानुपाती है और प्रतिरोध R ≈ 2.8 ओम स्थिर है।"
       },
       "static_alt_text": {
         "en": "V-I graph for a nichrome wire showing a straight line passing through the origin.",
@@ -647,15 +647,15 @@
       "id": "q-elec-1",
       "element_id": "elec-parallel-circuit",
       "prompt": {
-        "en": "In the parallel circuit diagram (Fig 11.6), which resistor branch carries the largest current?",
-        "hi": "समांतर परिपथ आरेख (चित्र 11.6) में किस प्रतिरोधक शाखा में सबसे अधिक धारा बहती है?"
+        "en": "In the parallel circuit diagram (Fig 11.7 with Example 11.8 values), which resistor branch carries the largest current?",
+        "hi": "समांतर परिपथ आरेख (चित्र 11.7, उदाहरण 11.8 के मान) में किस प्रतिरोधक शाखा में सबसे अधिक धारा बहती है?"
       },
       "options": [
         {
           "id": "a",
           "text": {
-            "en": "R1 (5 Ω) carries the largest current (1.2 A)",
-            "hi": "R1 (5 Ω) में सबसे अधिक धारा (1.2 A) बहती है"
+            "en": "R1 (5 Ω) carries the largest current (2.4 A)",
+            "hi": "R1 (5 Ω) में सबसे अधिक धारा (2.4 A) बहती है"
           }
         },
         {
@@ -682,16 +682,16 @@
       ],
       "correct_option_id": "a",
       "explanation": {
-        "en": "In parallel, every branch gets the full 6V, so by I = V/R the smallest resistance R1 (5 Ω) draws the highest current (1.2 A).",
-        "hi": "समांतर क्रम में हर शाखा को पूरा 6V मिलता है, इसलिए I = V/R के अनुसार सबसे कम प्रतिरोध R1 (5 Ω) में सबसे अधिक 1.2 A धारा बहती है।"
+        "en": "In parallel, every branch gets the full 12V, so by I = V/R the smallest resistance R1 (5 Ω) draws the highest current (2.4 A).",
+        "hi": "समांतर क्रम में हर शाखा को पूरा 12V मिलता है, इसलिए I = V/R के अनुसार सबसे कम प्रतिरोध R1 (5 Ω) में सबसे अधिक 2.4 A धारा बहती है।"
       }
     },
     {
       "id": "q-elec-2",
       "element_id": "elec-parallel-circuit",
       "prompt": {
-        "en": "In Fig 11.6, where is the Ammeter connected and what happens to R1 if R2 is disconnected?",
-        "hi": "चित्र 11.6 में ऐमीटर कहाँ जुड़ा है और यदि R2 को हटा दिया जाए तो R1 पर क्या प्रभाव पड़ेगा?"
+        "en": "In Fig 11.7, where is the Ammeter connected and what happens to R1 if R2 is disconnected?",
+        "hi": "चित्र 11.7 में ऐमीटर कहाँ जुड़ा है और यदि R2 को हटा दिया जाए तो R1 पर क्या प्रभाव पड़ेगा?"
       },
       "options": [
         {
@@ -704,8 +704,8 @@
         {
           "id": "b",
           "text": {
-            "en": "In series before Junction X; R1 keeps working normally at 6V",
-            "hi": "संधि X से पहले श्रेणीक्रम में; R1 सामान्य रूप से 6V पर चलता रहेगा"
+            "en": "In series before Junction X; R1 keeps working normally at 12V",
+            "hi": "संधि X से पहले श्रेणीक्रम में; R1 सामान्य रूप से 12V पर चलता रहेगा"
           }
         },
         {
@@ -725,23 +725,23 @@
       ],
       "correct_option_id": "b",
       "explanation": {
-        "en": "The ammeter sits in series on the main left branch before Junction X. Because parallel branches are independent, removing R2 leaves R1 receiving 6V.",
-        "hi": "ऐमीटर संधि X से पहले मुख्य शाखा में श्रेणीक्रम में जुड़ा है। समांतर शाखाएँ स्वतंत्र होती हैं, इसलिए R2 हटने पर भी R1 को 6V मिलता रहता है।"
+        "en": "The ammeter sits in series on the main left branch before Junction X. Because parallel branches are independent, removing R2 leaves R1 receiving 12V.",
+        "hi": "ऐमीटर संधि X से पहले मुख्य शाखा में श्रेणीक्रम में जुड़ा है। समांतर शाखाएँ स्वतंत्र होती हैं, इसलिए R2 हटने पर भी R1 को 12V मिलता रहता है।"
       }
     },
     {
       "id": "q-elec-3",
       "element_id": "elec-ohms-law-plot",
       "prompt": {
-        "en": "From the V-I graph (Fig 11.3) passing through (0,0) and (0.3 A, 1.2 V), what is the wire's resistance?",
-        "hi": "(0,0) और (0.3 A, 1.2 V) से गुजरने वाले V-I ग्राफ (चित्र 11.3) से तार का प्रतिरोध कितना है?"
+        "en": "From the V-I graph (Fig 11.3) passing through (0,0) and (0.5 A, 1.4 V), what is the wire's resistance?",
+        "hi": "(0,0) और (0.5 A, 1.4 V) से गुजरने वाले V-I ग्राफ (चित्र 11.3) से तार का प्रतिरोध कितना है?"
       },
       "options": [
         {
           "id": "a",
           "text": {
-            "en": "0.25 Ohms",
-            "hi": "0.25 ओम"
+            "en": "0.36 Ohms",
+            "hi": "0.36 ओम"
           }
         },
         {
@@ -754,8 +754,8 @@
         {
           "id": "c",
           "text": {
-            "en": "4.0 Ohms (constant slope V/I)",
-            "hi": "4.0 ओम (स्थिर ढाल V/I)"
+            "en": "2.8 Ohms (constant slope V/I)",
+            "hi": "2.8 ओम (स्थिर ढाल V/I)"
           }
         },
         {
@@ -768,8 +768,65 @@
       ],
       "correct_option_id": "c",
       "explanation": {
-        "en": "Slope R = V / I = 1.2 V / 0.3 A = 4.0 Ohms, constant along the entire straight line.",
-        "hi": "ढाल R = V / I = 1.2 V / 0.3 A = 4.0 ओम है, जो पूरी सीधी रेखा पर स्थिर है।"
+        "en": "Slope R = V / I = 1.4 V / 0.5 A = 2.8 Ohms, constant along the entire straight line.",
+        "hi": "ढाल R = V / I = 1.4 V / 0.5 A = 2.8 ओम है, जो पूरी सीधी रेखा पर स्थिर है।"
+      }
+    },
+    {
+      "id": "q-elec-b1",
+      "element_id": "elec-parallel-circuit",
+      "prompt": {
+        "en": "In the parallel circuit (Fig 11.7, 12 V, 5 Ω, 10 Ω, 30 Ω), which resistor branch carries the smallest current?",
+        "hi": "समांतर परिपथ (चित्र 11.7, 12 V, 5 Ω, 10 Ω, 30 Ω) में किस शाखा में सबसे कम धारा बहती है?"
+      },
+      "options": [
+        { "id": "a", "text": { "en": "R1 (5 Ω) carries the smallest current", "hi": "R1 (5 Ω) में सबसे कम धारा बहती है" } },
+        { "id": "b", "text": { "en": "R2 (10 Ω) carries the smallest current", "hi": "R2 (10 Ω) में सबसे कम धारा बहती है" } },
+        { "id": "c", "text": { "en": "R3 (30 Ω) carries the smallest current (0.4 A)", "hi": "R3 (30 Ω) में सबसे कम धारा (0.4 A) बहती है" } },
+        { "id": "d", "text": { "en": "All branches carry zero current", "hi": "सभी शाखाओं में शून्य धारा बहती है" } }
+      ],
+      "correct_option_id": "c",
+      "explanation": {
+        "en": "By I = V/R at 12 V, the largest resistance R3 (30 Ω) draws the smallest current: 12 / 30 = 0.4 A.",
+        "hi": "12 V पर I = V/R से, सबसे अधिक प्रतिरोध R3 (30 Ω) में सबसे कम धारा 12/30 = 0.4 A बहती है।"
+      }
+    },
+    {
+      "id": "q-elec-b2",
+      "element_id": "elec-parallel-circuit",
+      "prompt": {
+        "en": "In Fig 11.7, how is the Voltmeter (V) wired, and what happens to R1 and R3 if the Voltmeter is removed?",
+        "hi": "चित्र 11.7 में वोल्टमीटर (V) कैसे जुड़ा है, और इसे हटाने पर R1 व R3 पर क्या प्रभाव पड़ेगा?"
+      },
+      "options": [
+        { "id": "a", "text": { "en": "In parallel across X-Y; R1 and R3 keep working at 12V", "hi": "X-Y के समांतर क्रम में; R1 व R3 12V पर चलते रहेंगे" } },
+        { "id": "b", "text": { "en": "In series with the battery; the whole circuit stops", "hi": "बैटरी के साथ श्रेणीक्रम में; पूरा परिपथ बंद हो जाएगा" } },
+        { "id": "c", "text": { "en": "In series with R2; only R2 stops", "hi": "R2 के साथ श्रेणीक्रम में; केवल R2 बंद होगा" } },
+        { "id": "d", "text": { "en": "Across the ammeter; current doubles", "hi": "ऐमीटर के आर-पार; धारा दोगुनी हो जाएगी" } }
+      ],
+      "correct_option_id": "a",
+      "explanation": {
+        "en": "The voltmeter is connected in parallel across X and Y; removing it only removes the voltage measurement while R1, R2, and R3 stay powered.",
+        "hi": "वोल्टमीटर X और Y के समांतर जुड़ा है; इसे हटाने से केवल रीडिंग नहीं दिखती, प्रतिरोधक सामान्य रूप से चलते रहते हैं।"
+      }
+    },
+    {
+      "id": "q-elec-b3",
+      "element_id": "elec-parallel-eq",
+      "prompt": {
+        "en": "For three parallel resistors (5 Ω, 10 Ω, 30 Ω), how does the equivalent resistance Rp compare to the smallest resistor (5 Ω)?",
+        "hi": "तीन समांतर प्रतिरोधों (5 Ω, 10 Ω, 30 Ω) का तुल्य प्रतिरोध Rp सबसे छोटे प्रतिरोध (5 Ω) से कैसा होता है?"
+      },
+      "options": [
+        { "id": "a", "text": { "en": "Rp is larger than 30 Ω (45 Ω)", "hi": "Rp, 30 Ω से बड़ा (45 Ω) होता है" } },
+        { "id": "b", "text": { "en": "Rp is smaller than 5 Ω (Rp = 3 Ω)", "hi": "Rp, 5 Ω से कम (Rp = 3 Ω) होता है" } },
+        { "id": "c", "text": { "en": "Rp equals the average (15 Ω)", "hi": "Rp औसत (15 Ω) के बराबर होता है" } },
+        { "id": "d", "text": { "en": "Rp equals 5 Ω", "hi": "Rp, 5 Ω के बराबर होता है" } }
+      ],
+      "correct_option_id": "b",
+      "explanation": {
+        "en": "1/Rp = 1/5 + 1/10 + 1/30 = 10/30 = 1/3, so Rp = 3 Ω — always less than the smallest resistor.",
+        "hi": "1/Rp = 1/5 + 1/10 + 1/30 = 10/30 = 1/3, इसलिए Rp = 3 Ω — हमेशा सबसे छोटे प्रतिरोध से कम।"
       }
     }
   ]

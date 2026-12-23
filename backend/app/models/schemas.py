@@ -277,6 +277,8 @@ class NodeUpdateRequest(BaseModel):
     label_hi: Optional[str] = None
     description_en: Optional[str] = None
     description_hi: Optional[str] = None
+    role: Optional[str] = None
+    value: Optional[str] = None
     teacher_verified: bool = True
 
 
@@ -354,6 +356,8 @@ class BenchmarkRunCreate(BaseModel):
     language: LanguageCode = "en"
     total_questions: int = Field(..., ge=1)
     correct_answers: int = Field(..., ge=0)
+    skipped_answers: int = Field(default=0, ge=0)
+    question_set: Literal["A", "B", "all"] = "all"
     total_time_sec: float = Field(..., gt=0.0)
     cognitive_load_rating: int = Field(..., ge=1, le=5, description="1=very low effort, 5=very high mental strain")
 

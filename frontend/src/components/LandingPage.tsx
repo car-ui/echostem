@@ -14,11 +14,11 @@ interface Props {
 }
 
 const DEMO_NODES = [
-  { id: 'bat', x: 0.14, y: 0.72, label: { en: '6V Battery', hi: '6V बैटरी' }, detail: { en: 'Left ear · supplies 6V', hi: 'बायाँ कान · 6V स्रोत' }, flagged: false },
+  { id: 'bat', x: 0.14, y: 0.72, label: { en: '12V Battery', hi: '12V बैटरी' }, detail: { en: 'Left ear · supplies 12V (Example 11.8)', hi: 'बायाँ कान · 12V स्रोत (उदाहरण 11.8)' }, flagged: false },
   { id: 'jx', x: 0.36, y: 0.45, label: { en: 'Junction X', hi: 'संधि X' }, detail: { en: 'Current splits into 3 branches', hi: 'धारा 3 शाखाओं में बँटती है' }, flagged: false },
-  { id: 'r1', x: 0.62, y: 0.25, label: { en: 'R1 · 5 Ω', hi: 'R1 · 5 Ω' }, detail: { en: 'Right-center · 1.2 A (largest)', hi: '1.2 A (सबसे अधिक धारा)' }, flagged: false },
+  { id: 'r1', x: 0.62, y: 0.25, label: { en: 'R1 · 5 Ω', hi: 'R1 · 5 Ω' }, detail: { en: 'Right-center · 2.4 A (largest)', hi: '2.4 A (सबसे अधिक धारा)' }, flagged: false },
   { id: 'r3', x: 0.62, y: 0.65, label: { en: 'R3 · 30 Ω', hi: 'R3 · 30 Ω' }, detail: { en: 'Flagged for educator check', hi: 'शिक्षक जाँच हेतु चिह्नित' }, flagged: true },
-  { id: 'jy', x: 0.86, y: 0.45, label: { en: 'Junction Y', hi: 'संधि Y' }, detail: { en: 'Right ear · recombines to 2.0 A', hi: 'दायाँ कान · कुल 2.0 A' }, flagged: false },
+  { id: 'jy', x: 0.86, y: 0.45, label: { en: 'Junction Y', hi: 'संधि Y' }, detail: { en: 'Right ear · recombines to 4.0 A', hi: 'दायाँ कान · कुल 4.0 A' }, flagged: false },
 ];
 
 export const LandingPage: React.FC<Props> = ({
@@ -79,7 +79,7 @@ export const LandingPage: React.FC<Props> = ({
           <div className="demo-stage-top">
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '.4rem', fontWeight: 500, color: 'var(--ink)' }}>
               <Headphones size={14} aria-hidden="true" />
-              {hi ? 'क्लिक करके सुनें · NCERT चित्र 11.6' : 'Click a node to hear · NCERT Fig 11.6'}
+              {hi ? 'क्लिक करके सुनें · NCERT चित्र 11.7' : 'Select a node to hear · NCERT Fig 11.7'}
             </span>
             <span style={{ fontFamily: 'var(--mono)', fontSize: '.72rem' }}>
               {hi ? 'ईयरफ़ोन बेहतर · L ← → R' : 'Best with headphones · L ← → R'}
@@ -99,7 +99,21 @@ export const LandingPage: React.FC<Props> = ({
                 const isOn = n.id === active.id;
                 const cy = n.y * 84;
                 return (
-                  <g key={n.id} onClick={() => playDemoNode(n)} style={{ cursor: 'pointer' }}>
+                  <g
+                    key={n.id}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`${n.label[language]}: ${n.detail[language]}`}
+                    aria-pressed={isOn}
+                    onClick={() => playDemoNode(n)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        playDemoNode(n);
+                      }
+                    }}
+                    style={{ cursor: 'pointer', outline: 'none' }}
+                  >
                     {isOn && <circle cx={n.x * 100} cy={cy} r="7.5" fill="none" stroke="var(--accent)" strokeWidth="0.6" opacity="0.5" />}
                     <circle
                       cx={n.x * 100}

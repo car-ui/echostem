@@ -1,12 +1,14 @@
 """Pluggable Multimodal & Text LLM Provider (Gemini 2.5 Flash, OpenAI, OpenRouter, Demo)."""
 from __future__ import annotations
 
+import asyncio
 import base64
 import json
 import re
 from typing import Any, Optional
 
 from app.config import settings
+from app.security import check_daily_llm_cap
 
 
 def _extract_json_block(text: str) -> dict[str, Any]:
@@ -20,7 +22,13 @@ def _extract_json_block(text: str) -> dict[str, Any]:
         end = cleaned.rfind("}")
         if start != -1 and end != -1 and end > start:
             cleaned = cleaned[start : end + 1]
-    return json.loads(cleaned)
+    try:
+        parsed = json.loads(cleaned)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"Malformed JSON from AI provider: {exc}") from exc
+    if not isinstance(parsed, dict):
+        raise ValueError("AI provider returned JSON that is not an object.")
+    return parsed
 
 
 class LLMProvider:
@@ -50,18 +58,25 @@ class LLMProvider:
             last_err: Exception | None = None
             for model_name in dict.fromkeys(candidates):
                 try:
-                    resp = await client.aio.models.generate_content(
-                        model=model_name,
-                        contents=[
-                            types.Part.from_bytes(data=image_bytes, mime_type=mime_type),
-                            prompt,
-                        ],
-                        config=types.GenerateContentConfig(
-                            response_mime_type="application/json",
-                            temperature=0.1,
+                    check_daily_llm_cap()
+                    resp = await asyncio.wait_for(
+                        client.aio.models.generate_content(
+                            model=model_name,
+                            contents=[
+                                types.Part.from_bytes(data=image_bytes, mime_type=mime_type),
+                                prompt,
+                            ],
+                            config=types.GenerateContentConfig(
+                                response_mime_type="application/json",
+                                temperature=0.1,
+                            ),
                         ),
+                        timeout=45.0,
                     )
                     return _extract_json_block(resp.text or "{}"), f"gemini:{model_name}"
+                except asyncio.TimeoutError as exc:
+                    last_err = TimeoutError("AI provider timed out after 45s. Please try again.")
+                    raise last_err from exc
                 except Exception as exc:
                     last_err = exc
                     msg = str(exc)
@@ -85,6 +100,8 @@ class LLMProvider:
                 model = settings.openai_model
 
             b64 = base64.b64encode(image_bytes).decode("ascii")
+            check_daily_llm_cap()
+            check_daily_llm_cap()
             completion = await client.chat.completions.create(
                 model=model,
                 temperature=0.1,
@@ -123,16 +140,22 @@ class LLMProvider:
             last_err: Exception | None = None
             for model_name in dict.fromkeys(candidates):
                 try:
-                    resp = await client.aio.models.generate_content(
-                        model=model_name,
-                        contents=user_prompt,
-                        config=types.GenerateContentConfig(
-                            system_instruction=system_prompt,
-                            response_mime_type="application/json",
-                            temperature=0.2,
+                    check_daily_llm_cap()
+                    resp = await asyncio.wait_for(
+                        client.aio.models.generate_content(
+                            model=model_name,
+                            contents=user_prompt,
+                            config=types.GenerateContentConfig(
+                                system_instruction=system_prompt,
+                                response_mime_type="application/json",
+                                temperature=0.2,
+                            ),
                         ),
+                        timeout=45.0,
                     )
                     return _extract_json_block(resp.text or "{}"), f"gemini:{model_name}"
+                except asyncio.TimeoutError as exc:
+                    raise TimeoutError("AI provider timed out after 45s. Please try again.") from exc
                 except Exception as exc:
                     last_err = exc
                     msg = str(exc)
@@ -155,6 +178,7 @@ class LLMProvider:
                 client = AsyncOpenAI(api_key=settings.openai_api_key, timeout=45.0)
                 model = settings.openai_model
 
+            check_daily_llm_cap()
             completion = await client.chat.completions.create(
                 model=model,
                 temperature=0.2,

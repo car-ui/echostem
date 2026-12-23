@@ -310,21 +310,23 @@ def generate_results_markdown(rows: list[dict], stamp: str, json_rel: str) -> st
     eqs = [r for r in rows if r["type"] == "equation_tree"]
     negs = [r for r in rows if r["type"] == "none"]
     pos_runs = diags + plots + eqs
+    valid_plots = [r for r in plots if r.get("curve_rmse", -1.0) >= 0.0]
     false_abstains = sum(1 for r in pos_runs if "Abstained:" in str(r.get("error", "")))
     false_abstain_pct = round(100.0 * false_abstains / max(1, len(pos_runs)), 1)
     scorer_ver = rows[0].get("scorer_version", SCORER_VERSION) if rows else SCORER_VERSION
+    models_used = ", ".join(sorted({r.get("provider", "unknown") for r in rows})) if rows else "unknown"
 
     lines = [
         "# Compiler Evaluation Results (Auto-Generated from Raw JSON)",
         "",
-        f"**Run timestamp:** `{stamp}` · **Scorer version:** `{scorer_ver}` · **Model:** `{rows[0]['provider'] if rows else 'unknown'}` · **Runs:** `{len(rows)}` (`{len({r['figure'] for r in rows})}` audited cases) · **Raw JSON:** [{json_rel}]({json_rel})",
+        f"**Run timestamp:** `{stamp}` · **Scorer version:** `{scorer_ver}` · **Models:** `{models_used}` · **Runs:** `{len(rows)}` (`{len({r['figure'] for r in rows})}` audited cases) · **Raw JSON:** [{json_rel}]({json_rel})",
         "",
         "## Aggregate Metrics — Mean (Min–Max Range Across Repeats)",
         "",
         "| Modality | Runs | Mean Latency | Primary Measured Metrics |",
         "| :--- | ---: | ---: | :--- |",
         f"| **Diagrams** | {len(diags)} | {_mean([r['latency_sec'] for r in diags])}s | Node R `{_range_str([r['node_recall'] for r in diags])}`, Node P `{_range_str([r['node_precision'] for r in diags])}`, Role Acc `{_range_str([r['role_accuracy'] for r in diags])}`, Strict Edge F1 `{_range_str([r['strict_edge_f1'] for r in diags])}`, Matched Undirected Edge F1 `{_range_str([r['matched_edge_f1'] for r in diags])}`, **Directed Typed Edge F1 `{_range_str([r['matched_typed_edge_f1'] for r in diags])}`**, Det-Gate Flagged `{sum(1 for r in diags if r.get('det_flagged'))}/{len(diags)}` |",
-        f"| **2D Plots** | {len(plots)} | {_mean([r['latency_sec'] for r in plots])}s | Landmark R `{_range_str([r['landmark_recall'] for r in plots])}`, Landmark P `{_range_str([r['landmark_precision'] for r in plots])}`, Curve RMSE `{_range_str([r['curve_rmse'] for r in plots])}`, **NRMSE `{_range_str([r['curve_nrmse'] for r in plots])}`** |",
+        f"| **2D Plots** | {len(plots)} | {_mean([r['latency_sec'] for r in plots])}s | Valid Plots `{len(valid_plots)}/{len(plots)}`, Landmark R `{_range_str([r['landmark_recall'] for r in plots])}`, Landmark P `{_range_str([r['landmark_precision'] for r in plots])}`, Curve RMSE `{_range_str([r['curve_rmse'] for r in valid_plots])}`, **NRMSE `{_range_str([r['curve_nrmse'] for r in valid_plots])}`** |",
         f"| **Equations** | {len(eqs)} | {_mean([r['latency_sec'] for r in eqs])}s | **SymPy Equivalence `{_range_str([r['sympy_equivalent'] for r in eqs])}`**, Tree Node Ratio `{_range_str([r['tree_node_ratio'] for r in eqs])}`, Det-Gate Flagged `{sum(1 for r in eqs if r.get('det_flagged'))}/{len(eqs)}` |",
         f"| **No-Visual Negatives** | {len(negs)} | {_mean([r['latency_sec'] for r in negs])}s | **Abstention Rate `{_mean([r['abstained'] for r in negs])}`** (`{sum(1 for r in negs if r.get('abstained') == 1.0)}/{len(negs)}` prose pages rejected without fabrication) |",
         "",

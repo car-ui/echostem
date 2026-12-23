@@ -7,7 +7,14 @@ import { localizeCatalogue } from '../utils/format';
 interface Props {
   packs: ChapterPack[];
   language: LanguageCode;
+  onOpenExplorer?: (packId: string) => void;
   onAnnounce: (msg: string) => void;
+}
+
+const TRIAL_STORAGE_KEY = 'echostem_active_trial';
+
+function makeRandomCode(): string {
+  return `L-${Math.floor(1000 + Math.random() * 9000)}`;
 }
 
 const Bar: React.FC<{ pct: number; bad?: boolean; label: string }> = ({ pct, bad, label }) => (
@@ -16,21 +23,46 @@ const Bar: React.FC<{ pct: number; bad?: boolean; label: string }> = ({ pct, bad
   </div>
 );
 
-export const AuditBenchmarkLab: React.FC<Props> = ({ packs, language, onAnnounce }) => {
+export const AuditBenchmarkLab: React.FC<Props> = ({ packs, language, onOpenExplorer, onAnnounce }) => {
+  const savedTrial = (() => {
+    try {
+      const raw = window.sessionStorage.getItem(TRIAL_STORAGE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  })();
+
   const [pdf, setPdf] = useState<File | null>(null);
   const [auditing, setAuditing] = useState(false);
   const [report, setReport] = useState<PdfAuditReport | null>(null);
   const [auditError, setAuditError] = useState<string | null>(null);
 
-  const [packId, setPackId] = useState(packs[0]?.id || '');
-  const [mode, setMode] = useState<'control_static_alt' | 'echostem_spatial'>('control_static_alt');
-  const [code, setCode] = useState('Tester-01');
-  const [active, setActive] = useState(false);
-  const [startMs, setStartMs] = useState(0);
-  const [answers, setAnswers] = useState<Record<string, string>>({});
-  const [load, setLoad] = useState(3);
+  const [packId, setPackId] = useState<string>(savedTrial?.packId || packs[0]?.id || '');
+  const [mode, setMode] = useState<'control_static_alt' | 'echostem_spatial'>(savedTrial?.mode || 'control_static_alt');
+  const [questionSet, setQuestionSet] = useState<'A' | 'B' | 'all'>(savedTrial?.questionSet || 'A');
+  const [code, setCode] = useState<string>(savedTrial?.code || makeRandomCode);
+  const [active, setActive] = useState<boolean>(Boolean(savedTrial?.active));
+  const [startMs, setStartMs] = useState<number>(savedTrial?.startMs || 0);
+  const [answers, setAnswers] = useState<Record<string, string>>(savedTrial?.answers || {});
+  const [load, setLoad] = useState<number>(savedTrial?.load || 3);
   const [saving, setSaving] = useState(false);
   const [agg, setAgg] = useState<BenchmarkAggregate | null>(null);
+
+  useEffect(() => {
+    try {
+      if (active) {
+        window.sessionStorage.setItem(
+          TRIAL_STORAGE_KEY,
+          JSON.stringify({ active, startMs, answers, packId, mode, questionSet, code, load })
+        );
+      } else {
+        window.sessionStorage.removeItem(TRIAL_STORAGE_KEY);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [active, startMs, answers, packId, mode, questionSet, code, load]);
 
   const hi = language === 'hi';
   const pack = packs.find((p) => p.id === packId) || packs[0];
@@ -54,20 +86,31 @@ export const AuditBenchmarkLab: React.FC<Props> = ({ packs, language, onAnnounce
     }
   };
 
-  const finish = async () => {
-    if (!pack || pack.quiz_questions.length === 0) return;
+  const activeQuestions = (() => {
+    if (!pack) return [];
     const qs = pack.quiz_questions;
+    if (questionSet === 'all' || qs.length < 4) return qs;
+    const half = Math.ceil(qs.length / 2);
+    return questionSet === 'A' ? qs.slice(0, half) : qs.slice(half);
+  })();
+
+  const finish = async () => {
+    if (!pack || activeQuestions.length === 0) return;
+    const qs = activeQuestions;
     const secs = Math.max(1, +((Date.now() - startMs) / 1000).toFixed(1));
+    const skipped = qs.reduce((a, q) => a + (answers[q.id] === '__idk__' ? 1 : 0), 0);
     const correct = qs.reduce((a, q) => a + (answers[q.id] === q.correct_option_id ? 1 : 0), 0);
     setSaving(true);
     try {
       await submitBenchmarkRun({
-        participant_code: code.trim() || 'P-Anon',
+        participant_code: code.trim() || makeRandomCode(),
         pack_id: pack.id,
         mode,
         language,
         total_questions: qs.length,
         correct_answers: correct,
+        skipped_answers: skipped,
+        question_set: questionSet,
         total_time_sec: secs,
         cognitive_load_rating: load,
       });
@@ -75,8 +118,8 @@ export const AuditBenchmarkLab: React.FC<Props> = ({ packs, language, onAnnounce
       await refresh();
       onAnnounce(
         hi
-          ? `दर्ज किया गया: ${qs.length} में से ${correct} सही, ${secs} सेकंड में।`
-          : `Recorded: ${correct} of ${qs.length} correct in ${secs} seconds.`
+          ? `दर्ज किया गया: ${qs.length} में से ${correct} सही (${skipped} छोड़े गए), ${secs} सेकंड में।`
+          : `Recorded: ${correct} of ${qs.length} correct (${skipped} skipped) in ${secs} seconds.`
       );
     } finally {
       setSaving(false);
@@ -90,9 +133,9 @@ export const AuditBenchmarkLab: React.FC<Props> = ({ packs, language, onAnnounce
     <div className="stack" style={{ maxWidth: '62rem' }}>
       <header>
         <p className="eyebrow">{hi ? 'प्रमाण' : 'Evidence'}</p>
-        <h2 style={{ fontSize: '1.75rem' }}>
+        <h1 style={{ fontSize: '1.75rem' }}>
           {hi ? 'छात्र के लिए क्या बदलता है' : 'What changes for a learner'}
-        </h2>
+        </h1>
         <p style={{ marginTop: '.4rem', maxWidth: '44rem' }}>
           {hi
             ? 'दो तरह के प्रमाण: आज की पाठ्यपुस्तक PDF कितनी अगम्य हैं, और EchoSTEM के साथ बनाम बिना एक ही प्रश्न हल करने की समयबद्ध तुलना।'
@@ -139,7 +182,7 @@ export const AuditBenchmarkLab: React.FC<Props> = ({ packs, language, onAnnounce
               <tr>
                 <th>{hi ? 'शामिल अध्याय' : 'Bundled chapter'}</th>
                 <th>{hi ? 'आज स्क्रीन रीडर' : 'Screen reader today'}</th>
-                <th>{hi ? 'EchoSTEM के साथ' : 'With EchoSTEM'}</th>
+                <th>{hi ? 'शामिल प्रोटोटाइप' : 'Bundled prototype'}</th>
               </tr>
             </thead>
             <tbody>
@@ -150,7 +193,12 @@ export const AuditBenchmarkLab: React.FC<Props> = ({ packs, language, onAnnounce
                     <div className="meta">{localizeCatalogue(p.grade, language)} · {p.baseline.total_visual_elements} {hi ? 'दृश्य' : 'visuals'}</div>
                   </td>
                   <td><Bar pct={p.baseline.before_coverage_pct} bad label={hi ? 'आज स्क्रीन रीडर' : 'Screen reader today'} /><span className="meta">{p.baseline.before_coverage_pct}%</span></td>
-                  <td><Bar pct={p.baseline.after_coverage_pct} label={hi ? 'EchoSTEM के साथ' : 'With EchoSTEM'} /><span className="meta">{p.baseline.after_coverage_pct}%</span></td>
+                  <td>
+                    <span className="meta">
+                      {p.baseline.accessible_after}/{p.baseline.total_visual_elements}{' '}
+                      {hi ? 'तैयार दृश्य (मापा हुआ स्क्रीन-रीडर लाभ नहीं)' : 'authored visuals (not measured access)'}
+                    </span>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -219,6 +267,14 @@ export const AuditBenchmarkLab: React.FC<Props> = ({ packs, language, onAnnounce
                 <option value="echostem_spatial">{hi ? 'साथ: EchoSTEM' : 'With: EchoSTEM'}</option>
               </select>
             </label>
+            <label className="field">
+              {hi ? 'प्रश्न सेट' : 'Question set'}
+              <select value={questionSet} onChange={(e) => setQuestionSet(e.target.value as typeof questionSet)}>
+                <option value="A">{hi ? 'सेट A (प्रथम भाग)' : 'Set A (matched)'}</option>
+                <option value="B">{hi ? 'सेट B (द्वितीय भाग)' : 'Set B (matched)'}</option>
+                <option value="all">{hi ? 'सभी प्रश्न' : 'All questions'}</option>
+              </select>
+            </label>
             <button type="button" className="btn btn-primary" onClick={() => { setAnswers({}); setStartMs(Date.now()); setActive(true); }}>
               {hi ? 'समयबद्ध परीक्षण शुरू करें' : 'Start timed trial'}
             </button>
@@ -226,31 +282,38 @@ export const AuditBenchmarkLab: React.FC<Props> = ({ packs, language, onAnnounce
         ) : (
           pack && (
             <div className="stack">
-              <div className="row-between">
+              <div className="row-between" style={{ flexWrap: 'wrap', gap: '.5rem' }}>
                 <p className="note" style={{ flex: 1 }}>
                   {mode === 'control_static_alt'
                     ? hi ? 'बिना EchoSTEM: केवल सामान्य ऑल्ट-टेक्स्ट सुनें।' : 'Without EchoSTEM: listen to the plain alt-text only.'
-                    : hi ? 'EchoSTEM के साथ: अन्वेषक और ट्यूटर का उपयोग करें, फिर उत्तर दें।' : 'With EchoSTEM: use the explorer and tutor, then answer.'}
+                    : hi ? 'EchoSTEM के साथ: अन्वेषक खोलें (टाइमर चलता रहेगा), फिर लौटकर उत्तर दें।' : 'With EchoSTEM: open the Explorer (timer stays running), then return to answer.'}
                 </p>
-                <button
-                  type="button"
-                  className="btn btn-sm"
-                  onClick={() =>
-                    speechEngine.speak(
-                      pack.elements
-                        .map((el) => (mode === 'control_static_alt' ? el.static_alt_text[language] : 'summary' in el ? el.summary[language] : el.trend_summary[language]))
-                        .join(' '),
-                      language,
-                      0.5
-                    )
-                  }
-                >
-                  {mode === 'control_static_alt'
-                    ? hi ? 'ऑल्ट-टेक्स्ट सुनें' : 'Hear the alt-text'
-                    : hi ? 'सारांश सुनें' : 'Hear the summary'}
-                </button>
+                <div className="row">
+                  {mode === 'echostem_spatial' && onOpenExplorer && (
+                    <button type="button" className="btn btn-sm btn-primary" onClick={() => onOpenExplorer(pack.id)}>
+                      {hi ? 'अन्वेषक में खोलें →' : 'Open in Explorer →'}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() =>
+                      speechEngine.speak(
+                        pack.elements
+                          .map((el) => (mode === 'control_static_alt' ? el.static_alt_text[language] : 'summary' in el ? el.summary[language] : el.trend_summary[language]))
+                          .join(' '),
+                        language,
+                        0.5
+                      )
+                    }
+                  >
+                    {mode === 'control_static_alt'
+                      ? hi ? 'ऑल्ट-टेक्स्ट सुनें' : 'Hear the alt-text'
+                      : hi ? 'सारांश सुनें' : 'Hear the summary'}
+                  </button>
+                </div>
               </div>
-              {pack.quiz_questions.map((q, i) => (
+              {activeQuestions.map((q, i) => (
                 <fieldset key={q.id} className="q">
                   <legend>{i + 1}. {q.prompt[language]}</legend>
                   {q.options.map((o) => (
@@ -259,6 +322,10 @@ export const AuditBenchmarkLab: React.FC<Props> = ({ packs, language, onAnnounce
                       <span>{o.text[language]}</span>
                     </label>
                   ))}
+                  <label className="opt">
+                    <input type="radio" name={q.id} checked={answers[q.id] === '__idk__'} onChange={() => setAnswers((a) => ({ ...a, [q.id]: '__idk__' }))} />
+                    <span>{hi ? 'मुझे नहीं पता / छोड़ें' : "I don't know / Skip"}</span>
+                  </label>
                 </fieldset>
               ))}
               <div className="row-between">
@@ -268,11 +335,11 @@ export const AuditBenchmarkLab: React.FC<Props> = ({ packs, language, onAnnounce
                 </label>
                 <div className="row">
                   <span className="meta" style={{ fontSize: '.84rem' }}>
-                    {Object.keys(answers).length}/{pack.quiz_questions.length}{' '}
-                    {hi ? 'उत्तरित' : 'answered'}
+                    {Object.keys(answers).length}/{activeQuestions.length}{' '}
+                    {hi ? 'चयनित' : 'selected'}
                   </span>
                   <button type="button" className="btn" onClick={() => setActive(false)}>{hi ? 'रद्द करें' : 'Cancel'}</button>
-                  <button type="button" className="btn btn-primary" disabled={saving} onClick={finish}>
+                  <button type="button" className="btn btn-primary" disabled={saving || Object.keys(answers).length < activeQuestions.length} onClick={finish}>
                     {saving ? (hi ? 'सहेज रहे हैं…' : 'Saving…') : hi ? 'परीक्षण जमा करें' : 'Submit trial'}
                   </button>
                 </div>

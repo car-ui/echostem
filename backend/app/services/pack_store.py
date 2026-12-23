@@ -27,20 +27,60 @@ class PackStore:
         self.overlays_dir = overlays_dir if overlays_dir is not None else (PACK_OVERLAYS_DIR if packs_dir == NCERT_PACKS_DIR else packs_dir)
         self._lock = threading.Lock()
         self._cache: dict[str, ChapterPack] = {}
-        self._temp_elements: dict[str, StemElement] = {}
+        self._temp_elements: dict[tuple[str, str], StemElement] = {}
         self.reload()
 
-    def register_temp_element(self, element: StemElement) -> None:
-        """Store a server-compiled temporary element (bounded FIFO) for canonical tutor lookup."""
+    def _temp_store_path(self) -> Path:
+        return self.overlays_dir / "_temp_elements.json"
+
+    def _save_temp_store_unlocked(self) -> None:
+        self.overlays_dir.mkdir(parents=True, exist_ok=True)
+        data = [
+            {"session_id": sid, "element": el.model_dump(mode="json", by_alias=True)}
+            for (sid, _), el in self._temp_elements.items()
+        ]
+        target = self._temp_store_path()
+        fd, tmp_name = tempfile.mkstemp(dir=str(self.overlays_dir), suffix=".tmp")
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                fh.write(json.dumps(data, indent=2))
+            os.replace(tmp_name, target)
+        except Exception:
+            if os.path.exists(tmp_name):
+                os.unlink(tmp_name)
+            raise
+
+    def _load_temp_store_unlocked(self) -> None:
+        p = self._temp_store_path()
+        if not p.exists():
+            return
+        try:
+            from pydantic import TypeAdapter
+            adapter = TypeAdapter(StemElement)
+            raw = json.loads(p.read_text(encoding="utf-8"))
+            loaded: dict[tuple[str, str], StemElement] = {}
+            for item in raw:
+                sid = str(item.get("session_id") or "default")
+                el = validate_stem_element(adapter.validate_python(item["element"]))
+                loaded[(sid, el.id)] = el
+            self._temp_elements = loaded
+        except Exception:
+            pass
+
+    def register_temp_element(self, element: StemElement, session_id: str = "default") -> None:
+        """Store a session-scoped compiled element (bounded FIFO, persisted) for canonical tutor lookup."""
+        sid = (session_id or "default").strip()[:64] or "default"
         with self._lock:
             if len(self._temp_elements) >= 100:
                 oldest = next(iter(self._temp_elements))
                 del self._temp_elements[oldest]
-            self._temp_elements[element.id] = validate_stem_element(element.model_copy(deep=True))
+            self._temp_elements[(sid, element.id)] = validate_stem_element(element.model_copy(deep=True))
+            self._save_temp_store_unlocked()
 
-    def get_temp_element(self, element_id: str) -> Optional[StemElement]:
+    def get_temp_element(self, element_id: str, session_id: str = "default") -> Optional[StemElement]:
+        sid = (session_id or "default").strip()[:64] or "default"
         with self._lock:
-            el = self._temp_elements.get(element_id)
+            el = self._temp_elements.get((sid, element_id))
             return el.model_copy(deep=True) if el else None
 
     def reload(self) -> None:
@@ -51,6 +91,8 @@ class PackStore:
                 if not d.exists():
                     continue
                 for path in sorted(d.glob("*.json")):
+                    if path.name.startswith("_"):
+                        continue
                     try:
                         raw = json.loads(path.read_text(encoding="utf-8"))
                         pack = validate_chapter_pack(ChapterPack.model_validate(raw))
@@ -60,6 +102,7 @@ class PackStore:
 
                         logging.getLogger(__name__).warning("Skipping invalid chapter pack file: %s", path.name)
             self._cache = loaded
+            self._load_temp_store_unlocked()
 
     def list_packs(self) -> list[ChapterPack]:
         with self._lock:
@@ -129,6 +172,10 @@ class PackStore:
                                 node.description.en = update.description_en
                             if update.description_hi:
                                 node.description.hi = update.description_hi
+                            if update.role:
+                                node.role = update.role
+                            if update.value is not None:
+                                node.value = update.value
                             node.teacher_verified = update.teacher_verified
                             if update.teacher_verified:
                                 # Preserve original model confidence; record educator approval separately

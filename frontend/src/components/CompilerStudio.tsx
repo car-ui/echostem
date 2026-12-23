@@ -68,9 +68,9 @@ export const CompilerStudio: React.FC<Props> = ({ language, adminToken, onOpenCo
     <div className="stack" style={{ maxWidth: '62rem' }}>
       <header>
         <p className="eyebrow">{hi ? 'पृष्ठ संकलित करें' : 'Compile a page'}</p>
-        <h2 style={{ fontSize: '1.75rem' }}>
+        <h1 style={{ fontSize: '1.75rem' }}>
           {hi ? 'चयनित STEM आरेखों, ग्राफ़ और समीकरणों को सुनने योग्य बनाएँ' : 'Compile selected STEM diagrams, graphs & equations'}
-        </h2>
+        </h1>
         <p style={{ marginTop: '.4rem', maxWidth: '44rem' }}>
           {hi
             ? 'NCERT PDF का एक पृष्ठ या किसी आरेख की फ़ोटो अपलोड करें। हम दिखाएँगे कि स्क्रीन रीडर आज क्या बोलता है, और EchoSTEM क्या बनाता है।'
@@ -79,10 +79,20 @@ export const CompilerStudio: React.FC<Props> = ({ language, adminToken, onOpenCo
       </header>
 
       <form className="card row" style={{ alignItems: 'flex-end' }} onSubmit={submit}>
-        <label className="field" style={{ flex: '1 1 18rem' }}>
-          {hi ? 'फ़ाइल (.pdf, .png, .jpg, .webp)' : 'File (.pdf, .png, .jpg, .webp)'}
-          <input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" capture="environment" onChange={(e) => setFile(e.target.files?.[0] || null)} />
-        </label>
+        <div className="field" style={{ flex: '1 1 18rem' }}>
+          <span>{hi ? 'फ़ाइल (.pdf, .png, .jpg, .webp)' : 'File (.pdf, .png, .jpg, .webp)'}</span>
+          <div className="row" style={{ gap: '.5rem' }}>
+            <label className="btn btn-sm" style={{ cursor: 'pointer' }}>
+              {hi ? 'PDF या चित्र चुनें' : 'Choose file'}
+              <input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" style={{ display: 'none' }} onChange={(e) => setFile(e.target.files?.[0] || null)} />
+            </label>
+            <label className="btn btn-sm" style={{ cursor: 'pointer' }}>
+              {hi ? 'फ़ोटो खींचें' : 'Take photo'}
+              <input type="file" accept="image/*" capture="environment" style={{ display: 'none' }} onChange={(e) => setFile(e.target.files?.[0] || null)} />
+            </label>
+            {file && <span className="meta" style={{ fontSize: '.82rem' }}>{file.name}</span>}
+          </div>
+        </div>
         <label className="field">
           {hi ? 'पृष्ठ' : 'Page'}
           <input type="number" min={1} value={page} style={{ width: '5.5rem' }} onChange={(e) => setPage(Math.max(1, Number(e.target.value) || 1))} />

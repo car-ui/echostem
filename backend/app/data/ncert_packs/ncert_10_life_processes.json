@@ -166,62 +166,126 @@
       "id": "bio-nephron-pathway",
       "type": "diagram_graph",
       "title": {
-        "en": "Nephron Simplified Overview — Filtration & Reabsorption (NCERT Fig 5.14)",
-        "hi": "वृक्काणु (नेफ्रॉन) का सरलीकृत अवलोकन — निस्यंदन व पुनः अवशोषण (NCERT चित्र 5.14)"
+        "en": "Nephron Structure — Filtration & Reabsorption (NCERT Fig 5.14)",
+        "hi": "वृक्काणु (नेफ्रॉन) की संरचना — निस्यंदन व पुनः अवशोषण (NCERT चित्र 5.14)"
       },
       "figure_ref": "NCERT Class 10 Science Fig 5.14",
       "summary": {
-        "en": "Each kidney contains millions of nephrons. Blood enters the glomerulus inside Bowman's capsule for filtration, useful glucose, amino acids, salts, and water are selectively reabsorbed along the coiled tubule, and final urine drains into the collecting duct.",
-        "hi": "प्रत्येक वृक्क में लाखों वृक्काणु होते हैं। रक्त बोमन संपुट में स्थित कोशिकागुच्छ में छनता है, कुंडलित नलिका में ग्लूकोज़, अमीनो अम्ल, लवण व जल का चयनित पुनः अवशोषण होता है, और अंतिम मूत्र संग्राहक वाहिनी में जाता है।"
+        "en": "Each kidney contains millions of nephrons. Blood enters via a branch of the renal artery into the glomerulus inside Bowman's capsule for filtration, passes through the tubular part surrounded by capillaries where glucose, amino acids, salts, and water are reabsorbed into a branch of the renal vein, and urine drains into the collecting duct.",
+        "hi": "प्रत्येक वृक्क में लाखों वृक्काणु होते हैं। वृक्क धमनी की शाखा से रक्त बोमन संपुट के कोशिकागुच्छ में छनता है, केशिकाओं से घिरी नलिकाकार संरचना में ग्लूकोज़, अमीनो अम्ल, लवण व जल वृक्क शिरा की शाखा में पुनः अवशोषित होते हैं, और मूत्र संग्राहक वाहिनी में जाता है।"
       },
       "static_alt_text": {
-        "en": "Diagram of a nephron showing glomerulus, Bowman's capsule, tubular part, capillaries, and collecting duct.",
-        "hi": "नेफ्रॉन का चित्र जिसमें कोशिकागुच्छ, बोमन संपुट, नलिकाकार भाग और संग्राहक वाहिनी दिखायी गई है।"
+        "en": "Diagram of a nephron labeling branch of renal artery, glomerulus, Bowman's capsule, tubular part of nephron, branch of renal vein, capillaries, and collecting duct.",
+        "hi": "नेफ्रॉन का चित्र जिसमें वृक्क धमनी की शाखा, कोशिकागुच्छ, बोमन संपुट, नेफ्रॉन का नलिकाकार भाग, वृक्क शिरा की शाखा, केशिकाएँ और संग्राहक वाहिनी दर्शाए गए हैं।"
       },
       "nodes": [
         {
-          "id": "bowmans_capsule",
-          "label": { "en": "Bowman's Capsule & Glomerulus", "hi": "बोमन संपुट और कोशिकागुच्छ" },
+          "id": "branch_renal_artery",
+          "label": { "en": "Branch of Renal Artery", "hi": "वृक्क धमनी की शाखा" },
+          "role": "vessel_in",
+          "description": {
+            "en": "Top left vessel bringing blood containing nitrogenous wastes such as urea into the glomerulus at high pressure.",
+            "hi": "ऊपर बाईं ओर की वाहिनी जो यूरिया जैसे नाइट्रोजनी अपशिष्ट युक्त रक्त को उच्च दाब पर कोशिकागुच्छ में लाती है।"
+          },
+          "x": 0.14,
+          "y": 0.22,
+          "bbox": [0.06, 0.16, 0.22, 0.28],
+          "value": "Brings blood in",
+          "confidence": 0.96,
+          "needs_review": false,
+          "teacher_verified": true
+        },
+        {
+          "id": "glomerulus",
+          "label": { "en": "Glomerulus", "hi": "कोशिकागुच्छ (ग्लोमेरुलस)" },
           "role": "filtration",
           "description": {
-            "en": "Cup-shaped structure on the left holding a thin-walled capillary cluster (glomerulus) that filters nitrogenous wastes like urea along with water and glucose from blood.",
-            "hi": "बाईं ओर कप के आकार की संरचना जिसमें केशिकाओं का गुच्छ होता है। यह रक्त से यूरिया जैसे नाइट्रोजनी अपशिष्ट, जल और ग्लूकोज़ को छानता है।"
+            "en": "Cluster of very thin-walled blood capillaries inside Bowman's capsule where initial pressure filtration separates water, glucose, amino acids, salts, and urea from blood.",
+            "hi": "बोमन संपुट के भीतर पतली भित्ति वाली रक्त केशिकाओं का गुच्छ, जहाँ प्रारंभिक निस्यंदन द्वारा रक्त से जल, ग्लूकोज़, अमीनो अम्ल, लवण व यूरिया छनते हैं।"
           },
-          "x": 0.20,
-          "y": 0.35,
-          "bbox": [0.10, 0.24, 0.30, 0.46],
-          "value": "Initial Filtration",
+          "x": 0.28,
+          "y": 0.20,
+          "bbox": [0.22, 0.14, 0.34, 0.26],
+          "value": "Capillary cluster",
+          "confidence": 0.96,
+          "needs_review": false,
+          "teacher_verified": true
+        },
+        {
+          "id": "bowmans_capsule",
+          "label": { "en": "Bowman's Capsule", "hi": "बोमन संपुट" },
+          "role": "filtration",
+          "description": {
+            "en": "Cup-shaped structure surrounding the glomerulus that collects the initial filtrate and directs it into the tubular part of the nephron.",
+            "hi": "कप के आकार की संरचना जो कोशिकागुच्छ को घेरे रहती है और प्रारंभिक निस्यंद को एकत्र कर नेफ्रॉन के नलिकाकार भाग में भेजती है।"
+          },
+          "x": 0.24,
+          "y": 0.30,
+          "bbox": [0.16, 0.24, 0.32, 0.36],
+          "value": "Collects filtrate",
           "confidence": 0.96,
           "needs_review": false,
           "teacher_verified": true
         },
         {
           "id": "coiled_tubule",
-          "label": { "en": "Tubular Part (Selective Reabsorption)", "hi": "नलिकाकार भाग (चयनित पुनः अवशोषण)" },
+          "label": { "en": "Tubular Part of Nephron", "hi": "नेफ्रॉन का नलिकाकार भाग" },
           "role": "reabsorption",
           "description": {
-            "en": "Center coiled tubule wrapped by blood capillaries. Useful substances — glucose, amino acids, salts, and major water — are reabsorbed back into the bloodstream.",
-            "hi": "मध्य में कुंडलित नलिका जिसके चारों ओर रक्त केशिकाएँ होती हैं। यहाँ ग्लूकोज़, अमीनो अम्ल, लवण और अधिकांश जल वापस रक्त में अवशोषित हो जाते हैं।"
+            "en": "Coiled middle tube where useful substances — glucose, amino acids, salts, and major water — are selectively reabsorbed.",
+            "hi": "मध्य का कुंडलित नलिकाकार भाग जहाँ ग्लूकोज़, अमीनो अम्ल, लवण और अधिकांश जल का चयनित पुनः अवशोषण होता है।"
           },
-          "x": 0.52,
-          "y": 0.58,
-          "bbox": [0.38, 0.45, 0.66, 0.72],
-          "value": "Reabsorbs glucose & water",
+          "x": 0.56,
+          "y": 0.36,
+          "bbox": [0.42, 0.22, 0.68, 0.56],
+          "value": "Selective reabsorption",
+          "confidence": 0.95,
+          "needs_review": false,
+          "teacher_verified": true
+        },
+        {
+          "id": "capillaries",
+          "label": { "en": "Capillaries (Peritubular Network)", "hi": "केशिकाएँ (नलिका के चारों ओर)" },
+          "role": "exchange",
+          "description": {
+            "en": "Fine blood vessels wrapped around the loop and tubular part of the nephron that absorb reabsorbed water, glucose, amino acids, and salts back into the blood.",
+            "hi": "नेफ्रॉन की नलिका के चारों ओर लिपटी महीन रक्त केशिकाएँ जो पुनः अवशोषित जल, ग्लूकोज़, अमीनो अम्ल व लवण को वापस रक्त में लेती हैं।"
+          },
+          "x": 0.48,
+          "y": 0.66,
+          "bbox": [0.36, 0.52, 0.62, 0.84],
+          "value": "Absorbs useful solutes",
+          "confidence": 0.95,
+          "needs_review": false,
+          "teacher_verified": true
+        },
+        {
+          "id": "branch_renal_vein",
+          "label": { "en": "Branch of Renal Vein", "hi": "वृक्क शिरा की शाखा" },
+          "role": "vessel_out",
+          "description": {
+            "en": "Blue vessel leaving the capillary network, carrying filtered, clean blood with reabsorbed nutrients back to the body.",
+            "hi": "केशिका जाल से निकलने वाली नीली वाहिनी जो पोषक तत्वों सहित स्वच्छ, छने हुए रक्त को वापस शरीर में ले जाती है।"
+          },
+          "x": 0.34,
+          "y": 0.52,
+          "bbox": [0.24, 0.46, 0.44, 0.58],
+          "value": "Clean blood out",
           "confidence": 0.95,
           "needs_review": false,
           "teacher_verified": true
         },
         {
           "id": "collecting_duct",
-          "label": { "en": "Collecting Duct (To Ureter)", "hi": "संग्राहक वाहिनी (मूत्रवाहिनी की ओर)" },
+          "label": { "en": "Collecting Duct", "hi": "संग्राहक वाहिनी" },
           "role": "output",
           "description": {
             "en": "Vertical tube on the right that collects remaining concentrated urine (urea + excess water) from multiple nephrons and passes it toward the ureter and urinary bladder.",
             "hi": "दाईं ओर खड़ी नली जो कई नेफ्रॉन से बचा हुआ मूत्र (यूरिया व अतिरिक्त जल) एकत्र कर मूत्रवाहिनी और मूत्राशय तक ले जाती है।"
           },
           "x": 0.84,
-          "y": 0.45,
-          "bbox": [0.76, 0.20, 0.92, 0.75],
+          "y": 0.50,
+          "bbox": [0.76, 0.20, 0.92, 0.82],
           "value": "Final Urine Output",
           "confidence": 0.97,
           "needs_review": false,
@@ -229,7 +293,11 @@
         }
       ],
       "edges": [
+        { "from": "branch_renal_artery", "to": "glomerulus", "edge_type": "anatomical_flow", "relation": { "en": "delivers blood at high pressure into", "hi": "उच्च दाब पर रक्त भेजती है" }, "direction": "forward" },
+        { "from": "glomerulus", "to": "bowmans_capsule", "edge_type": "anatomical_flow", "relation": { "en": "filters water, glucose, salts and urea into", "hi": "जल, ग्लूकोज़, लवण व यूरिया छानता है" }, "direction": "forward" },
         { "from": "bowmans_capsule", "to": "coiled_tubule", "edge_type": "anatomical_flow", "relation": { "en": "passes initial filtrate into", "hi": "प्रारंभिक निस्यंद भेजता है" }, "direction": "forward" },
+        { "from": "coiled_tubule", "to": "capillaries", "edge_type": "anatomical_flow", "relation": { "en": "reabsorbs glucose, amino acids, salts and water into", "hi": "ग्लूकोज़, अमीनो अम्ल, लवण व जल पुनः अवशोषित करती है" }, "direction": "forward" },
+        { "from": "capillaries", "to": "branch_renal_vein", "edge_type": "anatomical_flow", "relation": { "en": "returns cleaned blood into", "hi": "स्वच्छ रक्त वापस भेजती हैं" }, "direction": "forward" },
         { "from": "coiled_tubule", "to": "collecting_duct", "edge_type": "anatomical_flow", "relation": { "en": "drains remaining waste fluid into", "hi": "शेष अपशिष्ट द्रव भेजती है" }, "direction": "forward" }
       ]
     }

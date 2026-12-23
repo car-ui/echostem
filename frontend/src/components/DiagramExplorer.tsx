@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { DiagramGraph, DiagramNode, LanguageCode } from '../types/stem';
 import { spatialAudio } from '../audio/spatialAudioEngine';
 import { speechEngine } from '../audio/speechEngine';
@@ -18,14 +18,27 @@ interface Props {
     labelEn: string,
     labelHi: string,
     descEn?: string,
-    descHi?: string
+    descHi?: string,
+    role?: string,
+    value?: string
   ) => Promise<void>;
 }
+
+const EDGE_TYPE_HI: Record<string, string> = {
+  electrical_connection: 'विद्युत जुड़ाव',
+  current_flow: 'धारा प्रवाह',
+  measures_across: 'समांतर माप',
+  contains: 'समाहित',
+  anatomical_flow: 'शारीरिक प्रवाह',
+  structural_boundary: 'संरचनात्मक सीमा',
+  optical_ray: 'प्रकाश किरण',
+};
 
 export const DiagramExplorer: React.FC<Props> = ({
   graph, language, curtainMode, onToggleCurtain, focusedNodeId, onFocusNode, onAnnounce, onVerifyNode,
 }) => {
   const [touring, setTouring] = useState(false);
+  const tourCancelRef = useRef(false);
   const [branchIdx, setBranchIdx] = useState<number>(-1);
   const [verifying, setVerifying] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -34,6 +47,8 @@ export const DiagramExplorer: React.FC<Props> = ({
   const [editHi, setEditHi] = useState('');
   const [editDescEn, setEditDescEn] = useState('');
   const [editDescHi, setEditDescHi] = useState('');
+  const [editRole, setEditRole] = useState('');
+  const [editValue, setEditValue] = useState('');
 
   const active: DiagramNode = useMemo(
     () => graph.nodes.find((n) => n.id === focusedNodeId) || graph.nodes[0],
@@ -47,7 +62,9 @@ export const DiagramExplorer: React.FC<Props> = ({
     setEditHi(active.label.hi);
     setEditDescEn(active.description.en);
     setEditDescHi(active.description.hi);
-  }, [active.id, active.label.en, active.label.hi, active.description.en, active.description.hi]);
+    setEditRole(active.role || '');
+    setEditValue(active.value || '');
+  }, [active.id, active.label.en, active.label.hi, active.description.en, active.description.hi, active.role, active.value]);
   const index = Math.max(0, graph.nodes.findIndex((n) => n.id === active.id));
   const byId = useMemo(() => new Map(graph.nodes.map((n) => [n.id, n])), [graph.nodes]);
   const outgoing = graph.edges.filter((e) => e.from === active.id);
@@ -55,8 +72,15 @@ export const DiagramExplorer: React.FC<Props> = ({
   const flagged = (n: DiagramNode) => n.needs_review && !n.teacher_verified;
   const flaggedCount = graph.nodes.filter(flagged).length;
 
+  const statusLabel = (n: DiagramNode) => {
+    if (n.teacher_verified) return t(language, 'verified');
+    if (n.needs_review) return t(language, 'needsReview');
+    return t(language, 'aiUnchecked');
+  };
+
   const edgeTypeLabel = (et?: string) => {
     if (!et) return '';
+    if (language === 'hi') return EDGE_TYPE_HI[et] || et.replace(/_/g, ' ');
     return et.replace(/_/g, ' ');
   };
 
@@ -64,20 +88,23 @@ export const DiagramExplorer: React.FC<Props> = ({
     const xSide = node.x < 0.4 ? (language === 'hi' ? 'बाएँ' : 'left') : node.x > 0.6 ? (language === 'hi' ? 'दाएँ' : 'right') : language === 'hi' ? 'मध्य' : 'center';
     const ySide = node.y < 0.33 ? (language === 'hi' ? 'ऊपर' : 'top') : node.y > 0.66 ? (language === 'hi' ? 'नीचे' : 'bottom') : language === 'hi' ? 'बीच' : 'middle';
     const side = `${ySide} ${xSide}`;
-    const next = graph.edges
-      .filter((e) => e.from === node.id)
-      .map((e) => {
-        const tgt = byId.get(e.to)?.label[language];
-        if (!tgt) return '';
+    const fwd: string[] = [];
+    const bidir: string[] = [];
+    graph.edges
+      .filter((e) => e.from === node.id || (e.direction === 'bidirectional' && e.to === node.id))
+      .forEach((e) => {
+        const otherId = e.from === node.id ? e.to : e.from;
+        const tgt = byId.get(otherId)?.label[language];
+        if (!tgt) return;
         const et = edgeTypeLabel(e.edge_type);
-        return et ? `${et}: ${tgt}` : tgt;
-      })
-      .filter(Boolean);
-    const onward = next.length ? (language === 'hi' ? ` आगे: ${next.join(', ')}।` : ` Leads to: ${next.join(', ')}.`) : '';
-    const caution = flagged(node)
-      ? language === 'hi' ? ' सावधानी: इस लेबल की शिक्षक द्वारा पुष्टि बाकी है।' : ' Caution: this label has not been confirmed by an educator yet.'
-      : '';
-    const text = `${node.label[language]}, ${side}. ${node.description[language]}${onward}${caution}`;
+        const item = et ? `${et}: ${tgt}` : tgt;
+        if (e.direction === 'bidirectional') bidir.push(item);
+        else fwd.push(item);
+      });
+    const onward = fwd.length ? (language === 'hi' ? ` आगे: ${fwd.join(', ')}।` : ` Leads to: ${fwd.join(', ')}.`) : '';
+    const connected = bidir.length ? (language === 'hi' ? ` से जुड़ा है: ${bidir.join(', ')}।` : ` Connected to: ${bidir.join(', ')}.`) : '';
+    const statusSpoken = ` ${statusLabel(node)}.`;
+    const text = `${node.label[language]}, ${side}. ${node.description[language]}${onward}${connected}${statusSpoken}`;
     spatialAudio.playNodeEarcon(node.x, node.y, flagged(node));
     onAnnounce(text);
     speechEngine.speak(text, language, node.x);
@@ -126,15 +153,25 @@ export const DiagramExplorer: React.FC<Props> = ({
     if (target) go(target);
   };
 
+  const stopTour = () => {
+    tourCancelRef.current = true;
+    speechEngine.stop();
+    setTouring(false);
+  };
+
   const tour = async () => {
+    tourCancelRef.current = false;
     setTouring(true);
     const intro = `${graph.title[language]}. ${graph.summary[language]}`;
     onAnnounce(intro);
     await speechEngine.speak(intro, language, 0.5);
     for (const n of graph.nodes) {
+      if (tourCancelRef.current) break;
       onFocusNode(n.id);
+      const stepMsg = `${n.label[language]}. ${n.value || ''} ${statusLabel(n)}`.trim();
+      onAnnounce(stepMsg);
       spatialAudio.playNodeEarcon(n.x, n.y, flagged(n));
-      await speechEngine.speak(`${n.label[language]}. ${n.value || ''}`, language, n.x);
+      await speechEngine.speak(stepMsg, language, n.x);
     }
     setTouring(false);
   };
@@ -143,6 +180,7 @@ export const DiagramExplorer: React.FC<Props> = ({
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (document.documentElement.dataset.shortcuts === 'off') return;
       const k = e.key.toLowerCase();
       if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
       else if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
@@ -164,7 +202,7 @@ export const DiagramExplorer: React.FC<Props> = ({
     <section className="stack" aria-labelledby="fig-title">
       <header className="figure-head">
         <p className="eyebrow">{localizeCatalogue(graph.figure_ref, language)}</p>
-        <h2 id="fig-title">{graph.title[language]}</h2>
+        <h1 id="fig-title">{graph.title[language]}</h1>
         <p style={{ marginTop: '.4rem', maxWidth: '46rem' }}>{graph.summary[language]}</p>
       </header>
 
@@ -216,7 +254,21 @@ export const DiagramExplorer: React.FC<Props> = ({
                 const on = n.id === active.id;
                 const yPos = n.y < 0.14 ? 4.2 : n.y > 0.78 ? n.y * 100 - 5 : n.y * 100 - 5.2;
                 return (
-                  <g key={n.id} onClick={() => go(n)}>
+                  <g
+                    key={n.id}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`${n.label[language]}${n.value ? ', ' + n.value : ''} — ${statusLabel(n)}`}
+                    aria-pressed={on}
+                    onClick={() => go(n)}
+                    onKeyDown={(ev) => {
+                      if (ev.key === 'Enter' || ev.key === ' ') {
+                        ev.preventDefault();
+                        go(n);
+                      }
+                    }}
+                    style={{ cursor: 'pointer', outline: 'none' }}
+                  >
                     {on && <circle className="svg-ring" cx={n.x * 100} cy={n.y * 100} r="5.5" />}
                     <circle className={`svg-node${on ? ' on' : ''}${flagged(n) ? ' flag' : ''}`} cx={n.x * 100} cy={n.y * 100} r={on ? 3.4 : 2.6} />
                     <text className={`svg-label${on ? ' on' : ''}`} x={Math.max(12, Math.min(88, n.x * 100))} y={Math.max(5.5, Math.min(96, yPos))}>
@@ -237,7 +289,14 @@ export const DiagramExplorer: React.FC<Props> = ({
             <button type="button" className="btn btn-sm" aria-pressed={curtainMode} aria-keyshortcuts="Control+B" onClick={onToggleCurtain} title={t(language, 'curtainHint')}>
               {t(language, 'curtain')}: {curtainMode ? t(language, 'on') : t(language, 'off')}
             </button>
-            <button type="button" className="btn btn-sm" aria-keyshortcuts="P" disabled={touring} onClick={tour}>{t(language, 'tour')}</button>
+            <button
+              type="button"
+              className="btn btn-sm"
+              aria-keyshortcuts="P"
+              onClick={touring ? stopTour : tour}
+            >
+              {touring ? (language === 'hi' ? 'भ्रमण रोकें' : 'Stop tour') : t(language, 'tour')}
+            </button>
           </div>
         </div>
       </div>
@@ -263,7 +322,7 @@ export const DiagramExplorer: React.FC<Props> = ({
                     onClick={async () => {
                       setVerifying(true);
                       try {
-                        await onVerifyNode(active.id, active.label.en, active.label.hi);
+                        await onVerifyNode(active.id, active.label.en, active.label.hi, active.description.en, active.description.hi, active.role, active.value ?? undefined);
                         onAnnounce(`${active.label[language]}: ${t(language, 'verified')}`);
                       } finally {
                         setVerifying(false);
@@ -273,14 +332,34 @@ export const DiagramExplorer: React.FC<Props> = ({
                     {verifying ? t(language, 'verifying') : t(language, 'verify')}
                   </button>
                   <button type="button" className="btn btn-sm" onClick={() => setEditing(true)}>
-                    {language === 'hi' ? 'लेबल संपादित करें' : 'Edit label'}
+                    {language === 'hi' ? 'संपादित करें' : 'Edit'}
                   </button>
                 </div>
               )}
             </div>
           ) : (
-            <div className="row" style={{ marginTop: '.8rem' }}>
-              <span className="meta">✓ {t(language, 'verified')}</span>
+            <div className="row" style={{ marginTop: '.8rem', flexWrap: 'wrap' }}>
+              <span className="meta">
+                {active.teacher_verified ? `✓ ${t(language, 'verified')}` : `○ ${t(language, 'aiUnchecked')}`}
+              </span>
+              {onVerifyNode && !active.teacher_verified && !editing && (
+                <button
+                  type="button"
+                  className="btn btn-sm btn-primary"
+                  disabled={verifying}
+                  onClick={async () => {
+                    setVerifying(true);
+                    try {
+                      await onVerifyNode(active.id, active.label.en, active.label.hi, active.description.en, active.description.hi, active.role, active.value ?? undefined);
+                      onAnnounce(`${active.label[language]}: ${t(language, 'verified')}`);
+                    } finally {
+                      setVerifying(false);
+                    }
+                  }}
+                >
+                  {verifying ? t(language, 'verifying') : t(language, 'verify')}
+                </button>
+              )}
               {onVerifyNode && !editing && (
                 <button type="button" className="btn btn-sm btn-quiet" onClick={() => setEditing(true)}>
                   {language === 'hi' ? 'संपादित करें' : 'Edit'}
@@ -298,7 +377,15 @@ export const DiagramExplorer: React.FC<Props> = ({
                 setVerifying(true);
                 setEditError(null);
                 try {
-                  await onVerifyNode(active.id, editEn.trim() || active.label.en, editHi.trim() || active.label.hi, editDescEn.trim(), editDescHi.trim());
+                  await onVerifyNode(
+                    active.id,
+                    editEn.trim() || active.label.en,
+                    editHi.trim() || active.label.hi,
+                    editDescEn.trim(),
+                    editDescHi.trim(),
+                    editRole.trim() || active.role,
+                    editValue.trim()
+                  );
                   setEditing(false);
                   onAnnounce(`${editEn}: ${t(language, 'verified')}`);
                 } catch (err) {
@@ -317,6 +404,14 @@ export const DiagramExplorer: React.FC<Props> = ({
               <label className="field">
                 {language === 'hi' ? 'हिंदी लेबल (Hindi)' : 'Label (Hindi)'}
                 <input type="text" value={editHi} onChange={(e) => setEditHi(e.target.value)} />
+              </label>
+              <label className="field">
+                {language === 'hi' ? 'भूमिका (Role)' : 'Component role'}
+                <input type="text" value={editRole} onChange={(e) => setEditRole(e.target.value)} />
+              </label>
+              <label className="field">
+                {language === 'hi' ? 'मान (Value, जैसे 12 V / 5 Ω)' : 'Value (e.g. 12 V / 5 Ω)'}
+                <input type="text" value={editValue} onChange={(e) => setEditValue(e.target.value)} />
               </label>
               <label className="field">
                 {language === 'hi' ? 'विवरण (English)' : 'Description (English)'}

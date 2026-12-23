@@ -14,6 +14,20 @@ import { cacheChapterPacks, loadCachedChapterPacks, saveSingleCachedPack } from 
 
 const API_BASE = '';
 
+function getSessionId(): string {
+  try {
+    const key = 'echostem_session_id';
+    let sid = window.localStorage.getItem(key);
+    if (!sid) {
+      sid = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `sess-${Math.random().toString(36).slice(2, 12)}`;
+      window.localStorage.setItem(key, sid);
+    }
+    return sid;
+  } catch {
+    return 'default';
+  }
+}
+
 async function fetchWithTimeout(input: string, init: RequestInit = {}, timeoutMs = 45000): Promise<Response> {
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), timeoutMs);
@@ -57,6 +71,8 @@ export async function verifyNodeLabel(
     label_hi?: string;
     description_en?: string;
     description_hi?: string;
+    role?: string;
+    value?: string;
     teacher_verified: boolean;
   },
   adminToken?: string
@@ -112,6 +128,7 @@ export async function compileUploadFile(
 
   const res = await fetchWithTimeout(`${API_BASE}/api/compile`, {
     method: 'POST',
+    headers: { 'X-Session-ID': getSessionId() },
     body: form,
   }, 60000);
   if (!res.ok) {
@@ -132,7 +149,7 @@ export async function askSocraticTutor(params: {
 }): Promise<TutorResponse> {
   const res = await fetchWithTimeout(`${API_BASE}/api/tutor/ask`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'X-Session-ID': getSessionId() },
     body: JSON.stringify({
       pack_id: params.packId,
       element: params.element,
@@ -188,6 +205,8 @@ export async function submitBenchmarkRun(payload: {
   language: LanguageCode;
   total_questions: number;
   correct_answers: number;
+  skipped_answers?: number;
+  question_set?: 'A' | 'B' | 'all';
   total_time_sec: number;
   cognitive_load_rating: number;
 }): Promise<BenchmarkRunRecord> {

@@ -12,6 +12,7 @@ import { KeyboardHelp } from './components/KeyboardHelp';
 import { LandingPage } from './components/LandingPage';
 import { PlotExplorer } from './components/PlotExplorer';
 import { SocraticTutorPanel } from './components/SocraticTutorPanel';
+import { PracticeQuizCard } from './components/PracticeQuizCard';
 import { t } from './i18n';
 import { localizeCatalogue } from './utils/format';
 import type { ChapterPack, LanguageCode, StemElement } from './types/stem';
@@ -55,6 +56,9 @@ export function App() {
   const [voicePromptDismissed, setVoicePromptDismissed] = useState<boolean>(
     () => localStorage.getItem('echostem.voiceMode') !== null
   );
+  const [shortcutsEnabled, setShortcutsEnabled] = useState<boolean>(
+    () => localStorage.getItem('echostem.shortcuts') !== 'off'
+  );
   const [adminToken, setAdminToken] = useState<string>('');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [savedOfflineKb, setSavedOfflineKb] = useState<Record<string, number>>({});
@@ -67,6 +71,9 @@ export function App() {
   const popoverRef = useRef<HTMLDivElement>(null);
   const settingsBtnRef = useRef<HTMLButtonElement>(null);
   const themeSelectRef = useRef<HTMLSelectElement>(null);
+  const mainRef = useRef<HTMLElement>(null);
+  const isPopNavRef = useRef(false);
+  const didMountTabRef = useRef(false);
 
   useEffect(() => {
     document.documentElement.style.setProperty('--font-scale', String(fontScale));
@@ -93,30 +100,57 @@ export function App() {
   }, [voiceMode]);
 
   useEffect(() => {
+    document.documentElement.dataset.shortcuts = shortcutsEnabled ? 'on' : 'off';
+    localStorage.setItem('echostem.shortcuts', shortcutsEnabled ? 'on' : 'off');
+  }, [shortcutsEnabled]);
+
+  useEffect(() => {
     let nextHash = '#/';
+    let pageTitle = language === 'hi' ? 'EchoSTEM — परिचय' : 'EchoSTEM — Overview';
     if (activeTab === 'explorer' && selectedPackId) {
       nextHash = selectedElementId
         ? `#/explore/${encodeURIComponent(selectedPackId)}/${encodeURIComponent(selectedElementId)}`
         : `#/explore/${encodeURIComponent(selectedPackId)}`;
+      pageTitle = language === 'hi' ? 'EchoSTEM — अन्वेषण' : 'EchoSTEM — Explore';
     } else if (activeTab === 'compiler') {
       nextHash = '#/compile';
+      pageTitle = language === 'hi' ? 'EchoSTEM — पृष्ठ संकलित करें' : 'EchoSTEM — Compile a page';
     } else if (activeTab === 'audit') {
       nextHash = '#/audit';
+      pageTitle = language === 'hi' ? 'EchoSTEM — प्रमाण' : 'EchoSTEM — Evidence';
     }
+    document.title = pageTitle;
     if (window.location.hash !== nextHash) {
-      window.history.replaceState(null, '', nextHash);
+      if (isPopNavRef.current) {
+        isPopNavRef.current = false;
+      } else {
+        window.history.pushState(null, '', nextHash);
+      }
     }
-  }, [activeTab, selectedPackId, selectedElementId]);
+  }, [activeTab, selectedPackId, selectedElementId, language]);
+
+  useEffect(() => {
+    if (!didMountTabRef.current) {
+      didMountTabRef.current = true;
+      return;
+    }
+    mainRef.current?.focus();
+  }, [activeTab]);
 
   useEffect(() => {
     const onHash = () => {
+      isPopNavRef.current = true;
       const parsed = parseHash();
       setActiveTab(parsed.tab);
       if (parsed.packId) setSelectedPackId(parsed.packId);
       if (parsed.elementId) setSelectedElementId(parsed.elementId);
     };
     window.addEventListener('hashchange', onHash);
-    return () => window.removeEventListener('hashchange', onHash);
+    window.addEventListener('popstate', onHash);
+    return () => {
+      window.removeEventListener('hashchange', onHash);
+      window.removeEventListener('popstate', onHash);
+    };
   }, []);
 
   useEffect(() => {
@@ -237,14 +271,14 @@ export function App() {
         toggleCurtain();
         return;
       }
-      if (e.key.toLowerCase() === 'l' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (shortcutsEnabled && e.key.toLowerCase() === 'l' && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault();
         toggleLanguage();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [settingsOpen, language, curtainMode]);
+  }, [settingsOpen, language, curtainMode, shortcutsEnabled]);
 
   const focusedLabel = useMemo(() => {
     if (!activeElement) return '';
@@ -262,7 +296,9 @@ export function App() {
     labelEn: string,
     labelHi: string,
     descEn?: string,
-    descHi?: string
+    descHi?: string,
+    role?: string,
+    value?: string
   ) => {
     if (!activePack || !activeElement || activeElement.type !== 'diagram_graph') return;
     try {
@@ -271,6 +307,8 @@ export function App() {
         label_hi: labelHi,
         description_en: descEn,
         description_hi: descHi,
+        role,
+        value,
         teacher_verified: true,
       }, adminToken);
       setPacks((prev) =>
@@ -414,6 +452,18 @@ export function App() {
                 </div>
 
                 <div className="popover-row">
+                  <span className="lbl">{language === 'hi' ? 'एकल-कुंजी शॉर्टकट' : 'Single-key shortcuts'}</span>
+                  <div className="seg" role="group" aria-label={language === 'hi' ? 'एकल-कुंजी शॉर्टकट' : 'Single-key shortcuts'}>
+                    <button type="button" aria-pressed={shortcutsEnabled} onClick={() => setShortcutsEnabled(true)}>
+                      {t(language, 'on')}
+                    </button>
+                    <button type="button" aria-pressed={!shortcutsEnabled} onClick={() => setShortcutsEnabled(false)}>
+                      {t(language, 'off')}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="popover-row">
                   <label htmlFor="admin-token">{language === 'hi' ? 'शिक्षक टोकन' : 'Educator token'}</label>
                   <input
                     id="admin-token"
@@ -448,7 +498,7 @@ export function App() {
         </div>
       </header>
 
-      <main id="main" className="page">
+      <main id="main" ref={mainRef} tabIndex={-1} className="page" style={{ outline: 'none' }}>
         {!voicePromptDismissed && (
           <div className="note" role="region" aria-label={t(language, 'voiceMode')} style={{ marginBottom: '1.25rem', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '.75rem' }}>
             <span>
@@ -513,10 +563,33 @@ export function App() {
         )}
 
         {status === 'ready' && activeTab === 'explorer' && activePack && (
+          <>
+            {(() => {
+              try {
+                const raw = window.sessionStorage.getItem('echostem_active_trial');
+                if (raw && JSON.parse(raw)?.active) {
+                  return (
+                    <div className="note" role="region" aria-label={language === 'hi' ? 'सक्रिय अध्ययन परीक्षण' : 'Active study trial'} style={{ marginBottom: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '.75rem', flexWrap: 'wrap' }}>
+                      <span>{language === 'hi' ? 'समयबद्ध अध्ययन परीक्षण चालू है — उत्तर देने के लिए वापस जाएँ:' : 'Timed study trial in progress — return when ready to answer:'}</span>
+                      <button type="button" className="btn btn-sm btn-primary" onClick={() => setActiveTab('audit')}>
+                        {language === 'hi' ? '← प्रश्नों पर वापस जाएँ' : '← Back to questions'}
+                      </button>
+                    </div>
+                  );
+                }
+              } catch {
+                // ignore
+              }
+              return null;
+            })()}
           <div className="explore">
             <aside className="toc" aria-label={t(language, 'contents')}>
-              <h2>{t(language, 'contents')}</h2>
-              <ol>
+              <details open={typeof window === 'undefined' ? true : window.innerWidth > 920}>
+                <summary style={{ listStyle: 'none', marginBottom: '.5rem' }}>
+                  <h2 style={{ display: 'inline' }}>{t(language, 'contents')}</h2>
+                  <span className="meta" style={{ fontSize: '.75rem', marginLeft: '.4rem' }}>▾</span>
+                </summary>
+                <ol>
                 {packs.map((pack) => {
                   const current = !customElement && pack.id === activePack.id;
                   return (
@@ -548,6 +621,7 @@ export function App() {
                   );
                 })}
               </ol>
+              </details>
               {offline && <p className="meta" style={{ marginTop: '1.1rem' }}>{t(language, 'offlineNote')}</p>}
               <div style={{ marginTop: '1.15rem' }}>
                 <button
@@ -556,6 +630,34 @@ export function App() {
                   onClick={async () => {
                     try {
                       await saveSingleCachedPack(activePack);
+                      // Pre-cache neural TTS audio for bundled chapter summaries & labels so offline phones have Hindi/English audio
+                      try {
+                        const texts: string[] = [];
+                        for (const el of activePack.elements) {
+                          const sum = 'summary' in el ? el.summary[language] : el.trend_summary[language];
+                          texts.push(`${el.title[language]}. ${sum}`);
+                          if (el.type === 'diagram_graph') {
+                            for (const n of el.nodes.slice(0, 8)) {
+                              texts.push(`${n.label[language]}. ${n.description[language]}`);
+                            }
+                          }
+                        }
+                        await Promise.allSettled(
+                          texts.slice(0, 12).map(async (txt) => {
+                            const r = await fetch('/api/tts', {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'application/json' },
+                              body: JSON.stringify({ text: txt.slice(0, 400), language, rate: '+0%' }),
+                            });
+                            if (r.ok) {
+                              const d = await r.json();
+                              if (d?.audio_url) await fetch(d.audio_url);
+                            }
+                          })
+                        );
+                      } catch {
+                        // offline or TTS unavailable
+                      }
                       const kb = Math.max(1, Math.round(new Blob([JSON.stringify(activePack)]).size / 1024));
                       setSavedOfflineKb((prev) => ({ ...prev, [activePack.id]: kb }));
                       setCaption(
@@ -634,8 +736,17 @@ export function App() {
                   onAnnounce={setCaption}
                 />
               )}
+
+              {activeElement && !customElement && (
+                <PracticeQuizCard
+                  questions={activePack.quiz_questions.filter((q) => q.element_id === activeElement.id)}
+                  language={language}
+                  onAnnounce={setCaption}
+                />
+              )}
             </div>
           </div>
+          </>
         )}
 
         {activeTab === 'compiler' && (
@@ -655,13 +766,26 @@ export function App() {
                 setCustomElement(el);
               }
               setActiveTab('explorer');
-              setCaption(`Opened ${el.title[language]}`);
+              setCaption(language === 'hi' ? `खोला गया: ${el.title.hi}` : `Opened ${el.title.en}`);
             }}
             onAnnounce={setCaption}
           />
         )}
 
-        {activeTab === 'audit' && <AuditBenchmarkLab packs={packs} language={language} onAnnounce={setCaption} />}
+        {activeTab === 'audit' && (
+          <AuditBenchmarkLab
+            packs={packs}
+            language={language}
+            onOpenExplorer={(pid) => {
+              setSelectedPackId(pid);
+              const p = packs.find((x) => x.id === pid);
+              if (p?.elements[0]) setSelectedElementId(p.elements[0].id);
+              setCustomElement(null);
+              setActiveTab('explorer');
+            }}
+            onAnnounce={setCaption}
+          />
+        )}
       </main>
 
       {activeTab === 'explorer' && caption && (

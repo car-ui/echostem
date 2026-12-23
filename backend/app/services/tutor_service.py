@@ -59,6 +59,8 @@ def _extract_focus_context(element: StemElement, focused_node_id: str, lang: str
             elif e.target == node.id:
                 facts.append(f"Incoming ({e.edge_type}): {node_map.get(e.source, e.source)} {loc(e.relation)} {loc(node.label)}")
 
+        all_parts = "; ".join(f"{loc(n.label)} ({n.value or n.role})" for n in element.nodes)
+        facts.append(f"All Figure Parts: {all_parts}")
         facts.append(f"Overall Summary: {loc(element.summary)}")
         return loc(node.label), facts
 
@@ -76,10 +78,13 @@ def _extract_focus_context(element: StemElement, focused_node_id: str, lang: str
         pt = element.points[idx]
         loc = lambda bt: bt.hi if lang == "hi" else bt.en
         facts.append(f"2D Graph: {loc(element.title)} ({element.equation_hint})")
-        facts.append(f"X-Axis: {loc(element.x_axis.label)} ({element.x_axis.unit}), Y-Axis: {loc(element.y_axis.label)} ({element.y_axis.unit})")
+        facts.append(f"X-Axis: {loc(element.x_axis.label)} ({element.x_axis.min_val} to {element.x_axis.max_val} {element.x_axis.unit}), Y-Axis: {loc(element.y_axis.label)} ({element.y_axis.min_val} to {element.y_axis.max_val} {element.y_axis.unit})")
         facts.append(f"Focused Point #{idx + 1}: x={pt.x}, y={pt.y}")
         if pt.landmark:
             facts.append(f"Landmark at this point: {loc(pt.landmark)}")
+        all_marks = "; ".join(f"({p.x}, {p.y}): {loc(p.landmark)}" for p in element.points if p.landmark)
+        if all_marks:
+            facts.append(f"All Landmarks: {all_marks}")
         facts.append(f"Overall Curve Trend: {loc(element.trend_summary)}")
         label = f"Point ({pt.x}, {pt.y})"
         return label, facts
@@ -99,152 +104,240 @@ def _extract_focus_context(element: StemElement, focused_node_id: str, lang: str
 
 
 def _demo_socratic_reply(req: TutorRequest, focus_label: str, facts: list[str]) -> TutorResponse:
-    """High-quality deterministic grounded Socratic response when running without a live API key."""
-    q_low = req.question.lower()
-    lang = req.language
+    """Checked offline Q&A + adaptive hints using only saved facts for the active figure."""
+    import re
 
-    # Targeted smart responses for NCERT demo questions (e.g., removing R2, doubling R, heart, discriminant)
+    q_low = req.question.lower().strip()
+    lang = req.language
+    hi = lang == "hi"
+    el_id = req.element.id
+
+    # Adaptive scaffolding depth from conversation history
+    user_turns = sum(1 for t in req.history if t.role == "user")
+    wants_hint = any(w in q_low for w in ("hint", "don't know", "dont know", "stuck", "help", "नहीं पता", "संकेत", "मदद"))
+    scaffold_level = 2 if (user_turns >= 2 or (user_turns >= 1 and wants_hint)) else (1 if (user_turns == 1 or wants_hint) else 0)
+
+    def _resp(ans: str, follow: str, cited: list[int]) -> TutorResponse:
+        if req.mode == "direct" or scaffold_level >= 2:
+            follow_out = ""
+        else:
+            follow_out = follow
+        valid_cited = sorted(set(i for i in cited if 0 <= i < len(facts))) or [0]
+        return TutorResponse(
+            answer=ans,
+            socratic_followup=follow_out,
+            spoken_text=f"{ans} {follow_out}".strip(),
+            focused_node_id=req.focused_node_id,
+            language=lang,
+            provider_used="grounded-local-socratic-engine",
+            grounded_facts_used=[facts[i] for i in valid_cited],
+            cited_fact_indices=valid_cited,
+            fallback_used=False,
+        )
+
+    # 1. Checked Q&A for Parallel Circuit (Fig 11.7 + Example 11.8: 12V, 5/10/30 ohm)
+    if isinstance(req.element, DiagramGraph) and el_id == "elec-parallel-circuit":
+        node = next((n for n in req.element.nodes if n.id == req.focused_node_id), req.element.nodes[0])
+        if re.search(r"total resistance|equivalent resistance|rp\b|कुल प्रतिरोध|तुल्य प्रतिरोध", q_low):
+            if scaffold_level == 0 and req.mode == "socratic":
+                return _resp(
+                    "कुल समांतर प्रतिरोध Rp हमेशा सबसे छोटे प्रतिरोध (5 Ω) से कम होता है: 1/Rp = 1/5 + 1/10 + 1/30।"
+                    if hi else "Total parallel resistance Rp is always smaller than the smallest resistor (5 Ω), found from 1/Rp = 1/5 + 1/10 + 1/30.",
+                    "1/5 + 1/10 + 1/30 को जोड़ने पर 10/30 मिलता है — इसका व्युत्क्रम Rp कितना होगा?"
+                    if hi else "Adding 1/5 + 1/10 + 1/30 gives 10/30 — what is Rp when you take the reciprocal?",
+                    [len(facts) - 2, len(facts) - 1],
+                )
+            return _resp(
+                "1/Rp = 1/5 + 1/10 + 1/30 = (6 + 3 + 1)/30 = 10/30 = 1/3, इसलिए कुल तुल्य प्रतिरोध Rp = 3 Ω है।"
+                if hi else "Using 1/Rp = 1/5 + 1/10 + 1/30 = 10/30 = 1/3, the total equivalent resistance is Rp = 3 Ω.",
+                "अब 12 V बैटरी से कुल धारा I = V / Rp कितनी होगी?"
+                if hi else "With a 12 V battery, what total current I = V / Rp flows through the ammeter?",
+                [len(facts) - 2, len(facts) - 1],
+            )
+        if re.search(r"total current|main current|ammeter|कुल धारा|ऐमीटर", q_low):
+            return _resp(
+                "12 V बैटरी और कुल प्रतिरोध Rp = 3 Ω के साथ, ऐमीटर की कुल मुख्य धारा I = 12 V / 3 Ω = 4.0 A (2.4 A + 1.2 A + 0.4 A) है।"
+                if hi else "With 12 V and Rp = 3 Ω, the main ammeter current is I = 12 V / 3 Ω = 4.0 A (which equals 2.4 A + 1.2 A + 0.4 A).",
+                "यदि R2 (10 Ω) को हटा दिया जाए तो क्या कुल धारा घटेगी या बढ़ेगी?"
+                if hi else "If R2 (10 Ω) is disconnected, will the total current decrease or increase?",
+                [len(facts) - 2, len(facts) - 1],
+            )
+        if re.search(r"more current|largest current|most current|r1.*current|सबसे अधिक धारा|ज़्यादा धारा", q_low):
+            return _resp(
+                "समांतर परिपथ में तीनों शाखाओं को पूरा 12 V मिलता है, इसलिए I = V/R के अनुसार सबसे कम प्रतिरोध R1 (5 Ω) में सबसे अधिक धारा I1 = 12/5 = 2.4 A बहती है।"
+                if hi else "Every parallel branch receives the full 12 V, so by I = V/R the smallest resistor R1 (5 Ω) carries the largest current: I1 = 12 / 5 = 2.4 A.",
+                "30 Ω वाले R3 में कितनी धारा बहेगी?"
+                if hi else "How much current flows through the largest resistor R3 (30 Ω)?",
+                [len(facts) - 2, len(facts) - 1],
+            )
+        if re.search(r"(?:\bremove|\bdisconnect|\bcut|\bopen|\bbreak|\bdouble\s+r|\bdouble\s+the\s+resistan|हटा|काट|खोल|दोगुना)", q_low):
+            if node.role == "resistor":
+                return _resp(
+                    f"आप {node.label.hi} पर हैं। समांतर क्रम में हर शाखा को अलग से पूरा 12 V मिलता है, इसलिए इसे हटाने या प्रतिरोध बढ़ाने पर केवल इसी शाखा की धारा बदलेगी — बाकी समांतर शाखाएँ 12 V पर चलती रहेंगी।"
+                    if hi else f"You are focused on {node.label.en}. Because each parallel branch independently receives the full 12 V, changing or disconnecting this resistor affects only its own branch without stopping the other parallel branches.",
+                    "कुल ऐमीटर धारा बढ़ेगी या घटेगी?" if hi else "Will the main ammeter current increase or decrease?",
+                    [0, 1, 3],
+                )
+            if node.id in ("battery", "plug_key", "ammeter"):
+                return _resp(
+                    f"सावधानी: {node.label.hi} मुख्य श्रेणी पथ में है। इसे खोलने या हटाने पर पूरा परिपथ टूट जाता है और तीनों प्रतिरोधकों में धारा शून्य हो जाती है।"
+                    if hi else f"Careful: {node.label.en} sits in the main series path. Opening or removing it breaks the entire circuit, dropping current in all three resistors to zero.",
+                    "यह केवल R2 को हटाने से कैसे अलग है?" if hi else "How does this differ from disconnecting just R2?",
+                    [0, 1, 3],
+                )
+            if node.id == "voltmeter":
+                return _resp(
+                    "वोल्टमीटर X और Y के समांतर जुड़ा मापक यंत्र है। इसे हटाने पर परिपथ बंद रहता है और केवल वोल्टेज रीडिंग नहीं दिखती — R1, R2 और R3 12 V पर काम करते रहेंगे।"
+                    if hi else "The voltmeter is wired in parallel across X and Y as a meter. Removing it does not break the circuit — you only lose the voltage reading while R1, R2, and R3 stay powered at 12 V.",
+                    "क्या मुख्य धारा आदर्श वोल्टमीटर से होकर बहती है?" if hi else "Does main current flow through the ideal voltmeter?",
+                    [0, 1, 3],
+                )
+
+    # 2. Checked Q&A for Heart & Nephron (Fig 5.10, 5.11, 5.14)
+    if isinstance(req.element, DiagramGraph) and el_id == "bio-heart-circulation":
+        if re.search(r"double circulation|two times|twice|दोहरा परिसंचरण", q_low):
+            return _resp(
+                "दोहरे परिसंचरण का अर्थ है कि एक पूर्ण चक्र में रक्त हृदय से दो बार गुजरता है: दायाँ भाग फेफड़ों को (फुफ्फुसीय चक्र) और बायाँ भाग पूरे शरीर को (दैहिक चक्र) रक्त पंप करता है।"
+                if hi else "Double circulation means blood passes through the heart twice in one complete cycle: the right side pumps deoxygenated blood to the lungs, and the left side pumps oxygenated blood to the body.",
+                "ऑक्सीजन-युक्त और ऑक्सीजन-रहित रक्त को मिलने से कौन सी भित्ति रोकती है?"
+                if hi else "Which dividing wall prevents oxygenated and deoxygenated blood from mixing?",
+                [len(facts) - 2, len(facts) - 1],
+            )
+        if re.search(r"thickest|left ventricle|wall|मोटी|भित्ति|बायाँ निलय", q_low):
+            return _resp(
+                "बाएँ निलय की पेशीय भित्ति सबसे मोटी होती है क्योंकि इसे उच्च दाब से महाधमनी द्वारा पूरे शरीर में रक्त पंप करना होता है।"
+                if hi else "The Left Ventricle has the thickest muscular wall because it must pump oxygenated blood at high pressure through the aorta to the entire body.",
+                "फेफड़ों से बाएँ अलिंद में रक्त कौन सी वाहिनी लाती है?"
+                if hi else "Which vessel brings oxygenated blood from the lungs into the Left Atrium?",
+                [len(facts) - 2, len(facts) - 1],
+            )
+        if re.search(r"septum|mix|विभाजिका|सेप्टम|मिलने", q_low):
+            return _resp(
+                "हृदय के बीच की विभाजिका (सेप्टम) दाएँ (ऑक्सीजन-रहित) और बाएँ (ऑक्सीजन-युक्त) भागों को अलग रखती है ताकि शरीर को कुशल ऑक्सीजन आपूर्ति मिले।"
+                if hi else "The septum is the muscular dividing wall down the center of the heart that keeps oxygenated and deoxygenated blood separate.",
+                "गर्म रक्त वाले प्राणियों के लिए यह विभाजन क्यों उपयोगी है?"
+                if hi else "Why is separating these two bloodstreams helpful for warm-blooded animals?",
+                [len(facts) - 2, len(facts) - 1],
+            )
+
+    if isinstance(req.element, DiagramGraph) and el_id == "bio-nephron-pathway":
+        if re.search(r"filter|glomerulus|bowman|छान|निस्यंदन|बोमन|कोशिकागुच्छ", q_low):
+            return _resp(
+                "वृक्क धमनी की शाखा से रक्त बोमन संपुट के भीतर स्थित कोशिकागुच्छ (ग्लोमेरुलस) में आता है, जहाँ दाब से जल, ग्लूकोज़, अमीनो अम्ल, लवण व यूरिया छनते हैं।"
+                if hi else "Blood enters via a branch of the renal artery into the glomerulus inside Bowman's capsule, where pressure filtration separates water, glucose, amino acids, salts, and urea.",
+                "छने हुए उपयोगी ग्लूकोज़ और जल का पुनः अवशोषण कहाँ होता है?"
+                if hi else "Where are useful glucose and water selectively reabsorbed from that filtrate?",
+                [len(facts) - 2, len(facts) - 1],
+            )
+        if re.search(r"reabsorb|glucose|tubul|पुनः अवशोषण|ग्लूकोज़|नलिका", q_low):
+            return _resp(
+                "नेफ्रॉन के कुंडलित नलिकाकार भाग के चारों ओर लिपटी केशिकाएँ ग्लूकोज़, अमीनो अम्ल, लवण और अधिकांश जल को वापस रक्त (वृक्क शिरा की शाखा) में अवशोषित करती हैं।"
+                if hi else "Along the tubular part of the nephron, surrounding capillaries selectively reabsorb useful glucose, amino acids, salts, and major water back into the branch of the renal vein.",
+                "बचा हुआ मूत्र अंत में किस नली में जाता है?"
+                if hi else "Which tube collects the remaining urine at the end of the nephron?",
+                [len(facts) - 2, len(facts) - 1],
+            )
+
+    # 3. Checked Q&A for V-I Graph, Parabola, and Equations
+    if isinstance(req.element, PlotSeries) and el_id == "elec-ohms-law-plot":
+        if re.search(r"resistance|slope|ohm|प्रतिरोध|ढाल", q_low):
+            return _resp(
+                "V-I ग्राफ मूल बिंदु (0, 0) से (0.5 A, 1.4 V) होते हुए सीधी रेखा है, इसलिए प्रतिरोध R = V / I = 1.4 / 0.5 ≈ 2.8 Ω स्थिर है।"
+                if hi else "The V-I graph is a straight line from (0, 0) through (0.5 A, 1.4 V), giving a constant resistance R = V / I = 1.4 / 0.5 ≈ 2.8 Ω.",
+                "यदि धारा 0.1 A से 0.5 A हो जाए तो विभवांतर कैसे बदलता है?"
+                if hi else "As current increases from 0.1 A to 0.5 A, how does potential difference change?",
+                [0, 1, len(facts) - 1],
+            )
+    if isinstance(req.element, PlotSeries) and el_id == "math-quad-parabola":
+        if re.search(r"root|zero|x-intercept|शून्यक|मूल", q_low):
+            return _resp(
+                "इस परवलय y = x² − 3x − 4 के दो शून्यक (जहाँ y = 0 होता है) x = −1 और x = 4 पर हैं।"
+                if hi else "The parabola y = x² − 3x − 4 crosses y = 0 at two roots: x = −1 and x = 4.",
+                "इन दोनों मूलों के ठीक बीच में न्यूनतम शीर्ष (vertex) किस x मान पर है?"
+                if hi else "Midway between −1 and 4, at what x value is the minimum vertex?",
+                [0, len(facts) - 2, len(facts) - 1],
+            )
+        if re.search(r"vertex|minimum|lowest|शीर्ष|न्यूनतम", q_low):
+            return _resp(
+                "इस परवलय का न्यूनतम शीर्ष (1.5, −6.25) पर है — यहाँ पिच सबसे कम होकर फिर ऊपर उठती है।"
+                if hi else "The global minimum vertex is at (1.5, −6.25), where the pitch reaches its lowest turning point before rising.",
+                "यहाँ y ऋणात्मक है — सोनिफिकेशन में यह कैसे सुनाई देता है?"
+                if hi else "Since y is negative here, what audio cue signals y < 0?",
+                [0, len(facts) - 2, len(facts) - 1],
+            )
+    if isinstance(req.element, EquationTree) and el_id == "math-quad-formula":
+        if re.search(r"discriminant|b\^2|4ac|विविक्तकर", q_low):
+            return _resp(
+                "विविक्तकर (b² − 4ac) मूलों की प्रकृति बताता है: > 0 पर दो वास्तविक भिन्न मूल, = 0 पर दो बराबर मूल, और < 0 पर कोई वास्तविक मूल नहीं।"
+                if hi else "The discriminant (b² − 4ac) determines root nature: > 0 gives two distinct real roots, = 0 gives two equal roots, and < 0 gives no real roots.",
+                "यहाँ ± चिह्न हमें कितने संभावित उत्तर देता है?"
+                if hi else "How many root branches does the ± sign create here?",
+                [0, len(facts) - 1],
+            )
+
+    # 4. General figure-grounded queries (describe / explain / what is this / connections)
+    is_figure_query = any(
+        w in q_low
+        for w in (
+            "what", "explain", "describe", "tell", "where", "how", "why", "which", "next", "previous",
+            "connect", "flow", "value", "role", "summary", "this", "here", "point", "term", "equation",
+            "क्या", "बताओ", "समझाओ", "कहाँ", "कैसे", "क्यों", "कौन", "अगला", "पिछला", "मान", "समीकरण",
+        )
+    )
+    if not is_figure_query:
+        return _resp(
+            "इस चित्र के लिए सहेजे गए तथ्यों से मैं ऑफ़लाइन इसका उत्तर नहीं दे सकता। कृपया इस आरेख, ग्राफ या समीकरण से जुड़ा प्रश्न पूछें।"
+            if hi else "I can't answer that offline using the facts saved for this figure. Please ask about a part, connection, point, or term in this visual.",
+            "",
+            [0],
+        )
+
+    # Focused fallback using saved facts for the active node/point/term
     if isinstance(req.element, DiagramGraph):
         node = next((n for n in req.element.nodes if n.id == req.focused_node_id), req.element.nodes[0])
-        desc = node.description.hi if lang == "hi" else node.description.en
+        desc = node.description.hi if hi else node.description.en
         incoming = [e for e in req.element.edges if e.target == node.id]
         outgoing = [e for e in req.element.edges if e.source == node.id]
-        node_map = {n.id: (n.label.hi if lang == "hi" else n.label.en) for n in req.element.nodes}
-
-        if any(
-            w in q_low
-            for w in (
-                "remove", "disconnect", "hata", "cut", "double", "dugna", "badha",
-                "हटा", "काट", "बंद", "दोगुना", "बढ़ा", "बढ़े", "निकाल", "अलग", "खोल",
-            )
-        ):
-            if req.element.id == "elec-parallel-circuit":
-                if node.role == "resistor":
-                    if lang == "hi":
-                        ans = (
-                            f"आप अभी {node.label.hi} पर हैं। समांतर परिपथ में हर शाखा स्वतंत्र रूप से पूरा 6 वोल्ट विभवांतर पाती है। "
-                            f"यदि इस प्रतिरोधक का मान बढ़ता है या इसे हटाया जाता है, तो केवल इसी शाखा की धारा घटती या शून्य हो जाती है, "
-                            f"जबकि बाकी समांतर शाखाएँ 6 वोल्ट पर सामान्य रूप से काम करती रहती हैं।"
-                        )
-                        follow = "क्या आप अनुमान लगा सकते हैं कि कुल ऐमीटर धारा I बढ़ेगी या घटेगी?"
-                    else:
-                        ans = (
-                            f"You are focused on {node.label.en}. Because every parallel branch independently receives the full 6 volts, "
-                            f"increasing or disconnecting this resistor lowers only its own branch current without stopping the other parallel branches."
-                        )
-                        follow = "Based on that, do you think the main ammeter reading will increase or decrease?"
-                elif node.id in ("battery", "plug_key", "ammeter"):
-                    if lang == "hi":
-                        ans = (
-                            f"सावधानी: आप अभी {node.label.hi} पर हैं, जो मुख्य श्रेणी पथ में है। "
-                            f"इसे हटाने या खोलने पर पूरा परिपथ खुल जाता है और तीनों प्रतिरोधकों (R1, R2, R3) में धारा शून्य हो जाती है।"
-                        )
-                        follow = "यदि इसके बजाय केवल एक समांतर शाखा (जैसे R2) हटाई जाती, तो क्या होता?"
-                    else:
-                        ans = (
-                            f"Careful: you are focused on {node.label.en}, which sits in the main series path. "
-                            f"Disconnecting or opening it breaks the entire circuit, so current through all three resistors (R1, R2, and R3) drops to zero."
-                        )
-                        follow = "How would that differ from disconnecting just one parallel branch like R2?"
-                elif node.id == "voltmeter":
-                    if lang == "hi":
-                        ans = (
-                            f"आप {node.label.hi} पर हैं, जो X और Y के समांतर जुड़ा मापक यंत्र है। "
-                            f"वोल्टमीटर हटाने पर परिपथ बंद रहता है और तीनों प्रतिरोधक 6 वोल्ट पर काम करते रहते हैं — केवल विभवांतर की रीडिंग नहीं दिखती।"
-                        )
-                        follow = "क्या वोल्टमीटर के समांतर जुड़े होने के कारण मुख्य धारा उस से होकर गुजरती है?"
-                    else:
-                        ans = (
-                            f"You are focused on {node.label.en}, a measurement instrument wired across X and Y. "
-                            f"Removing the voltmeter does not break the circuit — R1, R2, and R3 all continue running at 6 volts; you only lose the voltage reading."
-                        )
-                        follow = "Does main circuit current pass through the ideal voltmeter or through the resistor branches?"
-                else:
-                    if lang == "hi":
-                        ans = (
-                            f"आप अभी {node.label.hi} पर हैं: {desc}। इसे हटाने का प्रभाव इस पर निर्भर करेगा कि यह मुख्य पथ में है या समांतर शाखा में।"
-                        )
-                        follow = "क्या आप तीर कुंजी से इसके जुड़े घटकों की जाँच करना चाहेंगे?"
-                    else:
-                        ans = (
-                            f"You are focused on {node.label.en}: {desc} "
-                            f"The effect of removing this component depends on whether it interrupts the main loop or a single branch."
-                        )
-                        follow = "Would you like to check its connected components with the arrow keys?"
-            else:
-                if lang == "hi":
-                    ans = (
-                        f"यह ऑफ़लाइन डेमो उत्तर केवल {node.label.hi} के सत्यापित विवरण तक सीमित है: {desc}। "
-                        f"इस आरेख में किसी भाग को हटाने या बदलने के प्रभाव के लिए लाइव AI ट्यूटर कुंजी की आवश्यकता है।"
-                    )
-                    follow = "क्या आप इस भाग के जुड़े हुए अगले बिंदु के बारे में सुनना चाहेंगे?"
-                else:
-                    ans = (
-                        f"In offline demo mode, I can only share verified facts for {node.label.en}: {desc} "
-                        f"Simulating what happens if this part is removed requires a live AI tutor key."
-                    )
-                    follow = "Would you like to press Right Arrow to explore the connected part instead?"
+        node_map = {n.id: (n.label.hi if hi else n.label.en) for n in req.element.nodes}
+        next_names = ", ".join(node_map.get(e.target, e.target) for e in outgoing[:2])
+        prev_names = ", ".join(node_map.get(e.source, e.source) for e in incoming[:2])
+        if hi:
+            conn = f" यह {prev_names} से जुड़ता है और आगे {next_names} की ओर जाता है।" if (prev_names or next_names) else ""
+            ans = f"{node.label.hi} के बारे में: {desc}{conn}"
+            follow = "क्या आप दायाँ तीर दबाकर इसके अगले जुड़े भाग की जाँच करना चाहेंगे?"
         else:
-            next_names = ", ".join(node_map.get(e.target, e.target) for e in outgoing[:2])
-            prev_names = ", ".join(node_map.get(e.source, e.source) for e in incoming[:2])
-            if lang == "hi":
-                conn = f" यह {prev_names} से जुड़ता है और आगे {next_names} की ओर जाता है।" if (prev_names or next_names) else ""
-                ans = f"{node.label.hi} के बारे में: {desc}{conn}"
-                follow = "क्या आप दायाँ तीर दबाकर इसके अगले जुड़े भाग की जाँच करना चाहेंगे?"
-            else:
-                conn = f" It receives flow from {prev_names} and connects onward to {next_names}." if (prev_names and next_names) else ""
-                ans = f"Looking closely at {node.label.en}: {desc}{conn}"
-                follow = "Would you like to press Right Arrow to trace where the flow goes next?"
-
-    elif isinstance(req.element, PlotSeries):
-        trend = req.element.trend_summary.hi if lang == "hi" else req.element.trend_summary.en
-        if lang == "hi":
-            ans = f"आप अभी {focus_label} पर हैं। इस ग्राफ का मुख्य व्यवहार यह है: {trend}"
-            follow = "क्या आप सुनकर बता सकते हैं कि इस बिंदु के दाईं ओर ग्राफ ऊपर जा रहा है या नीचे?"
-        else:
-            ans = f"At {focus_label} on {req.element.title.en}: {trend}"
-            follow = "If you press Right Arrow one step, do you expect the pitch to rise or fall?"
-
-    else:
-        eq_node = _find_eq_node(req.element.root, req.focused_node_id) or req.element.root
-        spoken = eq_node.spoken.hi if lang == "hi" else eq_node.spoken.en
-        summary = req.element.summary.hi if lang == "hi" else req.element.summary.en
-        if lang == "hi":
-            ans = f"समीकरण के इस भाग ({eq_node.label.hi}) का अर्थ है: {spoken}। {summary}"
-            follow = "यदि इस पद का मान दोगुना हो जाए, तो बाएँ पक्ष पर क्या प्रभाव पड़ेगा?"
-        else:
-            ans = f"This part of the equation ({eq_node.label.en}) means: {spoken}. {summary}"
-            follow = "What happens to the final value if this specific term becomes larger?"
-
-    # Grounded demo mode only cites the facts it actually uses (title/node + detail + edges if referenced)
-    used_indices = [1, 3] if len(facts) >= 4 else [0]
-    if isinstance(req.element, DiagramGraph) and any(e.source == req.focused_node_id or e.target == req.focused_node_id for e in req.element.edges):
+            conn = f" It receives flow from {prev_names} and connects onward to {next_names}." if (prev_names and next_names) else ""
+            ans = f"Looking closely at {node.label.en}: {desc}{conn}"
+            follow = "Would you like to press Right Arrow to trace where the flow goes next?"
+        cited = [1, 3]
         for i, f in enumerate(facts):
             if f.startswith(("Outgoing", "Incoming")):
-                used_indices.append(i)
+                cited.append(i)
                 break
+        return _resp(ans, follow, cited)
 
-    return TutorResponse(
-        answer=ans,
-        socratic_followup="" if req.mode == "direct" else follow,
-        spoken_text=ans if req.mode == "direct" else f"{ans} {follow}",
-        focused_node_id=req.focused_node_id,
-        language=lang,
-        provider_used="grounded-local-socratic-engine",
-        grounded_facts_used=facts[:5],
-        cited_fact_indices=sorted(set(i for i in used_indices if i < len(facts))),
-        fallback_used=False,
-    )
+    if isinstance(req.element, PlotSeries):
+        trend = req.element.trend_summary.hi if hi else req.element.trend_summary.en
+        ans = f"आप अभी {focus_label} पर हैं। {trend}" if hi else f"At {focus_label} on {req.element.title.en}: {trend}"
+        follow = "दाईं ओर एक कदम बढ़ने पर पिच ऊपर जाएगी या नीचे?" if hi else "If you step Right one point, will pitch rise or fall?"
+        return _resp(ans, follow, [0, 2, len(facts) - 1])
+
+    eq_node = _find_eq_node(req.element.root, req.focused_node_id) or req.element.root
+    spoken = eq_node.spoken.hi if hi else eq_node.spoken.en
+    summary = req.element.summary.hi if hi else req.element.summary.en
+    ans = f"समीकरण के इस भाग ({eq_node.label.hi}) का अर्थ है: {spoken}। {summary}" if hi else f"This part ({eq_node.label.en}) means: {spoken}. {summary}"
+    follow = "यदि इस पद का मान बढ़े, तो पूरे समीकरण पर क्या प्रभाव पड़ेगा?" if hi else "What happens to the equation if this term increases?"
+    return _resp(ans, follow, [0, 2, len(facts) - 1])
 
 
-async def answer_socratic_doubt(req: TutorRequest) -> TutorResponse:
+async def answer_socratic_doubt(req: TutorRequest, session_id: str = "default") -> TutorResponse:
     # Always load the canonical server-side element — never trust raw client-supplied facts or verified flags.
     from app.services.pack_store import pack_store
 
     if not req.pack_id:
         raise ValueError("A valid server-side pack_id (or '__temp__' for a freshly compiled element) is required.")
     if req.pack_id == "__temp__":
-        canonical_el = pack_store.get_temp_element(req.element.id)
+        canonical_el = pack_store.get_temp_element(req.element.id, session_id=session_id)
         if canonical_el is None:
             raise ValueError(f"Temporary compiled element '{req.element.id}' was not found on the server.")
     else:
@@ -302,14 +395,23 @@ async def answer_socratic_doubt(req: TutorRequest) -> TutorResponse:
             fb = _demo_socratic_reply(req, focus_label, facts)
             fb.fallback_used = True
             return fb
+        # Verify at least one cited fact shares content tokens or numbers with the answer
+        import re as _re
+        ans_tokens = set(_re.findall(r"[a-z0-9\u0900-\u097f]{3,}|\d+(?:\.\d+)?", answer.lower()))
+        cited_text = " ".join(facts[i].lower() for i in cited)
+        fact_tokens = set(_re.findall(r"[a-z0-9\u0900-\u097f]{3,}|\d+(?:\.\d+)?", cited_text))
+        if ans_tokens and fact_tokens and not (ans_tokens & fact_tokens):
+            fb = _demo_socratic_reply(req, focus_label, facts)
+            fb.fallback_used = True
+            return fb
         return TutorResponse(
             answer=answer,
             socratic_followup=follow,
             spoken_text=f"{answer} {follow}".strip(),
             focused_node_id=req.focused_node_id,
-            language=req.language,
+            language=lang,
             provider_used=used,
-            grounded_facts_used=facts[:5],
+            grounded_facts_used=[facts[i] for i in cited],
             cited_fact_indices=cited,
             fallback_used=False,
         )

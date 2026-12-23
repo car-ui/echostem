@@ -118,8 +118,8 @@ export const SocraticTutorPanel: React.FC<Props> = ({ packId, element, focusedNo
       {fallbackUsed && (
         <p className="note note-warn" role="status">
           {hi
-            ? 'लाइव AI ट्यूटर उपलब्ध नहीं था — ऊपर सत्यापित स्थानीय सारांश दिखाया गया है।'
-            : 'Live AI tutor was unavailable — showing the verified local summary above.'}
+            ? 'लाइव AI ट्यूटर उपलब्ध नहीं था — इस चित्र के लिए सहेजे गए तथ्यों पर आधारित उत्तर दिखाया गया है।'
+            : 'Live AI tutor was unavailable — showing an answer using only the facts saved for this figure.'}
         </p>
       )}
 

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from fastapi import APIRouter, File, Header, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from fastapi.responses import PlainTextResponse
 
 from app.config import settings
@@ -14,7 +14,7 @@ from app.models.schemas import (
     PdfAuditReport,
 )
 from app.routers.compile import _read_bounded
-from app.security import check_rate_limit
+from app.security import check_rate_limit, require_admin_token
 from app.services.benchmark_service import (
     export_benchmarks_csv,
     get_benchmark_aggregate,
@@ -71,9 +71,7 @@ async def download_benchmarks_csv() -> PlainTextResponse:
     )
 
 
-@router.delete("/benchmarks")
-async def clear_benchmarks(x_admin_token: str | None = Header(default=None)) -> dict[str, str]:
-    if not settings.admin_token or x_admin_token != settings.admin_token:
-        raise HTTPException(status_code=403, detail="Admin token required to clear benchmarks.")
+@router.delete("/benchmarks", dependencies=[Depends(require_admin_token)])
+async def clear_benchmarks() -> dict[str, str]:
     reset_benchmarks()
     return {"status": "cleared"}
