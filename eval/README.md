@@ -5,8 +5,8 @@ Reproducible script to evaluate live multimodal compilation accuracy, latency, a
 ## Layout
 ```
 eval/
-├── figures/          # Add 15–20 real NCERT figure PNG crops (e.g. fig_11_6_parallel.png)
-├── gold/             # Matching gold JSON files (same stem, e.g. fig_11_6_parallel.json)
+├── figures/          # Add 15–20 real NCERT figure PNG crops (e.g. fig_11_7_parallel_resistors.png)
+├── gold/             # Matching gold JSON files (same stem, e.g. fig_11_7_parallel_resistors.json)
 ├── results/          # Timestamped JSON outputs written by run.py
 ├── run.py            # Runner + scorer
 └── RESULTS.md        # Summary results table (update honestly after each live run)

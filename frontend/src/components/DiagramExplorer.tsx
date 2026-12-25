@@ -36,7 +36,7 @@ interface Props {
 const EDGE_TYPE_HI: Record<string, string> = {
   electrical_connection: 'विद्युत जुड़ाव',
   current_flow: 'धारा प्रवाह',
-  measures_across: 'समांतर माप',
+  measures_across: 'पार्श्वक्रम माप',
   contains: 'समाहित',
   anatomical_flow: 'शारीरिक प्रवाह',
   structural_boundary: 'संरचनात्मक सीमा',
@@ -120,7 +120,7 @@ export const DiagramExplorer: React.FC<Props> = ({
         else fwd.push(item);
       });
     const onward = fwd.length ? (language === 'hi' ? ` आगे: ${fwd.join(', ')}।` : ` Leads to: ${fwd.join(', ')}.`) : '';
-    const connected = bidir.length ? (language === 'hi' ? ` से जुड़ा है: ${bidir.join(', ')}।` : ` Connected to: ${bidir.join(', ')}.`) : '';
+    const connected = bidir.length ? (language === 'hi' ? ` जुड़ाव: ${bidir.join(', ')}।` : ` Connected to: ${bidir.join(', ')}.`) : '';
     const statusSpoken = ` ${statusLabel(node)}.`;
     const text = `${node.label[language]}, ${side}. ${node.description[language]}${onward}${connected}${statusSpoken}`;
     spatialAudio.playNodeEarcon(node.x, node.y, flagged(node));

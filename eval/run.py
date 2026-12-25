@@ -50,6 +50,11 @@ _ROLE_ALIASES = {
     "systemic_capillaries": "organ",
     "oxygenation_site": "organ",
     "ray": "optical_ray",
+    "lens_mirror": "mirror",
+    "concave_mirror": "mirror",
+    "convex_mirror": "mirror",
+    "vessel_in": "vessel",
+    "vessel_out": "vessel",
 }
 
 

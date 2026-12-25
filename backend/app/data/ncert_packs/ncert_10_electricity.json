@@ -5,7 +5,7 @@
   "chapter_number": "Chapter 11",
   "title": {
     "en": "Electricity — Parallel Circuits, Ohm's Law & Resistance",
-    "hi": "विद्युत — समांतर परिपथ, ओम का नियम और प्रतिरोध"
+    "hi": "विद्युत — पार्श्वक्रम परिपथ, ओम का नियम और प्रतिरोध"
   },
   "description": {
     "en": "Explore NCERT Class 10 Electricity diagrams, V-I graphs, and resistance equations interactively using stereo spatial audio and Hindi/English voice guidance.",
@@ -26,16 +26,16 @@
       "type": "diagram_graph",
       "title": {
         "en": "Resistors Connected in Parallel (NCERT Fig 11.7 · Example 11.8 Values)",
-        "hi": "समांतर क्रम में जुड़े प्रतिरोधक (NCERT चित्र 11.7 · उदाहरण 11.8 के मान)"
+        "hi": "पार्श्वक्रम में जुड़े प्रतिरोधक (NCERT चित्र 11.7 · उदाहरण 11.8 के मान)"
       },
       "figure_ref": "NCERT Class 10 Science Fig 11.7 (Example 11.8: 12V, 5Ω, 10Ω, 30Ω)",
       "summary": {
         "en": "A 12-volt battery (Example 11.8 values applied to Fig 11.7) drives main current I (4.0 A) through a closed plug key and ammeter to junction X, where current splits across three parallel resistors R1 (5 ohms, 2.4 A), R2 (10 ohms, 1.2 A), and R3 (30 ohms, 0.4 A), measured by a voltmeter across X and Y, before recombining at junction Y.",
-        "hi": "12 वोल्ट की बैटरी (चित्र 11.7 पर उदाहरण 11.8 के मान) से मुख्य धारा I (4.0 A) बंद प्लग कुंजी और ऐमीटर से होकर संधि X तक जाती है, जहाँ यह तीन समांतर प्रतिरोधकों R1 (5 ओम, 2.4 A), R2 (10 ओम, 1.2 A) और R3 (30 ओम, 0.4 A) में बँट जाती है। X और Y के बीच वोल्टमीटर विभवांतर मापता है और संधि Y पर धारा पुनः मिल जाती है।"
+        "hi": "12 वोल्ट की बैटरी (चित्र 11.7 पर उदाहरण 11.8 के मान) से मुख्य धारा I (4.0 A) बंद प्लग कुंजी और ऐमीटर से होकर संधि X तक जाती है, जहाँ यह तीन पार्श्वक्रम प्रतिरोधकों R1 (5 ओम, 2.4 A), R2 (10 ओम, 1.2 A) और R3 (30 ओम, 0.4 A) में बँट जाती है। X और Y के बीच वोल्टमीटर विभवांतर मापता है और संधि Y पर धारा पुनः मिल जाती है।"
       },
       "static_alt_text": {
         "en": "Diagram showing a circuit with a 12V battery, key, ammeter (4.0 A), voltmeter (12 V), and three resistors R1 (5 ohms), R2 (10 ohms), and R3 (30 ohms) connected in parallel between points X and Y.",
-        "hi": "एक विद्युत परिपथ का चित्र जिसमें 12V बैटरी, कुंजी, ऐमीटर (4.0 A), वोल्टमीटर (12 V) और तीन प्रतिरोधक R1 (5 ओम), R2 (10 ओम), R3 (30 ओम) बिंदु X और Y के बीच समांतर क्रम में जुड़े हैं।"
+        "hi": "एक विद्युत परिपथ का चित्र जिसमें 12V बैटरी, कुंजी, ऐमीटर (4.0 A), वोल्टमीटर (12 V) और तीन प्रतिरोधक R1 (5 ओम), R2 (10 ओम), R3 (30 ओम) बिंदु X और Y के बीच पार्श्वक्रम में जुड़े हैं।"
       },
       "nodes": [
         {
@@ -147,7 +147,7 @@
           "role": "resistor",
           "description": {
             "en": "Top parallel branch with lowest resistance of 5 ohms, so it draws the largest branch current I1 = 12V / 5 = 2.4 Amperes.",
-            "hi": "सबसे ऊपरी समांतर शाखा जिसका प्रतिरोध सबसे कम 5 ओम है, इसलिए इसमें सबसे अधिक धारा I1 = 12/5 = 2.4 ऐम्पियर बहती है।"
+            "hi": "सबसे ऊपरी पार्श्वक्रम शाखा जिसका प्रतिरोध सबसे कम 5 ओम है, इसलिए इसमें सबसे अधिक धारा I1 = 12/5 = 2.4 ऐम्पियर बहती है।"
           },
           "x": 0.55,
           "y": 0.22,
@@ -172,7 +172,7 @@
           "role": "resistor",
           "description": {
             "en": "Middle parallel branch with resistance 10 ohms. Draws branch current I2 = 12V / 10 = 1.2 Amperes. If R2 is disconnected, R1 and R3 keep working at 12V.",
-            "hi": "मध्य समांतर शाखा जिसका प्रतिरोध 10 ओम है। इसमें I2 = 12/10 = 1.2 ऐम्पियर धारा बहती है। यदि R2 हटा दिया जाए, तो R1 और R3 फिर भी 12V पर चलते रहेंगे।"
+            "hi": "मध्य पार्श्वक्रम शाखा जिसका प्रतिरोध 10 ओम है। इसमें I2 = 12/10 = 1.2 ऐम्पियर धारा बहती है। यदि R2 हटा दिया जाए, तो R1 और R3 फिर भी 12V पर चलते रहेंगे।"
           },
           "x": 0.55,
           "y": 0.45,
@@ -197,7 +197,7 @@
           "role": "resistor",
           "description": {
             "en": "Lower parallel branch with highest resistance 30 ohms, drawing the smallest current I3 = 12V / 30 = 0.4 Amperes.",
-            "hi": "निचली समांतर शाखा जिसका प्रतिरोध सबसे अधिक 30 ओम है, इसलिए इसमें सबसे कम धारा I3 = 12/30 = 0.4 ऐम्पियर बहती है।"
+            "hi": "निचली पार्श्वक्रम शाखा जिसका प्रतिरोध सबसे अधिक 30 ओम है, इसलिए इसमें सबसे कम धारा I3 = 12/30 = 0.4 ऐम्पियर बहती है।"
           },
           "x": 0.55,
           "y": 0.65,
@@ -222,7 +222,7 @@
           "role": "meter",
           "description": {
             "en": "Connected in parallel across points X and Y at the very top. Reads the same potential difference of 12 volts across all three resistors.",
-            "hi": "सबसे ऊपर बिंदु X और Y के समांतर क्रम में जुड़ा है। तीनों प्रतिरोधकों के सिरों पर एक समान 12 वोल्ट विभवांतर दर्शाता है।"
+            "hi": "सबसे ऊपर बिंदु X और Y के पार्श्वक्रम में जुड़ा है। तीनों प्रतिरोधकों के सिरों पर एक समान 12 वोल्ट विभवांतर दर्शाता है।"
           },
           "x": 0.55,
           "y": 0.08,
@@ -501,14 +501,14 @@
       "type": "equation_tree",
       "title": {
         "en": "Equivalent Resistance in Parallel (Equation 11.18)",
-        "hi": "समांतर क्रम में तुल्य प्रतिरोध (समीकरण 11.18)"
+        "hi": "पार्श्वक्रम में तुल्य प्रतिरोध (समीकरण 11.18)"
       },
       "figure_ref": "NCERT Class 10 Science Eq 11.18",
       "latex": "\\frac{1}{R_p} = \\frac{1}{R_1} + \\frac{1}{R_2} + \\frac{1}{R_3}",
       "sympy_raw": "Eq(1/Rp, 1/R1 + 1/R2 + 1/R3)",
       "summary": {
         "en": "The reciprocal of equivalent parallel resistance Rp equals the sum of reciprocals of individual resistances R1, R2, and R3. Therefore Rp is always smaller than the smallest resistor.",
-        "hi": "समांतर क्रम के तुल्य प्रतिरोध Rp का व्युत्क्रम, अलग-अलग प्रतिरोधों R1, R2 और R3 के व्युत्क्रमों के योग के बराबर होता है। इसलिए Rp हमेशा सबसे छोटे प्रतिरोध से भी कम होता है।"
+        "hi": "पार्श्वक्रम के तुल्य प्रतिरोध Rp का व्युत्क्रम, अलग-अलग प्रतिरोधों R1, R2 और R3 के व्युत्क्रमों के योग के बराबर होता है। इसलिए Rp हमेशा सबसे छोटे प्रतिरोध से भी कम होता है।"
       },
       "static_alt_text": {
         "en": "1 divided by R p equals 1 divided by R 1 plus 1 divided by R 2 plus 1 divided by R 3.",
@@ -521,7 +521,7 @@
         "kind": "equality",
         "label": {
           "en": "Full Parallel Resistance Equation",
-          "hi": "पूर्ण समांतर प्रतिरोध समीकरण"
+          "hi": "पूर्ण पार्श्वक्रम प्रतिरोध समीकरण"
         },
         "spoken": {
           "en": "One over R p equals one over R 1, plus one over R 2, plus one over R 3",
@@ -538,7 +538,7 @@
             },
             "spoken": {
               "en": "Reciprocal of total parallel resistance: numerator 1 over denominator R p",
-              "hi": "कुल समांतर प्रतिरोध का व्युत्क्रम: अंश 1 बटा हर R p"
+              "hi": "कुल पार्श्वक्रम प्रतिरोध का व्युत्क्रम: अंश 1 बटा हर R p"
             },
             "latex_fragment": "\\frac{1}{R_p}",
             "children": [
@@ -565,7 +565,7 @@
                 },
                 "spoken": {
                   "en": "Denominator is R p, the total equivalent resistance in parallel",
-                  "hi": "हर R p है, जो समांतर क्रम का कुल तुल्य प्रतिरोध है"
+                  "hi": "हर R p है, जो पार्श्वक्रम का कुल तुल्य प्रतिरोध है"
                 },
                 "latex_fragment": "R_p",
                 "children": []
@@ -648,7 +648,7 @@
       "element_id": "elec-parallel-circuit",
       "prompt": {
         "en": "In the parallel circuit diagram (Fig 11.7 with Example 11.8 values), which resistor branch carries the largest current?",
-        "hi": "समांतर परिपथ आरेख (चित्र 11.7, उदाहरण 11.8 के मान) में किस प्रतिरोधक शाखा में सबसे अधिक धारा बहती है?"
+        "hi": "पार्श्वक्रम परिपथ आरेख (चित्र 11.7, उदाहरण 11.8 के मान) में किस प्रतिरोधक शाखा में सबसे अधिक धारा बहती है?"
       },
       "options": [
         {
@@ -683,7 +683,7 @@
       "correct_option_id": "a",
       "explanation": {
         "en": "In parallel, every branch gets the full 12V, so by I = V/R the smallest resistance R1 (5 Ω) draws the highest current (2.4 A).",
-        "hi": "समांतर क्रम में हर शाखा को पूरा 12V मिलता है, इसलिए I = V/R के अनुसार सबसे कम प्रतिरोध R1 (5 Ω) में सबसे अधिक 2.4 A धारा बहती है।"
+        "hi": "पार्श्वक्रम में हर शाखा को पूरा 12V मिलता है, इसलिए I = V/R के अनुसार सबसे कम प्रतिरोध R1 (5 Ω) में सबसे अधिक 2.4 A धारा बहती है।"
       }
     },
     {
@@ -698,7 +698,7 @@
           "id": "a",
           "text": {
             "en": "In parallel across X-Y; R1 stops working",
-            "hi": "X-Y के समांतर; R1 बंद हो जाएगा"
+            "hi": "X-Y के पार्श्वक्रम; R1 बंद हो जाएगा"
           }
         },
         {
@@ -726,7 +726,7 @@
       "correct_option_id": "b",
       "explanation": {
         "en": "The ammeter sits in series on the main left branch before Junction X. Because parallel branches are independent, removing R2 leaves R1 receiving 12V.",
-        "hi": "ऐमीटर संधि X से पहले मुख्य शाखा में श्रेणीक्रम में जुड़ा है। समांतर शाखाएँ स्वतंत्र होती हैं, इसलिए R2 हटने पर भी R1 को 12V मिलता रहता है।"
+        "hi": "ऐमीटर संधि X से पहले मुख्य शाखा में श्रेणीक्रम में जुड़ा है। पार्श्वक्रम शाखाएँ स्वतंत्र होती हैं, इसलिए R2 हटने पर भी R1 को 12V मिलता रहता है।"
       }
     },
     {
@@ -777,7 +777,7 @@
       "element_id": "elec-parallel-circuit",
       "prompt": {
         "en": "In the parallel circuit (Fig 11.7, 12 V, 5 Ω, 10 Ω, 30 Ω), which resistor branch carries the smallest current?",
-        "hi": "समांतर परिपथ (चित्र 11.7, 12 V, 5 Ω, 10 Ω, 30 Ω) में किस शाखा में सबसे कम धारा बहती है?"
+        "hi": "पार्श्वक्रम परिपथ (चित्र 11.7, 12 V, 5 Ω, 10 Ω, 30 Ω) में किस शाखा में सबसे कम धारा बहती है?"
       },
       "options": [
         { "id": "a", "text": { "en": "R1 (5 Ω) carries the smallest current", "hi": "R1 (5 Ω) में सबसे कम धारा बहती है" } },
@@ -799,7 +799,7 @@
         "hi": "चित्र 11.7 में वोल्टमीटर (V) कैसे जुड़ा है, और इसे हटाने पर R1 व R3 पर क्या प्रभाव पड़ेगा?"
       },
       "options": [
-        { "id": "a", "text": { "en": "In parallel across X-Y; R1 and R3 keep working at 12V", "hi": "X-Y के समांतर क्रम में; R1 व R3 12V पर चलते रहेंगे" } },
+        { "id": "a", "text": { "en": "In parallel across X-Y; R1 and R3 keep working at 12V", "hi": "X-Y के पार्श्वक्रम में; R1 व R3 12V पर चलते रहेंगे" } },
         { "id": "b", "text": { "en": "In series with the battery; the whole circuit stops", "hi": "बैटरी के साथ श्रेणीक्रम में; पूरा परिपथ बंद हो जाएगा" } },
         { "id": "c", "text": { "en": "In series with R2; only R2 stops", "hi": "R2 के साथ श्रेणीक्रम में; केवल R2 बंद होगा" } },
         { "id": "d", "text": { "en": "Across the ammeter; current doubles", "hi": "ऐमीटर के आर-पार; धारा दोगुनी हो जाएगी" } }
@@ -807,7 +807,7 @@
       "correct_option_id": "a",
       "explanation": {
         "en": "The voltmeter is connected in parallel across X and Y; removing it only removes the voltage measurement while R1, R2, and R3 stay powered.",
-        "hi": "वोल्टमीटर X और Y के समांतर जुड़ा है; इसे हटाने से केवल रीडिंग नहीं दिखती, प्रतिरोधक सामान्य रूप से चलते रहते हैं।"
+        "hi": "वोल्टमीटर X और Y के पार्श्वक्रम जुड़ा है; इसे हटाने से केवल रीडिंग नहीं दिखती, प्रतिरोधक सामान्य रूप से चलते रहते हैं।"
       }
     },
     {
@@ -815,7 +815,7 @@
       "element_id": "elec-parallel-eq",
       "prompt": {
         "en": "For three parallel resistors (5 Ω, 10 Ω, 30 Ω), how does the equivalent resistance Rp compare to the smallest resistor (5 Ω)?",
-        "hi": "तीन समांतर प्रतिरोधों (5 Ω, 10 Ω, 30 Ω) का तुल्य प्रतिरोध Rp सबसे छोटे प्रतिरोध (5 Ω) से कैसा होता है?"
+        "hi": "तीन पार्श्वक्रम प्रतिरोधों (5 Ω, 10 Ω, 30 Ω) का तुल्य प्रतिरोध Rp सबसे छोटे प्रतिरोध (5 Ω) से कैसा होता है?"
       },
       "options": [
         { "id": "a", "text": { "en": "Rp is larger than 30 Ω (45 Ω)", "hi": "Rp, 30 Ω से बड़ा (45 Ω) होता है" } },

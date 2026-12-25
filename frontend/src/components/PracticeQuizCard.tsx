@@ -11,6 +11,7 @@ interface Props {
 export const PracticeQuizCard: React.FC<Props> = ({ questions, language, onAnnounce }) => {
   const [selected, setSelected] = useState<Record<string, string>>({});
   const [checked, setChecked] = useState<Record<string, boolean>>({});
+  const [attempts, setAttempts] = useState<Record<string, number>>({});
   if (questions.length === 0) return null;
   const hi = language === 'hi';
 
@@ -60,10 +61,20 @@ export const PracticeQuizCard: React.FC<Props> = ({ questions, language, onAnnou
                 className="btn btn-sm btn-primary"
                 disabled={!chosen}
                 onClick={() => {
+                  const prevAttempts = attempts[q.id] || 0;
+                  const nextAttempts = prevAttempts + 1;
+                  setAttempts((a) => ({ ...a, [q.id]: nextAttempts }));
                   setChecked((c) => ({ ...c, [q.id]: true }));
-                  const msg = isCorrect
-                    ? `${hi ? 'सही उत्तर!' : 'Correct!'} ${q.explanation[language]}`
-                    : `${hi ? 'फिर से प्रयास करें।' : 'Not quite.'} ${q.explanation[language]}`;
+                  let msg: string;
+                  if (isCorrect) {
+                    msg = `${hi ? 'सही उत्तर!' : 'Correct!'} ${q.explanation[language]}`;
+                  } else if (nextAttempts === 1) {
+                    msg = hi
+                      ? 'अभी सही नहीं है — एक बार फिर कोशिश करें। ऊपर दिए गए चित्र विवरण को फिर सुनें या ट्यूटर से संकेत माँगें।'
+                      : 'Not quite — try once more. Re-read the focused part above or ask the tutor for a hint.';
+                  } else {
+                    msg = `${hi ? 'सही समझ:' : 'Explanation:'} ${q.explanation[language]}`;
+                  }
                   onAnnounce(msg);
                   speechEngine.speak(msg, language, 0.5);
                 }}
@@ -73,7 +84,13 @@ export const PracticeQuizCard: React.FC<Props> = ({ questions, language, onAnnou
             </div>
             {isChecked && (
               <p className={`note ${isCorrect ? '' : 'note-warn'}`} role="status" style={{ marginTop: '.5rem' }}>
-                <strong>{isCorrect ? (hi ? 'सही!' : 'Correct!') : (hi ? 'सुधार:' : 'Explanation:')}</strong> {q.explanation[language]}
+                {isCorrect ? (
+                  <><strong>{hi ? 'सही!' : 'Correct!'}</strong> {q.explanation[language]}</>
+                ) : (attempts[q.id] || 0) === 1 ? (
+                  <><strong>{hi ? 'संकेत:' : 'Hint:'}</strong> {hi ? 'अभी सही नहीं है — एक बार फिर प्रयास करें। चित्र के चुने हुए भाग या ट्यूटर की मदद लें।' : 'Not quite yet — try once more. Check the focused part above or ask the tutor for a hint.'}</>
+                ) : (
+                  <><strong>{hi ? 'सुधार:' : 'Explanation:'}</strong> {q.explanation[language]}</>
+                )}
               </p>
             )}
           </fieldset>

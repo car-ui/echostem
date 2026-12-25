@@ -123,7 +123,10 @@ export function App() {
       nextHash = selectedElementId
         ? `#/explore/${encodeURIComponent(selectedPackId)}/${encodeURIComponent(selectedElementId)}`
         : `#/explore/${encodeURIComponent(selectedPackId)}`;
-      pageTitle = language === 'hi' ? 'EchoSTEM — अन्वेषण' : 'EchoSTEM — Explore';
+      const packForTitle = packs.find((p) => p.id === selectedPackId);
+      const elForTitle = packForTitle?.elements.find((e) => e.id === selectedElementId);
+      const figLabel = elForTitle ? elForTitle.title[language] : (language === 'hi' ? 'अन्वेषण' : 'Explore');
+      pageTitle = `EchoSTEM — ${figLabel}`;
     } else if (activeTab === 'compiler') {
       nextHash = '#/compile';
       pageTitle = language === 'hi' ? 'EchoSTEM — पृष्ठ संकलित करें' : 'EchoSTEM — Compile a page';
@@ -139,7 +142,7 @@ export function App() {
         window.history.pushState(null, '', nextHash);
       }
     }
-  }, [activeTab, selectedPackId, selectedElementId, language]);
+  }, [activeTab, selectedPackId, selectedElementId, language, packs]);
 
   useEffect(() => {
     if (!didMountTabRef.current) {

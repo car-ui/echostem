@@ -54,13 +54,13 @@ When assistive technology encounters a circuit diagram, coordinate plot, or mult
 
   | Modality | Runs | Mean Latency | Mean (Min–Max Range) — All Metrics Reported |
   | :--- | ---: | ---: | :--- |
-  | **Diagrams** | 33 | 10.108s | Node R **`0.97 (0.667–1.0)`**, Node P **`0.849 (0.5–1.0)`**, Role Acc **`0.78 (0.0–1.0)`**, Strict Edge F1 `0.035 (0.0–0.5)`, Matched Undirected Edge F1 **`0.676 (0.0–1.0)`**, **Directed Typed Edge F1 `0.489 (0.0–1.0)`**, Det-Gate Flagged **`11/33`** |
+  | **Diagrams** | 33 | 10.108s | Node R **`0.97 (0.667–1.0)`**, Node P **`0.849 (0.5–1.0)`**, Role Acc **`0.902 (0.25–1.0)`**, Strict Edge F1 `0.035 (0.0–0.5)`, Matched Undirected Edge F1 **`0.676 (0.0–1.0)`**, **Directed Typed Edge F1 `0.489 (0.0–1.0)`**, Det-Gate Flagged **`11/33`** |
   | **2D Plots** | 9 | 8.972s | Valid Plots `9/9`, Landmark R **`0.861 (0.5–1.0)`** (1-to-1), Landmark P `0.394 (0.25–0.5)`, Curve RMSE **`0.019 (0.0–0.095)`**, **NRMSE `0.007 (0.0–0.019)`** |
   | **Equations** | 15 | 6.829s | **SymPy Equivalence `0.867 (0.0–1.0)`** (`13/15`; `eq_4_4` passed `1.0` on repeat 2 and hit transient `503 UNAVAILABLE` on repeats 1 & 3), Tree Node Ratio `0.628 (0.0–1.0)`, Det-Gate Flagged `2/15` |
   | **No-Visual Negatives** | 6 | 4.102s | **Abstention Rate `1.0`** (`6/6` prose pages rejected via `type="none"` without fabrication) |
 
   > **Positive-crop false abstention rate:** **`0/57` (`0.0%`)** (down from `7/57` / `12.3%` in the Dec 19 clipped-crop run [eval_20261219T141347Z.json](eval/results/eval_20261219T141347Z.json)). **Plain alt-text baseline ([eval/baseline_comparison.md](eval/baseline_comparison.md)):** across the same `11` diagrams, ordinary VLM alt-text achieved **`0.889` mean label recall** (vs. EchoSTEM's **`0.97`** structured node recall) with no navigable nodes, typed/directed edges, stereo positions, or educator review flags. `Directed Typed Edge F1 (0.489)` and `Strict Edge F1 (0.035)` show relationship direction/typing is still imperfect, and VLM bounding-box localization was dropped from the UI, so educator review remains mandatory.
-- **Usability & assistive technology:** NVDA + Chrome and Android TalkBack testing logs and blind/low-vision learner sessions are pending — no learning-gain percentages are claimed.
+- **Usability & assistive technology:** Tested on Class 10 NCERT content only. NVDA + Chrome and Android TalkBack testing logs and blind/low-vision learner sessions are pending — no learning-gain percentages are claimed.
 
 ---
 
