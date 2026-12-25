@@ -23,6 +23,16 @@ export const PlotExplorer: React.FC<Props> = ({ plot, language, curtainMode, onT
   const idx = Math.max(0, Math.min(focusedPointIdx, plot.points.length - 1));
   const pt = plot.points[idx];
   const marks = useMemo(() => plot.points.map((p, i) => (p.landmark ? i : -1)).filter((i) => i >= 0), [plot.points]);
+  const { minIdx, maxIdx } = useMemo(() => {
+    let mn = 0;
+    let mxI = 0;
+    for (let i = 1; i < plot.points.length; i++) {
+      if (plot.points[i].y < plot.points[mn].y) mn = i;
+      if (plot.points[i].y > plot.points[mxI].y) mxI = i;
+    }
+    return { minIdx: mn, maxIdx: mxI };
+  }, [plot.points]);
+  const [jumpOpen, setJumpOpen] = useState(false);
   const xs = plot.x_axis, ys = plot.y_axis;
   const xSpan = Math.max(1e-6, xs.max - xs.min), ySpan = Math.max(1e-6, ys.max - ys.min);
   const mx = (x: number) => 12 + ((x - xs.min) / xSpan) * 82;
@@ -84,10 +94,25 @@ export const PlotExplorer: React.FC<Props> = ({ plot, language, curtainMode, onT
     }
   };
 
+  const jumpToExtreme = (kind: 'min' | 'max') => {
+    const target = kind === 'min' ? minIdx : maxIdx;
+    const p = plot.points[target];
+    onFocusPoint(target);
+    spatialAudio.playPlotPoint(plot, p);
+    const xu = xs.unit ? ` ${xs.unit}` : '', yu = ys.unit ? ` ${ys.unit}` : '';
+    const prefix = kind === 'min' ? (language === 'hi' ? 'न्यूनतम मान' : 'Minimum') : (language === 'hi' ? 'अधिकतम मान' : 'Maximum');
+    const text = language === 'hi'
+      ? `${prefix}: बिंदु ${target + 1}, ${xs.label.hi} = ${p.x}${xu}, ${ys.label.hi} = ${p.y}${yu}।`
+      : `${prefix}: Point ${target + 1}, ${xs.label.en} = ${p.x}${xu}, ${ys.label.en} = ${p.y}${yu}.`;
+    onAnnounce(text);
+    speechEngine.speak(text, language, (p.x - xs.min) / xSpan);
+  };
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.key === 'Escape' && jumpOpen) { e.preventDefault(); setJumpOpen(false); return; }
       if (document.documentElement.dataset.shortcuts === 'off') return;
       const k = e.key.toLowerCase();
       const noMod = !e.ctrlKey && !e.metaKey && !e.altKey;
@@ -95,6 +120,11 @@ export const PlotExplorer: React.FC<Props> = ({ plot, language, curtainMode, onT
       else if (e.key === 'ArrowLeft' && noMod) { e.preventDefault(); step(-1); }
       else if (e.key === 'ArrowDown' && noMod) { e.preventDefault(); jump(1); }
       else if (e.key === 'ArrowUp' && noMod) { e.preventDefault(); jump(-1); }
+      else if (e.key === 'Home' && noMod) { e.preventDefault(); onFocusPoint(0); speakPoint(0); }
+      else if (e.key === 'End' && noMod) { const last = plot.points.length - 1; e.preventDefault(); onFocusPoint(last); speakPoint(last); }
+      else if (e.key === '[' && noMod) { e.preventDefault(); jumpToExtreme('min'); }
+      else if (e.key === ']' && noMod) { e.preventDefault(); jumpToExtreme('max'); }
+      else if (k === 'o' && noMod) { e.preventDefault(); setJumpOpen((o) => !o); }
       else if (k === 'p' && noMod) { e.preventDefault(); sweep(); }
       else if (k === 'r' && noMod) { e.preventDefault(); speakPoint(idx); }
     };
@@ -220,8 +250,26 @@ export const PlotExplorer: React.FC<Props> = ({ plot, language, curtainMode, onT
           <div className="row" style={{ marginTop: '1rem' }}>
             <button type="button" className="btn btn-sm" onClick={() => step(-1)}>← {t(language, 'previous')}</button>
             <button type="button" className="btn btn-sm btn-primary" onClick={() => step(1)}>{t(language, 'next')} →</button>
+            <button type="button" className="btn btn-sm" aria-keyshortcuts="[" onClick={() => jumpToExtreme('min')}>{language === 'hi' ? 'न्यूनतम' : 'Min'}</button>
+            <button type="button" className="btn btn-sm" aria-keyshortcuts="]" onClick={() => jumpToExtreme('max')}>{language === 'hi' ? 'अधिकतम' : 'Max'}</button>
+            <button type="button" className="btn btn-sm" aria-expanded={jumpOpen} aria-keyshortcuts="O" onClick={() => setJumpOpen((o) => !o)}>{language === 'hi' ? 'सूची' : 'Jump list'}</button>
             <button type="button" className="btn btn-sm btn-quiet" aria-keyshortcuts="R" onClick={() => speakPoint(idx)}>{t(language, 'repeat')}</button>
           </div>
+          {jumpOpen && (
+            <div className="chips" role="region" aria-label={language === 'hi' ? 'बिंदु सूची' : 'Point jump list'} style={{ marginTop: '.75rem' }}>
+              {plot.points.map((p, i) => (
+                <button
+                  key={`jp-${i}`}
+                  type="button"
+                  className="chip"
+                  aria-current={i === idx ? 'true' : undefined}
+                  onClick={() => { onFocusPoint(i); speakPoint(i); setJumpOpen(false); }}
+                >
+                  #{i + 1} ({p.x}, {p.y}){p.landmark ? ' ★' : ''}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 

@@ -161,7 +161,7 @@ Open **`http://localhost:5173`** (or run `.\start_dev.ps1` from the repo root on
 
 ### 3. Tests & Type-Checks
 ```powershell
-# Backend (31 automated tests)
+# Backend (45 automated tests)
 cd backend
 .\.venv\Scripts\pip install -r requirements-dev.txt
 .\.venv\Scripts\pytest.exe -v
@@ -180,6 +180,9 @@ npx tsc --noEmit && npm run build
 | :--- | :--- |
 | `←` / `→` | Previous / next diagram node, plot point, or equation term |
 | `↑` / `↓` | Follow connection, jump curve landmark (root/vertex), or climb/drill equation tree |
+| `[` / `]` | Jump directly to minimum / maximum value on a 2D graph *(MAIDR-inspired)* |
+| `Home` / `End` | Jump to first / last diagram part or graph point |
+| `O` | Toggle quick-jump list of all diagram parts or graph points |
 | `P` | Guided spatial tour, continuous curve pitch sweep, or read full equation |
 | `R` | Repeat current node, point, or sub-expression |
 | `L` | Toggle language (`English` ↔ `हिंदी`) |

@@ -48,6 +48,7 @@ export const DiagramExplorer: React.FC<Props> = ({
 }) => {
   const [touring, setTouring] = useState(false);
   const [tourPaused, setTourPaused] = useState(false);
+  const [jumpOpen, setJumpOpen] = useState(false);
   const tourCancelRef = useRef(false);
   const tourPausedRef = useRef(false);
   const tourRunningRef = useRef(false);
@@ -243,6 +244,7 @@ export const DiagramExplorer: React.FC<Props> = ({
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.key === 'Escape' && jumpOpen) { e.preventDefault(); setJumpOpen(false); return; }
       if (document.documentElement.dataset.shortcuts === 'off') return;
       const k = e.key.toLowerCase();
       const noMod = !e.ctrlKey && !e.metaKey && !e.altKey;
@@ -250,6 +252,9 @@ export const DiagramExplorer: React.FC<Props> = ({
       else if (e.key === 'ArrowLeft' && noMod) { e.preventDefault(); step(-1); }
       else if (e.key === 'ArrowDown' && noMod) { e.preventDefault(); follow('out'); }
       else if (e.key === 'ArrowUp' && noMod) { e.preventDefault(); follow('in'); }
+      else if (e.key === 'Home' && noMod && graph.nodes.length) { e.preventDefault(); go(graph.nodes[0]); }
+      else if (e.key === 'End' && noMod && graph.nodes.length) { e.preventDefault(); go(graph.nodes[graph.nodes.length - 1]); }
+      else if (k === 'o' && noMod) { e.preventDefault(); setJumpOpen((o) => !o); }
       else if (e.key === 'Enter' && branchIdx >= 0 && branchIdx < outgoing.length && tag !== 'BUTTON' && tag !== 'A') {
         e.preventDefault();
         const tgt = byId.get(outgoing[branchIdx].to);
@@ -350,6 +355,15 @@ export const DiagramExplorer: React.FC<Props> = ({
             {flaggedCount > 0 && ` · ${flaggedCount} ${language === 'hi' ? 'जाँच बाकी' : 'to check'}`}
           </span>
           <div className="row">
+            <button
+              type="button"
+              className="btn btn-sm"
+              aria-expanded={jumpOpen}
+              aria-keyshortcuts="O"
+              onClick={() => setJumpOpen((o) => !o)}
+            >
+              {language === 'hi' ? 'भाग सूची' : 'Parts list'}
+            </button>
             <button type="button" className="btn btn-sm" aria-pressed={curtainMode} aria-keyshortcuts="Control+B" onClick={onToggleCurtain} title={t(language, 'curtainHint')}>
               {t(language, 'curtain')}: {curtainMode ? t(language, 'on') : t(language, 'off')}
             </button>
@@ -374,6 +388,21 @@ export const DiagramExplorer: React.FC<Props> = ({
             </button>
           </div>
         </div>
+        {jumpOpen && (
+          <div className="chips" role="region" aria-label={language === 'hi' ? 'आरेख भाग सूची' : 'Diagram parts jump list'} style={{ padding: '.75rem 1rem', borderTop: '1px solid var(--line)', background: 'var(--surface)' }}>
+            {graph.nodes.map((n, i) => (
+              <button
+                key={`jn-${n.id}`}
+                type="button"
+                className="chip"
+                aria-current={n.id === active.id ? 'true' : undefined}
+                onClick={() => { go(n); setJumpOpen(false); }}
+              >
+                {i + 1}. {n.label[language]}{n.value ? ` (${n.value})` : ''}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="card focus-card">
