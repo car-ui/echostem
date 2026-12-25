@@ -83,13 +83,13 @@ export const CompilerStudio: React.FC<Props> = ({ language, adminToken, onOpenCo
         <div className="field" style={{ flex: '1 1 18rem' }}>
           <span>{hi ? 'फ़ाइल (.pdf, .png, .jpg, .webp)' : 'File (.pdf, .png, .jpg, .webp)'}</span>
           <div className="row" style={{ gap: '.5rem' }}>
-            <label className="btn btn-sm" style={{ cursor: 'pointer' }}>
+            <label className="btn btn-sm file-btn" style={{ cursor: 'pointer' }}>
               {hi ? 'PDF या चित्र चुनें' : 'Choose file'}
-              <input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" style={{ display: 'none' }} onChange={(e) => setFile(e.target.files?.[0] || null)} />
+              <input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] || null)} />
             </label>
-            <label className="btn btn-sm" style={{ cursor: 'pointer' }}>
+            <label className="btn btn-sm file-btn" style={{ cursor: 'pointer' }}>
               {hi ? 'फ़ोटो खींचें' : 'Take photo'}
-              <input type="file" accept="image/*" capture="environment" style={{ display: 'none' }} onChange={(e) => setFile(e.target.files?.[0] || null)} />
+              <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] || null)} />
             </label>
             {file && <span className="meta" style={{ fontSize: '.82rem' }}>{file.name}</span>}
           </div>

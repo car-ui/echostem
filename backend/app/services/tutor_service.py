@@ -203,7 +203,15 @@ def _demo_socratic_reply(req: TutorRequest, focus_label: str, facts: list[str]) 
                 if hi else "Which dividing wall prevents oxygenated and deoxygenated blood from mixing?",
                 [len(facts) - 2, len(facts) - 1],
             )
-        if re.search(r"thickest|left ventricle|wall|मोटी|भित्ति|बायाँ निलय", q_low):
+        if re.search(r"thin(?:ner|nest)?|पतली", q_low):
+            return _resp(
+                "अलिंदों की भित्ति निलयों की तुलना में पतली होती है क्योंकि उन्हें केवल पास के निलय में रक्त भेजना होता है, जबकि बाएँ निलय को पूरे शरीर में उच्च दाब पर रक्त पंप करना होता है।"
+                if hi else "The atria have thinner muscular walls than the ventricles because they only push blood into the adjacent ventricles, whereas the left ventricle pumps blood at high pressure to the whole body.",
+                "सबसे मोटी भित्ति किस कोष्ठक की होती है?"
+                if hi else "Which chamber has the thickest muscular wall?",
+                [len(facts) - 2, len(facts) - 1],
+            )
+        if re.search(r"thick(?:er|est)?|left ventricle|मोटी|बायाँ निलय", q_low):
             return _resp(
                 "बाएँ निलय की पेशीय भित्ति सबसे मोटी होती है क्योंकि इसे उच्च दाब से महाधमनी द्वारा पूरे शरीर में रक्त पंप करना होता है।"
                 if hi else "The Left Ventricle has the thickest muscular wall because it must pump oxygenated blood at high pressure through the aorta to the entire body.",
@@ -395,12 +403,18 @@ async def answer_socratic_doubt(req: TutorRequest, session_id: str = "default") 
             fb = _demo_socratic_reply(req, focus_label, facts)
             fb.fallback_used = True
             return fb
-        # Verify at least one cited fact shares content tokens or numbers with the answer
+        # Verify cited facts actually support the answer:
+        # 1) Every multi-digit/decimal number in the answer must appear in the cited facts
+        # 2) At least 2 content tokens (or 100% if only 1) must overlap with the cited facts
         import re as _re
-        ans_tokens = set(_re.findall(r"[a-z0-9\u0900-\u097f]{3,}|\d+(?:\.\d+)?", answer.lower()))
         cited_text = " ".join(facts[i].lower() for i in cited)
-        fact_tokens = set(_re.findall(r"[a-z0-9\u0900-\u097f]{3,}|\d+(?:\.\d+)?", cited_text))
-        if ans_tokens and fact_tokens and not (ans_tokens & fact_tokens):
+        ans_nums = set(_re.findall(r"\b\d+(?:\.\d+)?\b", answer))
+        fact_nums = set(_re.findall(r"\b\d+(?:\.\d+)?\b", cited_text))
+        unsupported_nums = {num for num in ans_nums if num not in fact_nums}
+        ans_tokens = set(_re.findall(r"[a-z\u0900-\u097f]{4,}", answer.lower()))
+        fact_tokens = set(_re.findall(r"[a-z\u0900-\u097f]{4,}", cited_text))
+        overlap = ans_tokens & fact_tokens
+        if unsupported_nums or (ans_tokens and fact_tokens and len(overlap) < min(2, len(ans_tokens))):
             fb = _demo_socratic_reply(req, focus_label, facts)
             fb.fallback_used = True
             return fb
@@ -409,20 +423,20 @@ async def answer_socratic_doubt(req: TutorRequest, session_id: str = "default") 
             socratic_followup=follow,
             spoken_text=f"{answer} {follow}".strip(),
             focused_node_id=req.focused_node_id,
-            language=lang,
+            language=req.language,
             provider_used=used,
             grounded_facts_used=[facts[i] for i in cited],
             cited_fact_indices=cited,
             fallback_used=False,
         )
     except Exception as exc:
-        logger.warning("LLM tutor unavailable (%s); returning grounded local fallback", type(exc).__name__)
+        logger.exception("LLM tutor unavailable (%s); returning grounded local fallback", type(exc).__name__)
         fallback = _demo_socratic_reply(req, focus_label, facts)
         fallback.fallback_used = True
         note = (
-            "लाइव AI ट्यूटर उपलब्ध नहीं था; सत्यापित स्थानीय सारांश: "
+            "लाइव AI ट्यूटर उपलब्ध नहीं था; इस चित्र के सहेजे गए तथ्यों पर आधारित सारांश: "
             if req.language == "hi"
-            else "Live AI tutor unavailable; verified local summary: "
+            else "Live AI tutor unavailable; summary from saved figure facts: "
         )
         fallback.answer = note + fallback.answer
         fallback.spoken_text = f"{fallback.answer} {fallback.socratic_followup}".strip()

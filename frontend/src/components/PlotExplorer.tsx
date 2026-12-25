@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { LanguageCode, PlotSeries } from '../types/stem';
 import { spatialAudio } from '../audio/spatialAudioEngine';
 import { speechEngine } from '../audio/speechEngine';
@@ -18,6 +18,7 @@ interface Props {
 
 export const PlotExplorer: React.FC<Props> = ({ plot, language, curtainMode, onToggleCurtain, focusedPointIdx, onFocusPoint, onAnnounce, onVerifyElement }) => {
   const [sweeping, setSweeping] = useState(false);
+  const sweepCancelledRef = useRef(false);
   const [verifying, setVerifying] = useState(false);
   const idx = Math.max(0, Math.min(focusedPointIdx, plot.points.length - 1));
   const pt = plot.points[idx];
@@ -57,13 +58,30 @@ export const PlotExplorer: React.FC<Props> = ({ plot, language, curtainMode, onT
     speakPoint(n);
   };
 
+  useEffect(() => {
+    return () => {
+      sweepCancelledRef.current = true;
+      spatialAudio.stopSweep();
+      speechEngine.stop();
+    };
+  }, [plot.id]);
+
   const sweep = async () => {
-    if (sweeping) { spatialAudio.stopSweep(); setSweeping(false); return; }
+    if (sweeping) {
+      sweepCancelledRef.current = true;
+      spatialAudio.stopSweep();
+      speechEngine.stop();
+      setSweeping(false);
+      return;
+    }
+    sweepCancelledRef.current = false;
     setSweeping(true);
     onAnnounce(plot.trend_summary[language]);
     await spatialAudio.playPlotSweep(plot, (i) => onFocusPoint(i));
     setSweeping(false);
-    speechEngine.speak(plot.trend_summary[language], language, 0.5);
+    if (!sweepCancelledRef.current) {
+      speechEngine.speak(plot.trend_summary[language], language, 0.5);
+    }
   };
 
   useEffect(() => {
@@ -72,12 +90,13 @@ export const PlotExplorer: React.FC<Props> = ({ plot, language, curtainMode, onT
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (document.documentElement.dataset.shortcuts === 'off') return;
       const k = e.key.toLowerCase();
-      if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
-      else if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
-      else if (e.key === 'ArrowDown') { e.preventDefault(); jump(1); }
-      else if (e.key === 'ArrowUp') { e.preventDefault(); jump(-1); }
-      else if (k === 'p' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); sweep(); }
-      else if (k === 'r' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); speakPoint(idx); }
+      const noMod = !e.ctrlKey && !e.metaKey && !e.altKey;
+      if (e.key === 'ArrowRight' && noMod) { e.preventDefault(); step(1); }
+      else if (e.key === 'ArrowLeft' && noMod) { e.preventDefault(); step(-1); }
+      else if (e.key === 'ArrowDown' && noMod) { e.preventDefault(); jump(1); }
+      else if (e.key === 'ArrowUp' && noMod) { e.preventDefault(); jump(-1); }
+      else if (k === 'p' && noMod) { e.preventDefault(); sweep(); }
+      else if (k === 'r' && noMod) { e.preventDefault(); speakPoint(idx); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -141,8 +160,8 @@ export const PlotExplorer: React.FC<Props> = ({ plot, language, curtainMode, onT
               {zeroY !== null && <line className="svg-grid" x1="12" y1={zeroY} x2="94" y2={zeroY} />}
               {zeroX !== null && <line className="svg-grid" x1={zeroX} y1="14" x2={zeroX} y2="84" />}
               {[0, 0.25, 0.5, 0.75, 1].map((f) => {
-                const xv = +(xs.min + f * xSpan).toFixed(1);
-                const yv = +(ys.min + f * ySpan).toFixed(1);
+                const xv = +(xs.min + f * xSpan).toFixed(xSpan < 1 ? 2 : 1);
+                const yv = +(ys.min + f * ySpan).toFixed(ySpan < 1 ? 2 : 1);
                 return (
                   <g key={f}>
                     <line className="svg-grid" x1={12 + f * 82} y1="84" x2={12 + f * 82} y2="86" />

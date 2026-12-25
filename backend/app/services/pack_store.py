@@ -304,16 +304,17 @@ class PackStore:
                 else:
                     pack.elements.append(validated_el)
 
-            # Compute factual educator-verified counts instead of assuming 100%
+            # Count ONLY educator-checked items (never unchecked AI output)
             total = len(pack.elements)
             verified_count = sum(
                 1
                 for e in pack.elements
                 if (
                     isinstance(e, DiagramGraph)
-                    and all(not (n.needs_review and not n.teacher_verified) for n in e.nodes)
+                    and len(e.nodes) > 0
+                    and all(n.teacher_verified for n in e.nodes)
                 )
-                or (not isinstance(e, DiagramGraph) and not e.needs_review)
+                or (not isinstance(e, DiagramGraph) and e.teacher_verified)
             )
             pack.baseline.total_visual_elements = total
             pack.baseline.accessible_after = verified_count

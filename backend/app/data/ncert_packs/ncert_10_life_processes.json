@@ -359,6 +359,63 @@
         "en": "As initial filtrate flows along the coiled tubular part, glucose, amino acids, salts, and major water are selectively reabsorbed.",
         "hi": "जब प्रारंभिक निस्यंद कुंडलित नलिकाकार भाग से गुजरता है, तब ग्लूकोज़, अमीनो अम्ल, लवण और अधिकांश जल पुनः अवशोषित हो जाते हैं।"
       }
+    },
+    {
+      "id": "q-bio-b1",
+      "element_id": "bio-heart-circulation",
+      "prompt": {
+        "en": "Which structure prevents oxygen-rich and deoxygenated blood from mixing inside the human heart?",
+        "hi": "मानव हृदय के भीतर ऑक्सीजन-युक्त और ऑक्सीजन-रहित रक्त को आपस में मिलने से कौन सी संरचना रोकती है?"
+      },
+      "options": [
+        { "id": "a", "text": { "en": "Pulmonary Vein", "hi": "फुफ्फुस शिरा" } },
+        { "id": "b", "text": { "en": "Septum (dividing muscular wall)", "hi": "विभाजिका / सेप्टम (मध्य भित्ति)" } },
+        { "id": "c", "text": { "en": "Collecting Duct", "hi": "संग्राहक वाहिनी" } },
+        { "id": "d", "text": { "en": "Vena Cava", "hi": "महाशिरा" } }
+      ],
+      "correct_option_id": "b",
+      "explanation": {
+        "en": "The septum separates the right (deoxygenated) and left (oxygenated) sides of the heart.",
+        "hi": "सेप्टम हृदय के दाएँ (विऑक्सीजनित) और बाएँ (ऑक्सीजन-युक्त) भागों को अलग रखता है।"
+      }
+    },
+    {
+      "id": "q-bio-b2",
+      "element_id": "bio-heart-circulation",
+      "prompt": {
+        "en": "Which chamber pumps deoxygenated blood to the lungs via the pulmonary artery?",
+        "hi": "कौन सा कोष्ठक फुफ्फुस धमनी द्वारा ऑक्सीजन-रहित रक्त को फेफड़ों तक पंप करता है?"
+      },
+      "options": [
+        { "id": "a", "text": { "en": "Left Atrium", "hi": "बायाँ अलिंद" } },
+        { "id": "b", "text": { "en": "Left Ventricle", "hi": "बायाँ निलय" } },
+        { "id": "c", "text": { "en": "Right Ventricle", "hi": "दायाँ निलय" } },
+        { "id": "d", "text": { "en": "Right Atrium", "hi": "दायाँ अलिंद" } }
+      ],
+      "correct_option_id": "c",
+      "explanation": {
+        "en": "The Right Ventricle receives deoxygenated blood from the Right Atrium and pumps it upward to the lungs via the pulmonary artery.",
+        "hi": "दायाँ निलय दाएँ अलिंद से रक्त लेकर फुफ्फुस धमनी द्वारा फेफड़ों तक पंप करता है।"
+      }
+    },
+    {
+      "id": "q-bio-b3",
+      "element_id": "bio-nephron-pathway",
+      "prompt": {
+        "en": "Which blood vessel brings waste-containing blood INTO the glomerulus for initial filtration?",
+        "hi": "कौन सी रक्त वाहिनी प्रारंभिक निस्यंदन के लिए अपशिष्ट-युक्त रक्त को कोशिकागुच्छ में लाती है?"
+      },
+      "options": [
+        { "id": "a", "text": { "en": "Branch of renal vein", "hi": "वृक्क शिरा की शाखा" } },
+        { "id": "b", "text": { "en": "Branch of renal artery", "hi": "वृक्क धमनी की शाखा" } },
+        { "id": "c", "text": { "en": "Collecting duct", "hi": "संग्राहक वाहिनी" } },
+        { "id": "d", "text": { "en": "Pulmonary vein", "hi": "फुफ्फुस शिरा" } }
+      ],
+      "correct_option_id": "b",
+      "explanation": {
+        "en": "In NCERT Fig 5.14, a branch of the renal artery delivers blood into the glomerulus inside Bowman's capsule.",
+        "hi": "NCERT चित्र 5.14 में वृक्क धमनी की शाखा रक्त को बोमन संपुट के भीतर कोशिकागुच्छ में लाती है।"
+      }
     }
   ]
 }

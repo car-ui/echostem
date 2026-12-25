@@ -54,28 +54,33 @@ def require_admin_token(x_admin_token: str | None = Header(default=None)) -> Non
 
 
 def check_rate_limit(request: Request, bucket: str, max_requests: int, window_seconds: int = 60) -> None:
-    """Thread-safe sliding-window rate limit scoped by IP+Session-ID so school NAT networks don't block classmates."""
+    """Thread-safe sliding-window rate limit scoped by IP+Session-ID with an IP-level ceiling so header rotation cannot bypass limits."""
     client_ip = (request.client.host if request.client else "unknown") or "unknown"
     session_id = (request.headers.get("x-session-id") or "").strip()[:32]
     actor = f"{client_ip}:{session_id}" if session_id else client_ip
     now = time.monotonic()
     cutoff = now - window_seconds
-    key = (bucket, actor)
+    checks = [(bucket, actor, max_requests)]
+    if session_id:
+        checks.append((f"{bucket}:ip", client_ip, max(max_requests * 6, 40)))
     with _LOCK:
         # Opportunistically prune empty/expired buckets to prevent unbounded growth
         if len(_BUCKETS) > 1000:
             stale = [k for k, v in _BUCKETS.items() if not v or v[-1] <= cutoff]
             for k in stale:
                 del _BUCKETS[k]
-        dq = _BUCKETS[key]
-        while dq and dq[0] <= cutoff:
-            dq.popleft()
-        if len(dq) >= max_requests:
-            raise HTTPException(
-                status_code=429,
-                detail=f"Rate limit exceeded for {bucket} ({max_requests} requests / {window_seconds}s). Please wait and retry.",
-            )
-        dq.append(now)
+        for b_name, b_actor, limit in checks:
+            key = (b_name, b_actor)
+            dq = _BUCKETS[key]
+            while dq and dq[0] <= cutoff:
+                dq.popleft()
+            if len(dq) >= limit:
+                raise HTTPException(
+                    status_code=429,
+                    detail=f"Rate limit exceeded for {bucket} ({limit} requests / {window_seconds}s). Please wait and retry.",
+                )
+        for b_name, b_actor, _ in checks:
+            _BUCKETS[(b_name, b_actor)].append(now)
 
 
 def check_daily_llm_cap() -> None:

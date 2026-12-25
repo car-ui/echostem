@@ -6,7 +6,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app ./app
-RUN mkdir -p app/data/audio_cache app/data/benchmarks && chown -R appuser:appuser /app
+RUN mkdir -p app/data/audio_cache app/data/benchmarks app/data/overlays && chown -R appuser:appuser /app
 
 USER appuser
 EXPOSE 8000

@@ -34,8 +34,13 @@ def extract_page_for_compiler(
             images = page.get_images(full=True)
             img_count = len(images)
 
-            # Render crisp 2x raster image for VLM & preview
-            pix = page.get_pixmap(matrix=fitz.Matrix(2.0, 2.0))
+            # Render bounded raster image for VLM & preview (prevent huge-page OOM bombs)
+            pr = page.rect
+            max_dim = max(pr.width, pr.height, 1.0)
+            scale = min(2.0, 2000.0 / max_dim)
+            if pr.width * scale * pr.height * scale > 4_000_000:
+                scale = (4_000_000.0 / max(pr.width * pr.height, 1.0)) ** 0.5
+            pix = page.get_pixmap(matrix=fitz.Matrix(scale, scale))
             png_bytes = pix.tobytes("png")
 
             # Simulate what NVDA / TalkBack outputs on untagged STEM PDF visuals

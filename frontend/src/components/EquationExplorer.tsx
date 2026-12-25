@@ -85,12 +85,13 @@ export const EquationExplorer: React.FC<Props> = ({
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (document.documentElement.dataset.shortcuts === 'off') return;
       const k = e.key.toLowerCase();
-      if (e.key === 'ArrowDown') { e.preventDefault(); inside(); }
-      else if (e.key === 'ArrowUp') { e.preventDefault(); up(); }
-      else if (e.key === 'ArrowRight') { e.preventDefault(); side(1); }
-      else if (e.key === 'ArrowLeft') { e.preventDefault(); side(-1); }
-      else if (k === 'r' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); go(active.id); }
-      else if (k === 'p' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); go(equation.root.id); }
+      const noMod = !e.ctrlKey && !e.metaKey && !e.altKey;
+      if (e.key === 'ArrowDown' && noMod) { e.preventDefault(); inside(); }
+      else if (e.key === 'ArrowUp' && noMod) { e.preventDefault(); up(); }
+      else if (e.key === 'ArrowRight' && noMod) { e.preventDefault(); side(1); }
+      else if (e.key === 'ArrowLeft' && noMod) { e.preventDefault(); side(-1); }
+      else if (k === 'r' && noMod) { e.preventDefault(); go(active.id); }
+      else if (k === 'p' && noMod) { e.preventDefault(); go(equation.root.id); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

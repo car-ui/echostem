@@ -203,7 +203,7 @@
       "id": "q-math-3",
       "element_id": "math-quad-formula",
       "prompt": {
-        "en": "In the Quadratic Formula, what divides the denominator 2a, and what happens if the Discriminant D = b² - 4ac is less than 0?",
+        "en": "In the Quadratic Formula, what does the denominator 2a divide, and what happens if the Discriminant D = b² - 4ac is less than 0?",
         "hi": "द्विघात सूत्र में हर 2a किसे विभाजित करता है, और यदि विविक्तकर D = b² - 4ac शून्य से कम हो तो क्या होता है?"
       },
       "options": [
@@ -216,6 +216,63 @@
       "explanation": {
         "en": "Stepping into the fraction tree makes it unmistakable: 2a sits below the entire numerator (-b ± √(b² - 4ac)), and D < 0 gives no real roots.",
         "hi": "भिन्न ट्री में जाने से स्पष्ट होता है कि 2a पूरे अंश (-b ± √(b² - 4ac)) के नीचे है, और D < 0 होने पर कोई वास्तविक मूल नहीं होता।"
+      }
+    },
+    {
+      "id": "q-math-b1",
+      "element_id": "math-quad-parabola",
+      "prompt": {
+        "en": "At what y-value does the parabola y = x² - 3x - 4 cross the vertical y-axis (x = 0)?",
+        "hi": "परवलय y = x² - 3x - 4 ऊर्ध्वाधर y-अक्ष (x = 0) को किस y-मान पर काटता है?"
+      },
+      "options": [
+        { "id": "a", "text": { "en": "y = -4", "hi": "y = -4" } },
+        { "id": "b", "text": { "en": "y = 4", "hi": "y = 4" } },
+        { "id": "c", "text": { "en": "y = -1", "hi": "y = -1" } },
+        { "id": "d", "text": { "en": "y = 0", "hi": "y = 0" } }
+      ],
+      "correct_option_id": "a",
+      "explanation": {
+        "en": "Setting x = 0 gives y = 0² - 3(0) - 4 = -4, so the y-intercept is (0, -4).",
+        "hi": "x = 0 रखने पर y = -4 मिलता है, इसलिए y-अंतःखंड (0, -4) है।"
+      }
+    },
+    {
+      "id": "q-math-b2",
+      "element_id": "math-quad-parabola",
+      "prompt": {
+        "en": "Between which two x-values is the parabola y = x² - 3x - 4 below the x-axis (y < 0)?",
+        "hi": "किन दो x-मानों के बीच परवलय y = x² - 3x - 4, x-अक्ष से नीचे (y < 0) रहता है?"
+      },
+      "options": [
+        { "id": "a", "text": { "en": "Between x = -2 and x = -1", "hi": "x = -2 और x = -1 के बीच" } },
+        { "id": "b", "text": { "en": "Between x = -1 and x = 4", "hi": "x = -1 और x = 4 के बीच" } },
+        { "id": "c", "text": { "en": "Above x = 4 only", "hi": "केवल x = 4 से ऊपर" } },
+        { "id": "d", "text": { "en": "Never below the x-axis", "hi": "कभी भी x-अक्ष से नीचे नहीं" } }
+      ],
+      "correct_option_id": "b",
+      "explanation": {
+        "en": "The parabola dips below zero right after root x = -1 and returns to zero at root x = 4 (where the soft hush texture stops).",
+        "hi": "परवलय मूल x = -1 से नीचे जाता है और x = 4 पर वापस शून्य पर आता है।"
+      }
+    },
+    {
+      "id": "q-math-b3",
+      "element_id": "math-quad-formula",
+      "prompt": {
+        "en": "When the discriminant b² - 4ac equals 0, what kind of roots does a quadratic equation have?",
+        "hi": "जब विविक्तकर b² - 4ac शून्य (0) के बराबर होता है, तो द्विघात समीकरण के मूल कैसे होते हैं?"
+      },
+      "options": [
+        { "id": "a", "text": { "en": "Two distinct real roots", "hi": "दो भिन्न वास्तविक मूल" } },
+        { "id": "b", "text": { "en": "Two equal real roots (-b / 2a)", "hi": "दो बराबर वास्तविक मूल (-b / 2a)" } },
+        { "id": "c", "text": { "en": "No real roots", "hi": "कोई वास्तविक मूल नहीं" } },
+        { "id": "d", "text": { "en": "Infinitely many roots", "hi": "अनंत मूल" } }
+      ],
+      "correct_option_id": "b",
+      "explanation": {
+        "en": "When √(b² - 4ac) = 0, both the + and - branches give the same single value x = -b / 2a.",
+        "hi": "जब √(b² - 4ac) = 0 हो, तो + और - दोनों शाखाएँ एक ही मान x = -b / 2a देती हैं।"
       }
     }
   ]

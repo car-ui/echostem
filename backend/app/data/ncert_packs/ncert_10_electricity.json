@@ -300,8 +300,8 @@
           "to": "resistor_r1",
           "edge_type": "electrical_connection",
           "relation": {
-            "en": "splits top branch current I1 (1.2 A) into",
-            "hi": "ऊपरी शाखा धारा I1 (1.2 A) भेजती है"
+            "en": "splits top branch current I1 (2.4 A) into",
+            "hi": "ऊपरी शाखा धारा I1 (2.4 A) भेजती है"
           },
           "direction": "forward"
         },
@@ -310,8 +310,8 @@
           "to": "resistor_r2",
           "edge_type": "electrical_connection",
           "relation": {
-            "en": "splits middle branch current I2 (0.6 A) into",
-            "hi": "मध्य शाखा धारा I2 (0.6 A) भेजती है"
+            "en": "splits middle branch current I2 (1.2 A) into",
+            "hi": "मध्य शाखा धारा I2 (1.2 A) भेजती है"
           },
           "direction": "forward"
         },
@@ -320,8 +320,8 @@
           "to": "resistor_r3",
           "edge_type": "electrical_connection",
           "relation": {
-            "en": "splits lower branch current I3 (0.2 A) into",
-            "hi": "निचली शाखा धारा I3 (0.2 A) भेजती है"
+            "en": "splits lower branch current I3 (0.4 A) into",
+            "hi": "निचली शाखा धारा I3 (0.4 A) भेजती है"
           },
           "direction": "forward"
         },
@@ -466,8 +466,8 @@
           "x": 0.5,
           "y": 1.4,
           "landmark": {
-            "en": "Printed landmark (0.5 A, 1.4 V): constant resistance R ≈ 2.8 ohms",
-            "hi": "मुद्रित बिंदु (0.5 A, 1.4 V): स्थिर प्रतिरोध R ≈ 2.8 ओम"
+            "en": "Sampled point (0.5 A, 1.4 V): constant resistance R ≈ 2.8 ohms",
+            "hi": "नमूना बिंदु (0.5 A, 1.4 V): स्थिर प्रतिरोध R ≈ 2.8 ओम"
           },
           "landmark_kind": "linear_point"
         },

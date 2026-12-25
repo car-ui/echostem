@@ -74,6 +74,31 @@ def _bbox_iou(a: list[float], b: list[float]) -> float:
     return (inter / union) if union > 0 else 0.0
 
 
+def _has_semantic_label_conflict(g_label: str, p_label: str) -> bool:
+    """Reject fuzzy matches that flip critical STEM distinctions (left/right, artery/vein, meter, or index)."""
+    import re as _re
+
+    opposites = [
+        ("left", "right"),
+        ("artery", "vein"),
+        ("arteries", "veins"),
+        ("ammeter", "voltmeter"),
+        ("atrium", "ventricle"),
+        ("input", "output"),
+    ]
+    g_words = set(_re.findall(r"[a-z]+", g_label.lower()))
+    p_words = set(_re.findall(r"[a-z]+", p_label.lower()))
+    for a, b in opposites:
+        if (a in g_words and b in p_words and a not in p_words) or (b in g_words and a in p_words and b not in p_words):
+            return True
+    # Any explicit numbers in the gold label (e.g., r1 vs r7, 5 vs 10) must not conflict with prediction numbers
+    g_nums = set(_re.findall(r"\d+", g_label))
+    p_nums = set(_re.findall(r"\d+", p_label))
+    if g_nums and p_nums and g_nums != p_nums:
+        return True
+    return False
+
+
 def score_diagram(gold: dict, pred: dict) -> dict[str, float]:
     g_nodes = gold.get("nodes", [])
     p_nodes = pred.get("nodes", [])
@@ -91,6 +116,8 @@ def score_diagram(gold: dict, pred: dict) -> dict[str, float]:
             if i in matched_p:
                 continue
             p_label = _norm(pn["label"]["en"])
+            if _has_semantic_label_conflict(g_label, p_label):
+                continue
             sim = SequenceMatcher(None, g_label, p_label).ratio()
             # Also allow containment boost for e.g. "Ammeter" vs "Ammeter A"
             if g_label in p_label or p_label in g_label:

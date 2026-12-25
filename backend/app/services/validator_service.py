@@ -62,8 +62,11 @@ def _assert_safe_expression(expr: str) -> set[str]:
             if isinstance(node.value, bool) or not isinstance(node.value, (int, float)):
                 raise ValueError("only numeric constants allowed")
         elif isinstance(node, ast.BinOp) and isinstance(node.op, ast.Pow):
-            # Reject nested exponentiation (e.g. 2**(2**(2**12))) or non-simple exponents
+            # Reject nested exponentiation in BOTH base and exponent (e.g. (2**12)**12 or 2**(2**12))
             for sub in ast.walk(node.right):
+                if isinstance(sub, ast.BinOp) and isinstance(sub.op, ast.Pow):
+                    raise ValueError("nested exponentiation is not allowed")
+            for sub in ast.walk(node.left):
                 if isinstance(sub, ast.BinOp) and isinstance(sub.op, ast.Pow):
                     raise ValueError("nested exponentiation is not allowed")
 

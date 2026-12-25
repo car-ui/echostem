@@ -49,17 +49,17 @@ When assistive technology encounters a circuit diagram, coordinate plot, or mult
 
 ## Evidence
 
-- **Automated tests:** Backend `pytest -v` (`38` tests covering API contracts, auth `403` + placeholder rejection, rate limits `429`, oversized history `422`, AST-safe SymPy security including negative/nested-exponentiation DoS + trig/log/fractional powers, `MISSING_PM_BRANCH`, `CIRCUIT_OPEN_LOOP` & `PLOT_SPARSE_RANGE` checks, unique server IDs + session-scoped temp store, `PATCH /api/packs/{id}/elements/{el_id}` educator review, 30-question EN/HI tutor suite + refusals, compiler `"none"` abstention, overlay persistence, gold-vs-gold eval scoring, and NCERT content checks) + frontend `npx tsc --noEmit && npm run build` (including `temml` LaTeX → MathML and `precache-manifest.json` offline asset precaching).
+- **Automated tests:** Backend `pytest -v` (`45` tests covering API contracts, auth `403` + placeholder rejection, rate limits `429` including compile `429` propagation, oversized history `422`, AST-safe SymPy security including negative/nested-exponentiation DoS + trig/log/fractional powers, `MISSING_PM_BRANCH`, `CIRCUIT_OPEN_LOOP` & `PLOT_SPARSE_RANGE` checks, unique server IDs + session-scoped temp store, `PATCH /api/packs/{id}/elements/{el_id}` educator review, 30-question EN/HI tutor suite + refusals + live citation grounding check, huge-page PDF clamping, compiler `"none"` abstention, overlay persistence, gold-vs-gold & semantic-conflict eval scoring, and NCERT content checks) + frontend `npx tsc --noEmit && npm run build && npm test` (including `temml` LaTeX → MathML, `precache-manifest.json` offline asset precaching, and 6 smoke tests).
 - **Compiler evaluation harness (honest full metrics, 3× repeats + abstention):** Reproducible scorer (`scorer_version: 2.1`) in [eval/run.py](eval/run.py) ([methodology](eval/README.md) · [figure fetch script](eval/fetch_figures.py) · [auto-generated results](eval/RESULTS.md) · [raw predictions JSON](eval/results/eval_20261223T083607Z.json)). Evaluated live (`gemini:gemini-2.5-flash` with `gemini-3.5-flash-lite` fallback on transient spikes) across **21 audited NCERT cases × 3 repeats = 63 runs** on the fixed, visually verified crops:
 
   | Modality | Runs | Mean Latency | Mean (Min–Max Range) — All Metrics Reported |
   | :--- | ---: | ---: | :--- |
-  | **Diagrams** | 33 | 10.108s | Node R **`0.97 (0.667–1.0)`**, Node P **`0.81 (0.5–1.0)`**, Role Acc **`0.781 (0.0–1.0)`**, Strict Edge F1 `0.035 (0.0–0.5)`, Matched Undirected Edge F1 **`0.646 (0.0–1.0)`**, **Directed Typed Edge F1 `0.462 (0.0–1.0)`**, Det-Gate Flagged **`11/33`** |
+  | **Diagrams** | 33 | 10.108s | Node R **`0.97 (0.667–1.0)`**, Node P **`0.849 (0.5–1.0)`**, Role Acc **`0.78 (0.0–1.0)`**, Strict Edge F1 `0.035 (0.0–0.5)`, Matched Undirected Edge F1 **`0.676 (0.0–1.0)`**, **Directed Typed Edge F1 `0.489 (0.0–1.0)`**, Det-Gate Flagged **`11/33`** |
   | **2D Plots** | 9 | 8.972s | Valid Plots `9/9`, Landmark R **`0.861 (0.5–1.0)`** (1-to-1), Landmark P `0.394 (0.25–0.5)`, Curve RMSE **`0.019 (0.0–0.095)`**, **NRMSE `0.007 (0.0–0.019)`** |
   | **Equations** | 15 | 6.829s | **SymPy Equivalence `0.867 (0.0–1.0)`** (`13/15`; `eq_4_4` passed `1.0` on repeat 2 and hit transient `503 UNAVAILABLE` on repeats 1 & 3), Tree Node Ratio `0.628 (0.0–1.0)`, Det-Gate Flagged `2/15` |
   | **No-Visual Negatives** | 6 | 4.102s | **Abstention Rate `1.0`** (`6/6` prose pages rejected via `type="none"` without fabrication) |
 
-  > **Positive-crop false abstention rate:** **`0/57` (`0.0%`)** (down from `7/57` / `12.3%` in the Dec 19 clipped-crop run [eval_20261219T141347Z.json](eval/results/eval_20261219T141347Z.json)). **Plain alt-text baseline ([eval/baseline_comparison.md](eval/baseline_comparison.md)):** across the same `11` diagrams, ordinary VLM alt-text achieved **`0.889` mean label recall** (vs. EchoSTEM's **`0.97`** structured node recall) with no navigable nodes, typed/directed edges, stereo positions, or educator review flags. `Directed Typed Edge F1 (0.462)` and `Strict Edge F1 (0.035)` show relationship direction/typing is still imperfect, and VLM bounding-box localization was dropped from the UI, so educator review remains mandatory.
+  > **Positive-crop false abstention rate:** **`0/57` (`0.0%`)** (down from `7/57` / `12.3%` in the Dec 19 clipped-crop run [eval_20261219T141347Z.json](eval/results/eval_20261219T141347Z.json)). **Plain alt-text baseline ([eval/baseline_comparison.md](eval/baseline_comparison.md)):** across the same `11` diagrams, ordinary VLM alt-text achieved **`0.889` mean label recall** (vs. EchoSTEM's **`0.97`** structured node recall) with no navigable nodes, typed/directed edges, stereo positions, or educator review flags. `Directed Typed Edge F1 (0.489)` and `Strict Edge F1 (0.035)` show relationship direction/typing is still imperfect, and VLM bounding-box localization was dropped from the UI, so educator review remains mandatory.
 - **Usability & assistive technology:** NVDA + Chrome and Android TalkBack testing logs and blind/low-vision learner sessions are pending — no learning-gain percentages are claimed.
 
 ---
@@ -115,7 +115,7 @@ flowchart LR
 | `POST` | `/api/tutor/ask` | Node-focused bilingual Socratic response (canonical server-side element lookup; HTTP `400` on invalid focus ID) |
 | `POST` | `/api/tts` | Neural `en-IN` / `hi-IN` speech with regex-validated rate and atomic disk cache (`200`-clip cap) |
 | `POST` | `/api/audit/pdf` | Heuristic PDF visual accessibility triage (`50`-page cap, thread-pool execution) |
-| `GET/POST/DELETE` | `/api/audit/benchmarks` | Prototype task-trial logger, weighted aggregates, CSV export (`DELETE` guarded by `X-Admin-Token`) |
+| `GET/POST/DELETE` | `/api/audit/benchmarks` | Prototype task-trial logger, weighted aggregates, CSV export (`POST` and `DELETE` guarded by `X-Admin-Token`) |
 
 ---
 

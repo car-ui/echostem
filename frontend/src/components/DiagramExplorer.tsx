@@ -47,7 +47,10 @@ export const DiagramExplorer: React.FC<Props> = ({
   graph, language, curtainMode, onToggleCurtain, focusedNodeId, onFocusNode, onAnnounce, onVerifyNode, onUpdateEdge,
 }) => {
   const [touring, setTouring] = useState(false);
+  const [tourPaused, setTourPaused] = useState(false);
   const tourCancelRef = useRef(false);
+  const tourPausedRef = useRef(false);
+  const tourRunningRef = useRef(false);
   const [branchIdx, setBranchIdx] = useState<number>(-1);
   const [verifying, setVerifying] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -170,25 +173,70 @@ export const DiagramExplorer: React.FC<Props> = ({
 
   const stopTour = () => {
     tourCancelRef.current = true;
+    tourPausedRef.current = false;
+    tourRunningRef.current = false;
     speechEngine.stop();
+    setTourPaused(false);
     setTouring(false);
   };
 
-  const tour = async () => {
-    tourCancelRef.current = false;
-    setTouring(true);
-    const intro = `${graph.title[language]}. ${graph.summary[language]}`;
-    onAnnounce(intro);
-    await speechEngine.speak(intro, language, 0.5);
-    for (const n of graph.nodes) {
-      if (tourCancelRef.current) break;
-      onFocusNode(n.id);
-      const stepMsg = `${n.label[language]}. ${n.value || ''} ${statusLabel(n)}`.trim();
-      onAnnounce(stepMsg);
-      spatialAudio.playNodeEarcon(n.x, n.y, flagged(n));
-      await speechEngine.speak(stepMsg, language, n.x);
+  const togglePauseTour = () => {
+    const next = !tourPausedRef.current;
+    tourPausedRef.current = next;
+    setTourPaused(next);
+    if (next) speechEngine.stop();
+  };
+
+  useEffect(() => {
+    return () => {
+      tourCancelRef.current = true;
+      tourPausedRef.current = false;
+      tourRunningRef.current = false;
+      speechEngine.stop();
+    };
+  }, [graph.id]);
+
+  const waitWhilePaused = async () => {
+    while (tourPausedRef.current && !tourCancelRef.current) {
+      await new Promise((res) => window.setTimeout(res, 150));
     }
-    setTouring(false);
+  };
+
+  const tour = async () => {
+    if (tourRunningRef.current) return;
+    tourRunningRef.current = true;
+    tourCancelRef.current = false;
+    tourPausedRef.current = false;
+    setTourPaused(false);
+    setTouring(true);
+    try {
+      const intro = `${graph.title[language]}. ${graph.summary[language]}`;
+      onAnnounce(intro);
+      if (speechEngine.enabled) {
+        await speechEngine.speak(intro, language, 0.5);
+      } else {
+        await new Promise((res) => window.setTimeout(res, 1600));
+      }
+      for (const n of graph.nodes) {
+        await waitWhilePaused();
+        if (tourCancelRef.current) break;
+        onFocusNode(n.id);
+        const stepMsg = `${n.label[language]}. ${n.value || ''} ${statusLabel(n)}`.trim();
+        onAnnounce(stepMsg);
+        spatialAudio.playNodeEarcon(n.x, n.y, flagged(n));
+        if (speechEngine.enabled) {
+          await speechEngine.speak(stepMsg, language, n.x);
+        } else {
+          // Give screen readers time to announce without overlapping
+          await new Promise((res) => window.setTimeout(res, 2400));
+        }
+      }
+    } finally {
+      tourRunningRef.current = false;
+      tourPausedRef.current = false;
+      setTourPaused(false);
+      setTouring(false);
+    }
   };
 
   useEffect(() => {
@@ -197,17 +245,18 @@ export const DiagramExplorer: React.FC<Props> = ({
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (document.documentElement.dataset.shortcuts === 'off') return;
       const k = e.key.toLowerCase();
-      if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
-      else if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
-      else if (e.key === 'ArrowDown') { e.preventDefault(); follow('out'); }
-      else if (e.key === 'ArrowUp') { e.preventDefault(); follow('in'); }
+      const noMod = !e.ctrlKey && !e.metaKey && !e.altKey;
+      if (e.key === 'ArrowRight' && noMod) { e.preventDefault(); step(1); }
+      else if (e.key === 'ArrowLeft' && noMod) { e.preventDefault(); step(-1); }
+      else if (e.key === 'ArrowDown' && noMod) { e.preventDefault(); follow('out'); }
+      else if (e.key === 'ArrowUp' && noMod) { e.preventDefault(); follow('in'); }
       else if (e.key === 'Enter' && branchIdx >= 0 && branchIdx < outgoing.length && tag !== 'BUTTON' && tag !== 'A') {
         e.preventDefault();
         const tgt = byId.get(outgoing[branchIdx].to);
         if (tgt) go(tgt);
       }
-      else if (k === 'r' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); speak(active); }
-      else if (k === 'p' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); tour(); }
+      else if (k === 'r' && noMod) { e.preventDefault(); speak(active); }
+      else if (k === 'p' && noMod) { e.preventDefault(); if (touring) stopTour(); else tour(); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -239,7 +288,7 @@ export const DiagramExplorer: React.FC<Props> = ({
               <p style={{ opacity: 0.85 }}>{active.label[language]} · {index + 1}/{graph.nodes.length}</p>
             </div>
           ) : (
-            <svg viewBox="0 0 100 100" role="img" aria-label={graph.static_alt_text[language]}>
+            <svg viewBox="0 0 100 100" role="group" aria-label={graph.static_alt_text[language]}>
               <defs>
                 <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto">
                   <path d="M0 0L10 5L0 10z" fill="currentColor" />
@@ -304,6 +353,17 @@ export const DiagramExplorer: React.FC<Props> = ({
             <button type="button" className="btn btn-sm" aria-pressed={curtainMode} aria-keyshortcuts="Control+B" onClick={onToggleCurtain} title={t(language, 'curtainHint')}>
               {t(language, 'curtain')}: {curtainMode ? t(language, 'on') : t(language, 'off')}
             </button>
+            {touring && (
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={togglePauseTour}
+              >
+                {tourPaused
+                  ? (language === 'hi' ? 'जारी रखें' : 'Resume')
+                  : (language === 'hi' ? 'रोकें (विराम)' : 'Pause')}
+              </button>
+            )}
             <button
               type="button"
               className="btn btn-sm"

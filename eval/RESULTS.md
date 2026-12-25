@@ -6,7 +6,7 @@
 
 | Modality | Runs | Mean Latency | Primary Measured Metrics |
 | :--- | ---: | ---: | :--- |
-| **Diagrams** | 33 | 10.108s | Node R `0.97 (0.667–1.0)`, Node P `0.81 (0.5–1.0)`, Role Acc `0.781 (0.0–1.0)`, Strict Edge F1 `0.035 (0.0–0.5)`, Matched Undirected Edge F1 `0.646 (0.0–1.0)`, **Directed Typed Edge F1 `0.462 (0.0–1.0)`**, Det-Gate Flagged `11/33` |
+| **Diagrams** | 33 | 10.108s | Node R `0.97 (0.667–1.0)`, Node P `0.849 (0.5–1.0)`, Role Acc `0.78 (0.0–1.0)`, Strict Edge F1 `0.035 (0.0–0.5)`, Matched Undirected Edge F1 `0.676 (0.0–1.0)`, **Directed Typed Edge F1 `0.489 (0.0–1.0)`**, Det-Gate Flagged `11/33` |
 | **2D Plots** | 9 | 8.972s | Valid Plots `9/9`, Landmark R `0.861 (0.5–1.0)`, Landmark P `0.394 (0.25–0.5)`, Curve RMSE `0.019 (0.0–0.095)`, **NRMSE `0.007 (0.0–0.019)`** |
 | **Equations** | 15 | 6.829s | **SymPy Equivalence `0.867 (0.0–1.0)`**, Tree Node Ratio `0.628 (0.0–1.0)`, Det-Gate Flagged `2/15` |
 | **No-Visual Negatives** | 6 | 4.102s | **Abstention Rate `1.0`** (`6/6` prose pages rejected without fabrication) |
@@ -65,9 +65,9 @@
 | `fig_5_11_double_circulation.png` | 1 | `diagram_graph` | 14.98s | Node R `1.0`, P `0.75`, Role `0.333`, Edge F1 `0.667`, Typed Edge F1 `0.667` |
 | `fig_5_11_double_circulation.png` | 2 | `diagram_graph` | 8.87s | Node R `1.0`, P `0.75`, Role `0.333`, Edge F1 `0.667`, Typed Edge F1 `0.667` |
 | `fig_5_11_double_circulation.png` | 3 | `diagram_graph` | 11.83s | Node R `1.0`, P `0.857`, Role `0.333`, Edge F1 `0.667`, Typed Edge F1 `0.667` |
-| `fig_5_14_nephron.png` | 1 | `diagram_graph` | 17.77s | Node R `1.0`, P `0.571`, Role `1.0`, Edge F1 `0.667`, Typed Edge F1 `0.444` |
-| `fig_5_14_nephron.png` | 2 | `diagram_graph` | 16.07s | Node R `1.0`, P `0.571`, Role `0.75`, Edge F1 `0.667`, Typed Edge F1 `0.667` |
-| `fig_5_14_nephron.png` | 3 | `diagram_graph` | 9.42s | Node R `1.0`, P `0.571`, Role `1.0`, Edge F1 `0.667`, Typed Edge F1 `0.667` |
+| `fig_5_14_nephron.png` | 1 | `diagram_graph` | 17.77s | Node R `1.0`, P `1.0`, Role `1.0`, Edge F1 `1.0`, Typed Edge F1 `0.833` |
+| `fig_5_14_nephron.png` | 2 | `diagram_graph` | 16.07s | Node R `1.0`, P `1.0`, Role `0.714`, Edge F1 `1.0`, Typed Edge F1 `0.833` |
+| `fig_5_14_nephron.png` | 3 | `diagram_graph` | 9.42s | Node R `1.0`, P `1.0`, Role `1.0`, Edge F1 `1.0`, Typed Edge F1 `1.0` |
 | `fig_9_10_glass_slab.png` | 1 | `diagram_graph` | 6.95s | Node R `1.0`, P `0.75`, Role `0.667`, Edge F1 `0.4`, Typed Edge F1 `0.4` |
 | `fig_9_10_glass_slab.png` | 2 | `diagram_graph` | 14.03s | Node R `1.0`, P `0.6`, Role `0.667`, Edge F1 `0.4`, Typed Edge F1 `0.4` |
 | `fig_9_10_glass_slab.png` | 3 | `diagram_graph` | 7.56s | Node R `0.667`, P `0.5`, Role `1.0`, Edge F1 `0.0`, Typed Edge F1 `0.0` |

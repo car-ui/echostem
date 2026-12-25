@@ -303,7 +303,7 @@ class EdgeUpdateRequest(BaseModel):
 
 class TutorTurn(BaseModel):
     role: Literal["user", "assistant"]
-    text: str
+    text: str = Field(..., max_length=1000)
 
 
 class TutorRequest(BaseModel):
@@ -314,6 +314,14 @@ class TutorRequest(BaseModel):
     question: str = Field(..., min_length=1, max_length=600)
     mode: Literal["socratic", "direct"] = "socratic"
     history: list[TutorTurn] = Field(default_factory=list, max_length=10)
+
+    @field_validator("history")
+    @classmethod
+    def check_history_total_size(cls, v: list[TutorTurn]) -> list[TutorTurn]:
+        total = sum(len(t.text) for t in v)
+        if total > 6000:
+            raise ValueError(f"Conversation history exceeds 6000 characters ({total}).")
+        return v
 
 
 class TutorResponse(BaseModel):

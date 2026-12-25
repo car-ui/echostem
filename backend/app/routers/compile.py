@@ -95,6 +95,8 @@ async def compile_upload(
             session_id=x_session_id,
             enable_critique=enable_critique,
         )
+    except HTTPException:
+        raise
     except TimeoutError as exc:
         raise HTTPException(status_code=504, detail=f"{exc} Please try again.") from exc
     except ValueError as exc:

@@ -62,4 +62,10 @@ test('accessibility structure: one h1 per view and separate file/photo inputs', 
   assert.match(eq, /<h1/);
   assert.match(compiler, /Choose file/);
   assert.match(compiler, /Take photo/);
+  assert.doesNotMatch(compiler, /display:\s*['"]none['"]/);
+  assert.match(compiler, /className="sr-only"/);
+  assert.match(diag, /role="group"/);
+  const sw = fs.readFileSync(path.join(ROOT, 'public', 'sw.js'), 'utf-8');
+  assert.match(sw, /if \(res\.ok\)/);
+  assert.match(sw, /caches\.match\('\/index\.html'\)/);
 });

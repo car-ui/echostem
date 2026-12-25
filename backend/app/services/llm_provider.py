@@ -101,7 +101,6 @@ class LLMProvider:
 
             b64 = base64.b64encode(image_bytes).decode("ascii")
             check_daily_llm_cap()
-            check_daily_llm_cap()
             completion = await client.chat.completions.create(
                 model=model,
                 temperature=0.1,

@@ -92,6 +92,7 @@ export const SocraticTutorPanel: React.FC<Props> = ({ packId, element, focusedNo
       const tag = el?.tagName;
       if (['INPUT', 'TEXTAREA', 'BUTTON', 'SELECT', 'SUMMARY', 'DETAILS', 'A'].includes(tag || '')) return;
       if (el?.getAttribute('role') === 'button') return;
+      if (document.documentElement.dataset.shortcuts === 'off') return;
       if (e.code === 'Space' && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); toggleMic(); }
     };
     window.addEventListener('keydown', onKey);

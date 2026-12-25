@@ -40,14 +40,23 @@ export function App() {
   const [customElement, setCustomElement] = useState<StemElement | null>(null);
   const [activeTab, setActiveTab] = useState<TabId>(() => parseHash().tab);
 
-  const [language, setLanguage] = useState<LanguageCode>('en');
+  const [language, setLanguage] = useState<LanguageCode>(() => {
+    const saved = localStorage.getItem('echostem.language');
+    return saved === 'hi' ? 'hi' : 'en';
+  });
   const [curtainMode, setCurtainMode] = useState(false);
   const [theme, setTheme] = useState<Theme>(() => {
     const saved = localStorage.getItem('echostem.theme');
     return saved === 'system' || saved === 'light' || saved === 'dark' || saved === 'contrast' ? saved : 'system';
   });
-  const [fontScale, setFontScale] = useState(1);
-  const [speechRate, setSpeechRate] = useState(1.0);
+  const [fontScale, setFontScale] = useState(() => {
+    const saved = Number(localStorage.getItem('echostem.fontScale'));
+    return Number.isFinite(saved) && saved >= 0.9 && saved <= 1.5 ? saved : 1;
+  });
+  const [speechRate, setSpeechRate] = useState(() => {
+    const saved = Number(localStorage.getItem('echostem.speechRate'));
+    return Number.isFinite(saved) && saved >= 0.5 && saved <= 2.0 ? saved : 1.0;
+  });
   const [spatialMode, setSpatialMode] = useState(true);
   const [voiceMode, setVoiceMode] = useState<VoiceMode>(() => {
     const saved = localStorage.getItem('echostem.voiceMode');
@@ -77,10 +86,12 @@ export function App() {
 
   useEffect(() => {
     document.documentElement.style.setProperty('--font-scale', String(fontScale));
+    localStorage.setItem('echostem.fontScale', String(fontScale));
   }, [fontScale]);
 
   useEffect(() => {
     speechEngine.playbackRate = speechRate;
+    localStorage.setItem('echostem.speechRate', String(speechRate));
   }, [speechRate]);
 
   useEffect(() => {
@@ -89,6 +100,7 @@ export function App() {
 
   useEffect(() => {
     document.documentElement.lang = language;
+    localStorage.setItem('echostem.language', language);
   }, [language]);
 
   useEffect(() => {
@@ -776,13 +788,21 @@ export function App() {
                 />
               )}
 
-              {activeElement && !customElement && (
-                <PracticeQuizCard
-                  questions={activePack.quiz_questions.filter((q) => q.element_id === activeElement.id)}
-                  language={language}
-                  onAnnounce={setCaption}
-                />
-              )}
+              {activeElement && !customElement && (() => {
+                try {
+                  const raw = window.sessionStorage.getItem('echostem_active_trial');
+                  if (raw && JSON.parse(raw)?.active) return null;
+                } catch {
+                  // ignore
+                }
+                return (
+                  <PracticeQuizCard
+                    questions={activePack.quiz_questions.filter((q) => q.element_id === activeElement.id)}
+                    language={language}
+                    onAnnounce={setCaption}
+                  />
+                );
+              })()}
             </div>
           </div>
           </>
