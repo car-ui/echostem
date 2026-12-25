@@ -5,6 +5,7 @@ import { spatialAudio } from '../audio/spatialAudioEngine';
 import { speechEngine } from '../audio/speechEngine';
 import { t } from '../i18n';
 import { localizeCatalogue, prettyLatex } from '../utils/format';
+import { generateMathA11y, type MathA11yResult } from '../utils/mathA11y';
 
 interface Props {
   equation: EquationTree;
@@ -41,6 +42,8 @@ export const EquationExplorer: React.FC<Props> = ({
   onVerifyElement,
 }) => {
   const [verifying, setVerifying] = useState(false);
+  const [mathA11y, setMathA11y] = useState<MathA11yResult | null>(null);
+  const [copiedNemeth, setCopiedNemeth] = useState(false);
   const idx = useMemo(() => index(equation.root), [equation.root]);
   const meta = idx.get(focusedNodeId) || idx.get(equation.root.id)!;
   const active = meta.node;
@@ -102,6 +105,16 @@ export const EquationExplorer: React.FC<Props> = ({
     [equation.latex]
   );
 
+  useEffect(() => {
+    let activeReq = true;
+    setMathA11y(null);
+    setCopiedNemeth(false);
+    generateMathA11y(mathmlHtml, language).then((res) => {
+      if (activeReq && res) setMathA11y(res);
+    });
+    return () => { activeReq = false; };
+  }, [mathmlHtml, language]);
+
   const renderNode = (n: EquationNode): React.ReactNode => (
     <li key={n.id}>
       <button type="button" className="tree-item" aria-current={n.id === active.id ? 'true' : undefined} onClick={() => go(n.id)}>
@@ -145,9 +158,59 @@ export const EquationExplorer: React.FC<Props> = ({
           <div
             className="equation-line"
             role="math"
-            aria-label={equation.root.spoken[language]}
+            aria-label={mathA11y?.clearspeak || equation.root.spoken[language]}
             dangerouslySetInnerHTML={{ __html: mathmlHtml }}
           />
+        )}
+        {mathA11y && (
+          <div className="note" style={{ marginTop: '.75rem', display: 'grid', gap: '.45rem' }}>
+            {mathA11y.nemeth && (
+              <div className="row-between" style={{ alignItems: 'center', gap: '.6rem', flexWrap: 'wrap' }}>
+                <div>
+                  <span className="eyebrow" style={{ display: 'block' }}>
+                    {language === 'hi' ? 'नेमेथ ब्रेल (स्वतः निर्मित · भौतिक डिस्प्ले जाँच बाकी)' : 'Nemeth Braille (auto-generated · hardware display check pending)'}
+                  </span>
+                  <code style={{ fontSize: '1.15rem', letterSpacing: '0.06em', color: 'var(--ink)' }} aria-label="Nemeth Braille">
+                    {mathA11y.nemeth}
+                  </code>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(mathA11y.nemeth);
+                      setCopiedNemeth(true);
+                      onAnnounce(language === 'hi' ? 'नेमेथ ब्रेल कॉपी किया गया।' : 'Nemeth Braille copied.');
+                    } catch {
+                      onAnnounce(language === 'hi' ? 'कॉपी नहीं हो सका।' : 'Could not copy Nemeth Braille.');
+                    }
+                  }}
+                >
+                  {copiedNemeth
+                    ? (language === 'hi' ? '✓ कॉपी हुआ' : '✓ Copied')
+                    : (language === 'hi' ? 'ब्रेल कॉपी' : 'Copy Braille')}
+                </button>
+              </div>
+            )}
+            {mathA11y.clearspeak && (
+              <div className="row-between" style={{ alignItems: 'center', gap: '.6rem', flexWrap: 'wrap' }}>
+                <span className="meta" style={{ fontSize: '.84rem', flex: 1 }}>
+                  <strong>{language === 'hi' ? 'ClearSpeak (स्वतः वाचन):' : 'ClearSpeak (auto-synced):'}</strong> {mathA11y.clearspeak}
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-quiet"
+                  onClick={() => {
+                    onAnnounce(mathA11y.clearspeak);
+                    speechEngine.speak(mathA11y.clearspeak, language, 0.5);
+                  }}
+                >
+                  {language === 'hi' ? 'ClearSpeak सुनें' : 'Read ClearSpeak'}
+                </button>
+              </div>
+            )}
+          </div>
         )}
       </header>
 

@@ -68,4 +68,8 @@ test('accessibility structure: one h1 per view and separate file/photo inputs', 
   const sw = fs.readFileSync(path.join(ROOT, 'public', 'sw.js'), 'utf-8');
   assert.match(sw, /if \(res\.ok\)/);
   assert.match(sw, /caches\.match\('\/index\.html'\)/);
+  const mathA11y = fs.readFileSync(path.join(ROOT, 'src', 'utils', 'mathA11y.ts'), 'utf-8');
+  assert.match(mathA11y, /import\('speech-rule-engine'\)/);
+  assert.ok(fs.existsSync(path.join(ROOT, 'public', 'sre-mathmaps', 'nemeth.json')));
+  assert.ok(fs.existsSync(path.join(ROOT, 'public', 'sre-mathmaps', 'hi.json')));
 });

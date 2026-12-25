@@ -77,7 +77,7 @@ Walk node by node through electrical circuits and biology pathways using arrow k
 - **Calibration:** One-click **`Test L · C · R`** stereo check inside *Display & Audio*, plus a **Mono** toggle for single-ear listening or mono earphones.
 
 ### 3. Hierarchical Equation Trees & Native MathML
-Rendered with native semantic **`<math display="block">` MathML** for screen readers (such as NVDA/MathCAT and VoiceOver; Android TalkBack verification pending device testing) alongside an interactive AST tree you can drill into (`↑` parent, `↓` child, `←/→` sibling terms).
+Rendered with native semantic **`<math display="block">` MathML** for screen readers (such as NVDA/MathCAT and VoiceOver; Android TalkBack verification pending device testing), an interactive AST tree you can drill into (`↑` parent, `↓` child, `←/→` sibling terms), and **lazy-loaded [`speech-rule-engine`](https://github.com/speech-rule-engine/speech-rule-engine)** auto-generation of **Nemeth Braille** (with copy button; hardware Braille display check pending) plus **English / Hindi ClearSpeak** speech synced directly to the rendered MathML.
 
 ### 4. Bundled NCERT Class 10 Chapters (English & Hindi)
 Ready to explore immediately with zero API key or network:
