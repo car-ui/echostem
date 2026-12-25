@@ -1,0 +1,142 @@
+{
+  "pilot": true,
+  "timestamp": "20261225T1827Z",
+  "scorer_version": "2.1",
+  "rows": [
+    {
+      "figure": "hi_fig_11_1_simple_circuit.png",
+      "group": "hindi",
+      "expected_type": "diagram_graph",
+      "pred_type": "diagram_graph",
+      "provider": "gemini:gemini-2.5-flash",
+      "latency_s": 5.89,
+      "abstained": false,
+      "pred_node_count": 4,
+      "pred_edge_count": 4,
+      "pred_node_labels_en": [
+        "Cell",
+        "Electric Bulb",
+        "Ammeter",
+        "Plug Key"
+      ],
+      "pred_node_labels_hi": [
+        "सेल",
+        "विद्युत बल्ब",
+        "ऐमीटर",
+        "प्लग कुंजी"
+      ],
+      "scores": {
+        "node_recall": 1.0,
+        "node_precision": 1.0,
+        "role_accuracy": 1.0,
+        "mean_bbox_iou": 0.014,
+        "strict_edge_f1": 0.0,
+        "matched_edge_precision": 1.0,
+        "matched_edge_recall": 1.0,
+        "matched_edge_f1": 1.0,
+        "matched_typed_edge_f1": 1.0,
+        "flagged_share": 0.0
+      }
+    },
+    {
+      "figure": "hi_fig_11_7_parallel_resistors.png",
+      "group": "hindi",
+      "expected_type": "diagram_graph",
+      "pred_type": "diagram_graph",
+      "provider": "gemini:gemini-2.5-flash",
+      "latency_s": 7.01,
+      "abstained": false,
+      "pred_node_count": 9,
+      "pred_edge_count": 12,
+      "pred_node_labels_en": [
+        "Battery",
+        "Switch K",
+        "Ammeter A",
+        "Resistor R1",
+        "Resistor R2",
+        "Resistor R3",
+        "Voltmeter V",
+        "Junction X",
+        "Junction Y"
+      ],
+      "pred_node_labels_hi": [
+        "बैटरी",
+        "कुंजी K",
+        "एमीटर A",
+        "प्रतिरोधक R1",
+        "प्रतिरोधक R2",
+        "प्रतिरोधक R3",
+        "वोल्टमीटर V",
+        "जंक्शन X",
+        "जंक्शन Y"
+      ],
+      "scores": {
+        "node_recall": 0.889,
+        "node_precision": 0.889,
+        "role_accuracy": 1.0,
+        "mean_bbox_iou": 0.049,
+        "strict_edge_f1": 0.0,
+        "matched_edge_precision": 0.833,
+        "matched_edge_recall": 0.833,
+        "matched_edge_f1": 0.833,
+        "matched_typed_edge_f1": 0.667,
+        "flagged_share": 0.0
+      }
+    },
+    {
+      "figure": "unseen_fig_10_1_human_eye.png",
+      "group": "unseen",
+      "expected_type": "diagram_graph",
+      "pred_type": "diagram_graph",
+      "provider": "gemini:gemini-2.5-flash",
+      "latency_s": 6.24,
+      "abstained": false,
+      "pred_node_count": 9,
+      "pred_edge_count": 5,
+      "pred_node_labels_en": [
+        "Cornea",
+        "Iris",
+        "Pupil",
+        "Aqueous humour",
+        "Crystalline lens",
+        "Ciliary muscles",
+        "Retina",
+        "Optic nerve",
+        "Vitreous humour"
+      ],
+      "pred_node_labels_hi": [
+        "कॉर्निया",
+        "आइरिस (परितारिका)",
+        "पुतली",
+        "एक्वस ह्यूमर (जलीय द्रव)",
+        "क्रिस्टलीय लेंस",
+        "सिलिअरी मांसपेशियाँ",
+        "रेटिना (दृष्टिपटल)",
+        "ऑप्टिक तंत्रिका",
+        "विट्रियस ह्यूमर (काचभ द्रव)"
+      ],
+      "scores": {
+        "node_recall": 1.0,
+        "node_precision": 1.0,
+        "role_accuracy": 0.0,
+        "mean_bbox_iou": 0.163,
+        "strict_edge_f1": 0.0,
+        "matched_edge_precision": 0.0,
+        "matched_edge_recall": 0.0,
+        "matched_edge_f1": 0.0,
+        "matched_typed_edge_f1": 0.0,
+        "flagged_share": 0.0
+      }
+    },
+    {
+      "figure": "unseen_neg_prism_prose.png",
+      "group": "unseen_neg",
+      "expected_type": "none",
+      "pred_type": "none",
+      "latency_s": 2.19,
+      "abstained": true,
+      "abstention_ok": 1.0,
+      "reason": "Abstained: No STEM visual found in image."
+    }
+  ]
+}
