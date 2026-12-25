@@ -22,6 +22,17 @@ function precacheManifestPlugin(): Plugin {
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), precacheManifestPlugin()],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'react-vendor': ['react', 'react-dom'],
+          'mathml': ['temml'],
+          'icons': ['lucide-react'],
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
     proxy: {
