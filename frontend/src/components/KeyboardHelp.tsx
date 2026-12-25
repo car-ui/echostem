@@ -8,6 +8,7 @@ const ROWS: [string[], string, string][] = [
   [['[', ']'], 'Jump directly to minimum / maximum value on a 2D graph', '2D ग्राफ पर सीधे न्यूनतम / अधिकतम मान पर जाएँ'],
   [['Home', 'End'], 'Jump to the first / last part or point', 'पहले / अंतिम भाग या बिंदु पर जाएँ'],
   [['O'], 'Open quick-jump list of all diagram parts or graph points', 'सभी आरेख भागों या ग्राफ बिंदुओं की त्वरित सूची खोलें'],
+  [['G'], 'Hear a concise overview gist of the diagram', 'आरेख का संक्षिप्त सार सुनें'],
   [['R'], 'Read the current item again', 'वर्तमान भाग फिर पढ़ें'],
   [['P'], 'Guided tour, curve sweep, or read the whole equation', 'निर्देशित भ्रमण, वक्र सुनना, या पूरा समीकरण पढ़ना'],
   [['L'], 'Switch English / हिंदी', 'अंग्रेज़ी / हिंदी बदलें'],

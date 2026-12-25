@@ -49,6 +49,9 @@ export const DiagramExplorer: React.FC<Props> = ({
   const [touring, setTouring] = useState(false);
   const [tourPaused, setTourPaused] = useState(false);
   const [jumpOpen, setJumpOpen] = useState(false);
+  // PhET-inspired live state voicing for the bundled NCERT parallel circuit (Fig 11.7)
+  const [switchClosed, setSwitchClosed] = useState(true);
+  const [branchOn, setBranchOn] = useState<{ r1: boolean; r2: boolean; r3: boolean }>({ r1: true, r2: true, r3: true });
   const tourCancelRef = useRef(false);
   const tourPausedRef = useRef(false);
   const tourRunningRef = useRef(false);
@@ -132,6 +135,34 @@ export const DiagramExplorer: React.FC<Props> = ({
   const go = (node: DiagramNode) => {
     onFocusNode(node.id);
     speak(node);
+  };
+
+  // Olli-inspired overview-first concise structure summary
+  const speakGist = () => {
+    const hi = language === 'hi';
+    const checkPart = flaggedCount > 0
+      ? (hi ? `, ${flaggedCount} की शिक्षक जाँच बाकी` : `, ${flaggedCount} flagged for review`)
+      : '';
+    const msg = hi
+      ? `${graph.title.hi}: ${graph.nodes.length} भाग, ${graph.edges.length} जुड़ाव${checkPart}। दायाँ तीर दबाएँ या O से पूरी भाग सूची खोलें।`
+      : `${graph.title.en}: ${graph.nodes.length} parts, ${graph.edges.length} connections${checkPart}. Press Right arrow to step or O for the full parts list.`;
+    onAnnounce(msg);
+    speechEngine.speak(msg, language, 0.5);
+  };
+
+  const announceCircuitChange = (nextClosed: boolean, nextBranch: { r1: boolean; r2: boolean; r3: boolean }, actionLabel: string) => {
+    const v = 12;
+    const i1 = nextClosed && nextBranch.r1 ? v / 5 : 0;
+    const i2 = nextClosed && nextBranch.r2 ? v / 10 : 0;
+    const i3 = nextClosed && nextBranch.r3 ? v / 30 : 0;
+    const total = i1 + i2 + i3;
+    const g = (nextBranch.r1 ? 1 / 5 : 0) + (nextBranch.r2 ? 1 / 10 : 0) + (nextBranch.r3 ? 1 / 30 : 0);
+    const rpText = !nextClosed || g === 0 ? (language === 'hi' ? 'अनंत' : 'open (infinite)') : `${(1 / g).toFixed(2)} Ω`;
+    const msg = language === 'hi'
+      ? `${actionLabel}। कुल धारा I = ${total.toFixed(2)} A, तुल्य प्रतिरोध Rp = ${rpText}। शाखा धाराएँ: R1 = ${i1.toFixed(2)} A, R2 = ${i2.toFixed(2)} A, R3 = ${i3.toFixed(2)} A।`
+      : `${actionLabel}. Total current I = ${total.toFixed(2)} A, equivalent resistance Rp = ${rpText}. Branches: R1 = ${i1.toFixed(2)} A, R2 = ${i2.toFixed(2)} A, R3 = ${i3.toFixed(2)} A.`;
+    onAnnounce(msg);
+    speechEngine.speak(msg, language, 0.5);
   };
 
   const step = (d: number) => {
@@ -255,6 +286,7 @@ export const DiagramExplorer: React.FC<Props> = ({
       else if (e.key === 'Home' && noMod && graph.nodes.length) { e.preventDefault(); go(graph.nodes[0]); }
       else if (e.key === 'End' && noMod && graph.nodes.length) { e.preventDefault(); go(graph.nodes[graph.nodes.length - 1]); }
       else if (k === 'o' && noMod) { e.preventDefault(); setJumpOpen((o) => !o); }
+      else if (k === 'g' && noMod) { e.preventDefault(); speakGist(); }
       else if (e.key === 'Enter' && branchIdx >= 0 && branchIdx < outgoing.length && tag !== 'BUTTON' && tag !== 'A') {
         e.preventDefault();
         const tgt = byId.get(outgoing[branchIdx].to);
@@ -358,6 +390,14 @@ export const DiagramExplorer: React.FC<Props> = ({
             <button
               type="button"
               className="btn btn-sm"
+              aria-keyshortcuts="G"
+              onClick={speakGist}
+            >
+              {language === 'hi' ? 'संक्षिप्त सार' : 'Overview'}
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm"
               aria-expanded={jumpOpen}
               aria-keyshortcuts="O"
               onClick={() => setJumpOpen((o) => !o)}
@@ -404,6 +444,79 @@ export const DiagramExplorer: React.FC<Props> = ({
           </div>
         )}
       </div>
+
+      {graph.id === 'elec-parallel-circuit' && (() => {
+        const v = 12;
+        const i1 = switchClosed && branchOn.r1 ? v / 5 : 0;
+        const i2 = switchClosed && branchOn.r2 ? v / 10 : 0;
+        const i3 = switchClosed && branchOn.r3 ? v / 30 : 0;
+        const total = i1 + i2 + i3;
+        const g = (branchOn.r1 ? 1 / 5 : 0) + (branchOn.r2 ? 1 / 10 : 0) + (branchOn.r3 ? 1 / 30 : 0);
+        const rp = !switchClosed || g === 0 ? '∞' : `${(1 / g).toFixed(2)} Ω`;
+        const hi = language === 'hi';
+        return (
+          <section className="card stack" aria-label={hi ? 'इंटरएक्टिव परिपथ परीक्षण' : 'Interactive what-if circuit check'}>
+            <div className="row-between" style={{ alignItems: 'center', flexWrap: 'wrap', gap: '.5rem' }}>
+              <div>
+                <p className="eyebrow">{hi ? 'क्या होगा यदि… (12 V पार्श्वक्रम)' : 'What-if circuit lab (12 V parallel)'}</p>
+                <p className="meta" aria-live="polite" style={{ marginTop: '.2rem' }}>
+                  {hi
+                    ? `कुल धारा I = ${total.toFixed(2)} A · तुल्य प्रतिरोध Rp = ${rp} · R1: ${i1.toFixed(2)} A · R2: ${i2.toFixed(2)} A · R3: ${i3.toFixed(2)} A`
+                    : `Total I = ${total.toFixed(2)} A · Equivalent Rp = ${rp} · R1: ${i1.toFixed(2)} A · R2: ${i2.toFixed(2)} A · R3: ${i3.toFixed(2)} A`}
+                </p>
+              </div>
+              <div className="row" style={{ gap: '.4rem', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className={`btn btn-sm${switchClosed ? ' btn-primary' : ''}`}
+                  aria-pressed={switchClosed}
+                  onClick={() => {
+                    const next = !switchClosed;
+                    setSwitchClosed(next);
+                    announceCircuitChange(next, branchOn, next ? (hi ? 'कुंजी K बंद की गई' : 'Switch K closed') : (hi ? 'कुंजी K खोली गई' : 'Switch K opened'));
+                  }}
+                >
+                  {hi ? `कुंजी K: ${switchClosed ? 'बंद' : 'खुली'}` : `Switch K: ${switchClosed ? 'Closed' : 'Open'}`}
+                </button>
+                {([
+                  ['r1', 'R1 (5 Ω)'],
+                  ['r2', 'R2 (10 Ω)'],
+                  ['r3', 'R3 (30 Ω)'],
+                ] as const).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    className={`btn btn-sm${branchOn[key] ? '' : ' btn-quiet'}`}
+                    aria-pressed={branchOn[key]}
+                    onClick={() => {
+                      const next = { ...branchOn, [key]: !branchOn[key] };
+                      setBranchOn(next);
+                      const verb = next[key]
+                        ? (hi ? `${label} फिर जोड़ा गया` : `${label} reconnected`)
+                        : (hi ? `${label} हटाया गया` : `${label} disconnected`);
+                      announceCircuitChange(switchClosed, next, verb);
+                    }}
+                  >
+                    {label}: {branchOn[key] ? (hi ? 'जुड़ा' : 'On') : (hi ? 'हटाया' : 'Off')}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  className="btn btn-sm btn-quiet"
+                  onClick={() => {
+                    const reset = { r1: true, r2: true, r3: true };
+                    setSwitchClosed(true);
+                    setBranchOn(reset);
+                    announceCircuitChange(true, reset, hi ? 'परिपथ रीसेट किया गया' : 'Circuit reset');
+                  }}
+                >
+                  {hi ? 'रीसेट' : 'Reset'}
+                </button>
+              </div>
+            </div>
+          </section>
+        );
+      })()}
 
       <div className="card focus-card">
         <div>

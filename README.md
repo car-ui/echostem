@@ -183,6 +183,7 @@ npx tsc --noEmit && npm run build
 | `[` / `]` | Jump directly to minimum / maximum value on a 2D graph *(MAIDR-inspired)* |
 | `Home` / `End` | Jump to first / last diagram part or graph point |
 | `O` | Toggle quick-jump list of all diagram parts or graph points |
+| `G` | Hear a concise Olli-inspired overview gist of the current diagram |
 | `P` | Guided spatial tour, continuous curve pitch sweep, or read full equation |
 | `R` | Repeat current node, point, or sub-expression |
 | `L` | Toggle language (`English` ↔ `हिंदी`) |
