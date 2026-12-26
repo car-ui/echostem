@@ -138,6 +138,7 @@ html { font-size: calc(16px * var(--font-scale)); scroll-behavior: smooth; }
 body {
   margin: 0;
   min-height: 100vh;
+  overflow-x: clip;
   background-color: var(--bg);
   background-image: var(--bg-glow);
   background-repeat: no-repeat;
@@ -174,7 +175,7 @@ svg [role="button"]:focus-visible { outline: 2.5px solid var(--focus); outline-o
 /* ---------- Glass Editorial Header ---------- */
 .topbar {
   position: sticky; top: 0; z-index: 40;
-  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
   backdrop-filter: blur(16px) saturate(140%);
   -webkit-backdrop-filter: blur(16px) saturate(140%);
   border-bottom: 1px solid var(--line);
@@ -217,7 +218,10 @@ svg [role="button"]:focus-visible { outline: 2.5px solid var(--focus); outline-o
 .tools { margin-left: auto; display: flex; align-items: center; gap: .48rem; position: relative; }
 .popover {
   position: absolute; right: 0; top: calc(100% + .6rem); z-index: 50;
-  width: 292px; background: var(--surface);
+  width: min(300px, calc(100vw - 1.5rem));
+  max-height: calc(100dvh - 6rem);
+  overflow-y: auto;
+  background: var(--surface);
   border: 1px solid var(--line-strong); border-radius: var(--radius);
   box-shadow: var(--shadow-lg); padding: 1.05rem;
   display: grid; gap: .92rem;
@@ -347,6 +351,7 @@ pre.code { font-family: var(--mono); font-size: .78rem; background: var(--surfac
 }
 .file-pill {
   display: inline-flex; align-items: center; gap: .4rem;
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; word-break: break-all;
   padding: .25rem .65rem; border-radius: 999px;
   background: var(--surface); border: 1px solid var(--line-strong);
   font-size: .8rem; font-family: var(--mono); color: var(--ink-2);
@@ -413,7 +418,7 @@ pre.code { font-family: var(--mono); font-size: .78rem; background: var(--surfac
 }
 .demo-stage:hover { transform: translateY(-2px); }
 .demo-stage-top {
-  display: flex; align-items: center; justify-content: space-between;
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .35rem .65rem;
   padding: .8rem 1.2rem; border-bottom: 1px solid var(--line);
   background: var(--surface-2); font-size: .78rem; color: var(--muted);
 }
@@ -425,7 +430,7 @@ pre.code { font-family: var(--mono); font-size: .78rem; background: var(--surfac
 .demo-stage-foot {
   padding: .9rem 1.2rem; border-top: 1px solid var(--line);
   background: var(--surface-2); font-size: .84rem;
-  display: flex; justify-content: space-between; align-items: center; gap: .75rem;
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .55rem .75rem;
 }
 @keyframes nodePulse {
   0% { transform: scale(0.95); opacity: 0.65; }
@@ -557,7 +562,7 @@ pre.code { font-family: var(--mono); font-size: .78rem; background: var(--surfac
 .crumbs { display: flex; flex-wrap: wrap; gap: .25rem; align-items: center; font-size: .86rem; color: var(--muted); }
 .crumbs button { background: none; border: 0; padding: .1rem .3rem; color: var(--accent); text-decoration: underline; }
 .crumbs button[aria-current="true"] { color: var(--ink); text-decoration: none; font-weight: 600; }
-.equation-line { font-family: var(--serif); font-size: 1.68rem; margin-top: .95rem; overflow-wrap: anywhere; letter-spacing: -0.01em; padding: 1.1rem 1.35rem; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-xs); }
+.equation-line { font-family: var(--serif); font-size: 1.68rem; margin-top: .95rem; max-width: 100%; overflow-x: auto; overflow-wrap: anywhere; letter-spacing: -0.01em; padding: 1.1rem 1.35rem; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-xs); }
 
 /* Tutor */
 .msg { padding: .82rem 1.05rem; border-radius: 14px; max-width: 46rem; }
@@ -594,9 +599,19 @@ fieldset.q legend { font-weight: 600; padding: 0 .45rem; }
 
 @media (max-width: 760px) {
   .topbar { background: var(--bg); backdrop-filter: none; -webkit-backdrop-filter: none; }
-  .topbar-in { padding: .55rem .9rem; gap: .55rem; flex-wrap: wrap; }
-  .nav { order: 3; width: 100%; flex-wrap: nowrap; overflow-x: auto; gap: .18rem; scrollbar-width: none; }
-  .nav::-webkit-scrollbar { display: none; }
-  .nav button { padding: .34rem .62rem; font-size: .83rem; white-space: nowrap; flex-shrink: 0; }
-  .page { padding: 1.2rem .95rem 5.5rem; }
+  .topbar-in { padding: .55rem .9rem; gap: .5rem; flex-wrap: wrap; }
+  .nav { order: 3; width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .12rem; overflow: visible; }
+  .nav button { padding: .36rem .18rem; font-size: .75rem; white-space: nowrap; text-align: center; min-height: 36px; overflow: hidden; text-overflow: ellipsis; }
+  .popover { position: fixed; left: .75rem; right: .75rem; top: 6.2rem; width: auto; max-height: calc(100dvh - 7rem); }
+  .page { padding: 1.1rem .95rem 5.5rem; }
+  .card { padding: 1.05rem; }
+  .stage-canvas { height: clamp(235px, 38vh, 340px); }
+  .stage-bar { padding: .6rem .85rem; }
+  .btn-sm { min-height: 36px; }
+  .equation-line { font-size: 1.35rem; padding: .85rem 1rem; }
+  .hero { padding: 1.75rem 0 2.25rem; gap: 1.75rem; }
+  .hero-actions .btn { flex: 1 1 auto; }
+  .hero-proof { gap: .9rem 1.4rem; }
+  .landing-band { padding: 2.5rem 0; }
+  .captions { width: calc(100% - 1rem); bottom: .6rem; padding: .48rem .9rem; }
 }

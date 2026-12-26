@@ -382,8 +382,8 @@ export const DiagramExplorer: React.FC<Props> = ({
                   >
                     {on && <circle className="svg-ring pulse-ring" cx={n.x * 100} cy={n.y * 100} r="5.5" />}
                     <circle className={`svg-node${on ? ' on' : ''}${flagged(n) ? ' flag' : ''}`} cx={n.x * 100} cy={n.y * 100} r={on ? 3.4 : 2.6} />
-                    <text className={`svg-label${on ? ' on' : ''}`} x={Math.max(12, Math.min(88, n.x * 100))} y={Math.max(5.5, Math.min(96, yPos))}>
-                      {on ? n.label[language].slice(0, 32) : shortLabel(n.label[language], 17)}
+                    <text className={`svg-label${on ? ' on' : ''}`} x={Math.max(16, Math.min(84, n.x * 100))} y={Math.max(5.5, Math.min(96, yPos))}>
+                      {shortLabel(n.label[language], on ? 16 : 14)}
                     </text>
                   </g>
                 );
