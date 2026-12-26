@@ -10,6 +10,70 @@ import { requestNeuralTTS } from '../api/client';
 import type { LanguageCode } from '../types/stem';
 import { spatialAudio } from './spatialAudioEngine';
 
+const SUPER_MAP: Record<string, string> = {
+  '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4',
+  '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9',
+};
+
+/**
+ * Convert mathematical notation into natural spoken English or Hindi so TTS
+ * never swallows minus/plus signs or reads "superscript two" instead of "squared".
+ * Leaves normal hyphenated prose words (e.g. "low-vision", "self-voicing") intact.
+ */
+export function normalizeMathForSpeech(raw: string, language: LanguageCode): string {
+  const hi = language === 'hi';
+  let s = raw;
+
+  // 1) Unicode superscripts: x², b², x³, x⁴, etc.
+  s = s.replace(/([⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g, (match) => {
+    const exp = [...match].map((ch) => SUPER_MAP[ch] ?? ch).join('');
+    if (exp === '2') return hi ? ' वर्ग ' : ' squared ';
+    if (exp === '3') return hi ? ' घन ' : ' cubed ';
+    return hi ? ` की घात ${exp} ` : ` to the power of ${exp} `;
+  });
+
+  // 2) Caret exponents: x^2, x^3, x^4, x^n, x^(n+1)
+  s = s.replace(/\^\(([^)]+)\)/g, (_m, exp: string) =>
+    hi ? ` की घात ${exp} ` : ` to the power of ${exp} `
+  );
+  s = s.replace(/\^([0-9]+|[a-zA-Z])/g, (_m, exp: string) => {
+    if (exp === '2') return hi ? ' वर्ग ' : ' squared ';
+    if (exp === '3') return hi ? ' घन ' : ' cubed ';
+    return hi ? ` की घात ${exp} ` : ` to the power of ${exp} `;
+  });
+
+  // 3) Math symbols that TTS engines often drop or garble
+  s = s
+    .replace(/±/g, hi ? ' प्लस या माइनस ' : ' plus or minus ')
+    .replace(/−/g, hi ? ' माइनस ' : ' minus ')
+    .replace(/≈/g, hi ? ' लगभग बराबर ' : ' approximately equals ')
+    .replace(/≤/g, hi ? ' से कम या बराबर ' : ' less than or equal to ')
+    .replace(/≥/g, hi ? ' से अधिक या बराबर ' : ' greater than or equal to ')
+    .replace(/≠/g, hi ? ' बराबर नहीं ' : ' not equal to ')
+    .replace(/×/g, hi ? ' गुणा ' : ' times ')
+    .replace(/÷/g, hi ? ' भाग ' : ' divided by ')
+    .replace(/√/g, hi ? ' वर्गमूल ' : ' square root of ')
+    .replace(/Ω/g, hi ? ' ओम ' : ' ohms ')
+    .replace(/∞/g, hi ? ' अनंत ' : ' infinity ')
+    .replace(/=/g, hi ? ' बराबर ' : ' equals ')
+    .replace(/\+/g, hi ? ' प्लस ' : ' plus ');
+
+  // 4) ASCII minus ONLY in math contexts (spaced " - ", negative numbers "-4", or term subtraction "2x-4")
+  // Preserve English hyphenated words like "low-vision", "self-voicing", "V-I", "X-Y".
+  s = s.replace(/(\s)-(\s)/g, hi ? '$1माइनस$2' : '$1minus$2');
+  s = s.replace(/(^|[\s(=,])-(\d)/g, hi ? '$1माइनस $2' : '$1minus $2');
+  s = s.replace(/(\d|[a-zA-Z])-(\d)/g, (m, a: string, b: string) =>
+    // Avoid breaking "Fig-1" style labels while catching "2x-4", "x-3", "5-2"
+    a.length === 1 && (/\d/.test(a) || /[xyzabcn]/i.test(a))
+      ? `${a}${hi ? ' माइनस ' : ' minus '}${b}`
+      : m
+  );
+  s = s.replace(/(\d)-(\d*[a-zA-Z]\b)/g, hi ? '$1 माइनस $2' : '$1 minus $2');
+  s = s.replace(/\b([xyzabcn])-(\d*[xyzabcn]\b)/gi, hi ? '$1 माइनस $2' : '$1 minus $2');
+
+  return s.replace(/\s{2,}/g, ' ').trim();
+}
+
 class BilingualSpeechEngine {
   private currentAudio: HTMLAudioElement | null = null;
   private speechToken = 0;
@@ -39,7 +103,7 @@ class BilingualSpeechEngine {
     this.stop();
     if (!this.enabled) return;
     const token = ++this.speechToken;
-    const cleaned = text.trim();
+    const cleaned = normalizeMathForSpeech(text.trim(), language);
     if (!cleaned) return;
 
     if (this.preferNeuralTTS) {
