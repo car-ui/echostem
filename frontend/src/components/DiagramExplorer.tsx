@@ -106,27 +106,37 @@ export const DiagramExplorer: React.FC<Props> = ({
     return et.replace(/_/g, ' ');
   };
 
-  const speak = (node: DiagramNode) => {
+  // Progressive disclosure (best practice for screen readers):
+  // - verbose=false (arrow stepping): short, punchy label + value + position (+ caution only if flagged)
+  // - verbose=true (R / Read again): full description, connections, and review status
+  const speak = (node: DiagramNode, verbose = false) => {
     const xSide = node.x < 0.4 ? (language === 'hi' ? 'बाएँ' : 'left') : node.x > 0.6 ? (language === 'hi' ? 'दाएँ' : 'right') : language === 'hi' ? 'मध्य' : 'center';
     const ySide = node.y < 0.33 ? (language === 'hi' ? 'ऊपर' : 'top') : node.y > 0.66 ? (language === 'hi' ? 'नीचे' : 'bottom') : language === 'hi' ? 'बीच' : 'middle';
     const side = `${ySide} ${xSide}`;
-    const fwd: string[] = [];
-    const bidir: string[] = [];
-    graph.edges
-      .filter((e) => e.from === node.id || (e.direction === 'bidirectional' && e.to === node.id))
-      .forEach((e) => {
-        const otherId = e.from === node.id ? e.to : e.from;
-        const tgt = byId.get(otherId)?.label[language];
-        if (!tgt) return;
-        const et = edgeTypeLabel(e.edge_type);
-        const item = et ? `${et}: ${tgt}` : tgt;
-        if (e.direction === 'bidirectional') bidir.push(item);
-        else fwd.push(item);
-      });
-    const onward = fwd.length ? (language === 'hi' ? ` आगे: ${fwd.join(', ')}।` : ` Leads to: ${fwd.join(', ')}.`) : '';
-    const connected = bidir.length ? (language === 'hi' ? ` जुड़ाव: ${bidir.join(', ')}।` : ` Connected to: ${bidir.join(', ')}.`) : '';
-    const statusSpoken = ` ${statusLabel(node)}.`;
-    const text = `${node.label[language]}, ${side}. ${node.description[language]}${onward}${connected}${statusSpoken}`;
+    let text: string;
+    if (!verbose) {
+      const val = node.value ? `, ${node.value}` : '';
+      const caution = flagged(node) ? ` ${t(language, 'needsReview')}.` : '';
+      text = `${node.label[language]}${val}, ${side}.${caution}`;
+    } else {
+      const fwd: string[] = [];
+      const bidir: string[] = [];
+      graph.edges
+        .filter((e) => e.from === node.id || (e.direction === 'bidirectional' && e.to === node.id))
+        .forEach((e) => {
+          const otherId = e.from === node.id ? e.to : e.from;
+          const tgt = byId.get(otherId)?.label[language];
+          if (!tgt) return;
+          const et = edgeTypeLabel(e.edge_type);
+          const item = et ? `${et}: ${tgt}` : tgt;
+          if (e.direction === 'bidirectional') bidir.push(item);
+          else fwd.push(item);
+        });
+      const onward = fwd.length ? (language === 'hi' ? ` आगे: ${fwd.join(', ')}।` : ` Leads to: ${fwd.join(', ')}.`) : '';
+      const connected = bidir.length ? (language === 'hi' ? ` जुड़ाव: ${bidir.join(', ')}।` : ` Connected to: ${bidir.join(', ')}.`) : '';
+      const statusSpoken = ` ${statusLabel(node)}.`;
+      text = `${node.label[language]}, ${side}. ${node.description[language]}${onward}${connected}${statusSpoken}`;
+    }
     spatialAudio.playNodeEarcon(node.x, node.y, flagged(node));
     onAnnounce(text);
     speechEngine.speak(text, language, node.x);
@@ -134,7 +144,7 @@ export const DiagramExplorer: React.FC<Props> = ({
 
   const go = (node: DiagramNode) => {
     onFocusNode(node.id);
-    speak(node);
+    speak(node, false);
   };
 
   // Olli-inspired overview-first concise structure summary
@@ -292,7 +302,7 @@ export const DiagramExplorer: React.FC<Props> = ({
         const tgt = byId.get(outgoing[branchIdx].to);
         if (tgt) go(tgt);
       }
-      else if (k === 'r' && noMod) { e.preventDefault(); speak(active); }
+      else if (k === 'r' && noMod) { e.preventDefault(); speak(active, true); }
       else if (k === 'p' && noMod) { e.preventDefault(); if (touring) stopTour(); else tour(); }
     };
     window.addEventListener('keydown', onKey);
@@ -759,7 +769,7 @@ export const DiagramExplorer: React.FC<Props> = ({
           <div className="row" style={{ marginTop: '1rem' }}>
             <button type="button" className="btn btn-sm" onClick={() => step(-1)}>← {t(language, 'previous')}</button>
             <button type="button" className="btn btn-sm btn-primary" onClick={() => step(1)}>{t(language, 'next')} →</button>
-            <button type="button" className="btn btn-sm btn-quiet" aria-keyshortcuts="R" onClick={() => speak(active)}>{t(language, 'repeat')}</button>
+            <button type="button" className="btn btn-sm btn-quiet" aria-keyshortcuts="R" onClick={() => speak(active, true)}>{language === 'hi' ? 'विवरण पढ़ें (R)' : 'Full details (R)'}</button>
           </div>
         </div>
       </div>
