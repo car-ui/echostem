@@ -96,16 +96,16 @@
           },
           "role": "meter",
           "description": {
-            "en": "Connected in series on the left branch before junction X. Measures the total main circuit current I = 4.0 Amperes.",
-            "hi": "संधि X से पहले बाईं शाखा में श्रेणीक्रम में जुड़ा है। कुल मुख्य धारा I = 4.0 ऐम्पियर मापता है।"
+            "en": "Connected in series on the return branch after junction Y (before plug key K, matching NCERT Fig 11.7). Measures the total main circuit current I = 4.0 Amperes.",
+            "hi": "संधि Y के बाद वापसी शाखा में श्रेणीक्रम में जुड़ा है (प्लग कुंजी K से पहले, NCERT चित्र 11.7 के अनुसार)। कुल मुख्य धारा I = 4.0 ऐम्पियर मापता है।"
           },
-          "x": 0.18,
-          "y": 0.45,
+          "x": 0.72,
+          "y": 0.8,
           "bbox": [
-            0.12,
-            0.38,
-            0.24,
-            0.52
+            0.66,
+            0.73,
+            0.78,
+            0.87
           ],
           "value": "4.0 A",
           "confidence": 0.95,
@@ -267,21 +267,11 @@
       "edges": [
         {
           "from": "battery",
-          "to": "ammeter",
-          "edge_type": "electrical_connection",
-          "relation": {
-            "en": "sends main current I up into",
-            "hi": "मुख्य धारा I को ऊपर भेजती है"
-          },
-          "direction": "forward"
-        },
-        {
-          "from": "ammeter",
           "to": "junction_x",
           "edge_type": "electrical_connection",
           "relation": {
-            "en": "measures total current flowing into",
-            "hi": "कुल धारा मापकर भेजता है"
+            "en": "sends main current I (4.0 A) into",
+            "hi": "मुख्य धारा I (4.0 A) भेजती है"
           },
           "direction": "forward"
         },
@@ -367,11 +357,21 @@
         },
         {
           "from": "junction_y",
-          "to": "plug_key",
+          "to": "ammeter",
           "edge_type": "electrical_connection",
           "relation": {
             "en": "returns total current 4.0 A through",
             "hi": "कुल 4.0 A धारा वापस भेजती है"
+          },
+          "direction": "forward"
+        },
+        {
+          "from": "ammeter",
+          "to": "plug_key",
+          "edge_type": "electrical_connection",
+          "relation": {
+            "en": "measures total current 4.0 A passing to",
+            "hi": "कुल 4.0 A धारा मापकर भेजता है"
           },
           "direction": "forward"
         },
@@ -704,8 +704,8 @@
         {
           "id": "b",
           "text": {
-            "en": "In series before Junction X; R1 keeps working normally at 12V",
-            "hi": "संधि X से पहले श्रेणीक्रम में; R1 सामान्य रूप से 12V पर चलता रहेगा"
+            "en": "In series after Junction Y (return path); R1 keeps working normally at 12V",
+            "hi": "संधि Y के बाद वापसी शाखा में श्रेणीक्रम में; R1 सामान्य रूप से 12V पर चलता रहेगा"
           }
         },
         {
@@ -725,8 +725,8 @@
       ],
       "correct_option_id": "b",
       "explanation": {
-        "en": "The ammeter sits in series on the main left branch before Junction X. Because parallel branches are independent, removing R2 leaves R1 receiving 12V.",
-        "hi": "ऐमीटर संधि X से पहले मुख्य शाखा में श्रेणीक्रम में जुड़ा है। पार्श्वक्रम शाखाएँ स्वतंत्र होती हैं, इसलिए R2 हटने पर भी R1 को 12V मिलता रहता है।"
+        "en": "In NCERT Fig 11.7, the ammeter sits in series on the return branch after Junction Y (before plug key K). Because parallel branches are independent, removing R2 leaves R1 receiving 12V.",
+        "hi": "NCERT चित्र 11.7 में ऐमीटर संधि Y के बाद वापसी शाखा में श्रेणीक्रम में जुड़ा है (कुंजी K से पहले)। पार्श्वक्रम शाखाएँ स्वतंत्र होती हैं, इसलिए R2 हटने पर भी R1 को 12V मिलता रहता है।"
       }
     },
     {

@@ -21,6 +21,11 @@ jobs:
           python-version: "3.11"
       - run: pip install -r requirements-dev.txt
       - run: pytest -v
+      - name: Dependency security audit (advisory)
+        continue-on-error: true
+        run: |
+          pip install pip-audit
+          pip-audit -r requirements.txt
 
   frontend-build:
     runs-on: ubuntu-latest
