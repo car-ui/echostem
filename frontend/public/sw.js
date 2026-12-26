@@ -1,4 +1,4 @@
-const CACHE_NAME = 'echostem-v4';
+const CACHE_NAME = 'echostem-v5';
 const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg'];
 
 self.addEventListener('install', (event) => {
@@ -61,12 +61,15 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Cache-first runtime caching for static assets, lazy SRE chunk, and SRE mathmaps
+  const isRuntimeCacheable =
+    url.pathname.startsWith('/assets/') || url.pathname.startsWith('/sre-mathmaps/');
   event.respondWith(
     caches.match(event.request).then(
       (cached) =>
         cached ||
         fetch(event.request).then((res) => {
-          if (res.ok) {
+          if (res.ok && (isRuntimeCacheable || !isApi)) {
             const clone = res.clone();
             caches.open(CACHE_NAME).then((c) => c.put(event.request, clone));
           }

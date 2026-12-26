@@ -68,14 +68,27 @@ class PackStore:
                 el = validate_stem_element(adapter.validate_python(item["element"]))
                 loaded[(sid, el.id)] = el
             self._temp_elements = loaded
-        except Exception:
-            pass
+        except Exception as exc:
+            import logging
+            logger = logging.getLogger(__name__)
+            backup = p.with_suffix(".json.bak")
+            try:
+                os.replace(p, backup)
+                logger.warning("Corrupt temp store %s backed up to %s (%s)", p.name, backup.name, type(exc).__name__)
+            except OSError:
+                logger.warning("Corrupt temp store %s could not be backed up (%s)", p.name, type(exc).__name__)
+            self._temp_elements = {}
 
     def register_temp_element(self, element: StemElement, session_id: str = "default") -> None:
-        """Store a session-scoped compiled element (bounded FIFO, persisted) for canonical tutor lookup."""
+        """Store a session-scoped compiled element (max 10/session, 200 global, persisted) for canonical tutor lookup."""
         sid = (session_id or "default").strip()[:64] or "default"
         with self._lock:
-            if len(self._temp_elements) >= 100:
+            # Per-session cap prevents one busy session from evicting another learner's elements
+            session_keys = [k for k in self._temp_elements if k[0] == sid]
+            while len(session_keys) >= 10:
+                oldest_sid_key = session_keys.pop(0)
+                del self._temp_elements[oldest_sid_key]
+            if len(self._temp_elements) >= 200:
                 oldest = next(iter(self._temp_elements))
                 del self._temp_elements[oldest]
             self._temp_elements[(sid, element.id)] = validate_stem_element(element.model_copy(deep=True))

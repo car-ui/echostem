@@ -13,6 +13,21 @@ interface SreLike {
 // Serialize SRE calls because speech-rule-engine maintains one global locale state
 let queue: Promise<unknown> = Promise.resolve();
 let srePromise: Promise<SreLike | null> | null = null;
+const mathmapCache = new Map<string, string>();
+
+// Load mathmaps locally from /sre-mathmaps/ (cached in memory + SW runtime cache)
+// so Nemeth Braille and ClearSpeak work offline with zero CDN requests.
+function localMathmapLoader(locale: string): Promise<string> {
+  const cached = mathmapCache.get(locale);
+  if (cached) return Promise.resolve(cached);
+  return fetch(`/sre-mathmaps/${locale}.json`).then((res) => {
+    if (!res.ok) throw new Error(`HTTP ${res.status} loading mathmap ${locale}`);
+    return res.text().then((txt) => {
+      mathmapCache.set(locale, txt);
+      return txt;
+    });
+  });
+}
 
 async function loadSre(): Promise<SreLike | null> {
   if (!srePromise) {
@@ -40,13 +55,12 @@ export function generateMathA11y(
     const sre = await loadSre();
     if (!sre || !mathml.trim()) return null;
     try {
-      const jsonPath = '/sre-mathmaps';
       await sre.setupEngine({
         domain: 'clearspeak',
         locale: language === 'hi' ? 'hi' : 'en',
         modality: 'speech',
-        json: jsonPath,
-        mode: 'async',
+        mode: 'http',
+        custom: localMathmapLoader,
       });
       const clearspeak = sre.toSpeech(mathml).trim();
 
@@ -54,13 +68,14 @@ export function generateMathA11y(
         domain: 'default',
         locale: 'nemeth',
         modality: 'braille',
-        json: jsonPath,
-        mode: 'async',
+        mode: 'http',
+        custom: localMathmapLoader,
       });
       const nemeth = sre.toSpeech(mathml).trim();
 
       return clearspeak || nemeth ? { nemeth, clearspeak } : null;
-    } catch {
+    } catch (err) {
+      console.warn('SRE mathA11y unavailable:', err);
       return null;
     }
   });

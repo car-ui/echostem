@@ -458,7 +458,7 @@ export const DiagramExplorer: React.FC<Props> = ({
           <section className="card stack" aria-label={hi ? 'इंटरएक्टिव परिपथ परीक्षण' : 'Interactive what-if circuit check'}>
             <div className="row-between" style={{ alignItems: 'center', flexWrap: 'wrap', gap: '.5rem' }}>
               <div>
-                <p className="eyebrow">{hi ? 'क्या होगा यदि… (12 V पार्श्वक्रम)' : 'What-if circuit lab (12 V parallel)'}</p>
+                <p className="eyebrow">{hi ? 'क्या होगा यदि… (चित्र 11.7 · 12 V पार्श्वक्रम मॉडल)' : 'What-if circuit lab (Fig 11.7 · 12 V parallel model)'}</p>
                 <p className="meta" aria-live="polite" style={{ marginTop: '.2rem' }}>
                   {hi
                     ? `कुल धारा I = ${total.toFixed(2)} A · तुल्य प्रतिरोध Rp = ${rp} · R1: ${i1.toFixed(2)} A · R2: ${i2.toFixed(2)} A · R3: ${i3.toFixed(2)} A`

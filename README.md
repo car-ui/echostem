@@ -49,7 +49,7 @@ When assistive technology encounters a circuit diagram, coordinate plot, or mult
 
 ## Evidence
 
-- **Automated tests:** Backend `pytest -v` (`45` tests covering API contracts, auth `403` + placeholder rejection, rate limits `429` including compile `429` propagation, oversized history `422`, AST-safe SymPy security including negative/nested-exponentiation DoS + trig/log/fractional powers, `MISSING_PM_BRANCH`, `CIRCUIT_OPEN_LOOP` & `PLOT_SPARSE_RANGE` checks, unique server IDs + session-scoped temp store, `PATCH /api/packs/{id}/elements/{el_id}` educator review, 30-question EN/HI tutor suite + refusals + live citation grounding check, huge-page PDF clamping, compiler `"none"` abstention, overlay persistence, gold-vs-gold & semantic-conflict eval scoring, and NCERT content checks) + frontend `npx tsc --noEmit && npm run build && npm test` (including `temml` LaTeX → MathML, `precache-manifest.json` offline asset precaching, and 6 smoke tests).
+- **Automated tests:** Backend `pytest -v` (`48` tests covering API contracts, auth `403` + placeholder rejection, rate limits `429` including compile `429` propagation, oversized history `422`, AST-safe SymPy security including negative/nested-exponentiation DoS + trig/log/fractional powers, `MISSING_PM_BRANCH`, `CIRCUIT_OPEN_LOOP` & `PLOT_SPARSE_RANGE` checks, unique server IDs + per-session temp store caps + corrupt-file backup, `overlays_writable` health check, `PATCH /api/packs/{id}/elements/{el_id}` educator review, 30-question EN/HI tutor suite + refusals + live citation grounding check, huge-page PDF clamping, compiler `"none"` abstention, overlay persistence, gold-vs-gold & semantic-conflict eval scoring, and NCERT content checks) + frontend `npx tsc --noEmit && npm run build && npm test` (including `temml` LaTeX → MathML, local offline-ready `speech-rule-engine` Nemeth Braille & EN/HI ClearSpeak, `precache-manifest.json` excluding lazy `sre-*.js`, and 6 smoke tests).
 - **Compiler evaluation harness (honest full metrics, 3× repeats + abstention):** Reproducible scorer (`scorer_version: 2.1`) in [eval/run.py](eval/run.py) ([methodology](eval/README.md) · [figure fetch script](eval/fetch_figures.py) · [auto-generated results](eval/RESULTS.md) · [raw predictions JSON](eval/results/eval_20261223T083607Z.json)). Evaluated live (`gemini:gemini-2.5-flash` with `gemini-3.5-flash-lite` fallback on transient spikes) across **21 audited NCERT cases × 3 repeats = 63 runs** on the fixed, visually verified crops:
 
   | Modality | Runs | Mean Latency | Mean (Min–Max Range) — All Metrics Reported |
@@ -161,7 +161,7 @@ Open **`http://localhost:5173`** (or run `.\start_dev.ps1` from the repo root on
 
 ### 3. Tests & Type-Checks
 ```powershell
-# Backend (45 automated tests)
+# Backend (48 automated tests)
 cd backend
 .\.venv\Scripts\pip install -r requirements-dev.txt
 .\.venv\Scripts\pytest.exe -v

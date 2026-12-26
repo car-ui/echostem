@@ -9,7 +9,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from app.config import AUDIO_CACHE_DIR, BENCHMARKS_DIR, settings
+from app.config import AUDIO_CACHE_DIR, BENCHMARKS_DIR, PACK_OVERLAYS_DIR, settings
 from app.routers import audit, compile as compile_router, packs, tts, tutor
 from app.services.llm_provider import llm_provider
 
@@ -69,14 +69,17 @@ async def health_check() -> dict[str, object]:
     packs_list = pack_store.list_packs()
     audio_ok = _is_dir_writable(AUDIO_CACHE_DIR)
     bench_ok = _is_dir_writable(BENCHMARKS_DIR)
+    overlays_ok = _is_dir_writable(PACK_OVERLAYS_DIR)
+    all_ok = audio_ok and bench_ok and overlays_ok
     return {
-        "status": "ok" if (audio_ok and bench_ok) else "degraded",
+        "status": "ok" if all_ok else "degraded",
         "service": "EchoSTEM",
         "version": "1.0.0",
         "llm_provider": llm_provider.active_provider_name(),
         "packs_loaded": len(packs_list),
-        "storage_ok": audio_ok and bench_ok,
+        "storage_ok": all_ok,
         "audio_cache_writable": audio_ok,
         "benchmarks_writable": bench_ok,
+        "overlays_writable": overlays_ok,
         "confidence_threshold": settings.confidence_review_threshold,
     }

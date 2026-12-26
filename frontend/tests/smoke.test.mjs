@@ -66,8 +66,12 @@ test('accessibility structure: one h1 per view and separate file/photo inputs', 
   assert.match(compiler, /className="sr-only"/);
   assert.match(diag, /role="group"/);
   const sw = fs.readFileSync(path.join(ROOT, 'public', 'sw.js'), 'utf-8');
-  assert.match(sw, /if \(res\.ok\)/);
+  assert.match(sw, /if \(res\.ok/);
   assert.match(sw, /caches\.match\('\/index\.html'\)/);
+  assert.match(sw, /echostem-v5/);
+  assert.match(sw, /sre-mathmaps/);
+  const precache = JSON.parse(fs.readFileSync(path.join(ROOT, 'dist', 'precache-manifest.json'), 'utf-8'));
+  assert.equal(precache.some((a) => /\/sre-.*\.js$/.test(a)), false, 'lazy SRE chunk must not bloat eager install precache');
   const mathA11y = fs.readFileSync(path.join(ROOT, 'src', 'utils', 'mathA11y.ts'), 'utf-8');
   assert.match(mathA11y, /import\('speech-rule-engine'\)/);
   assert.ok(fs.existsSync(path.join(ROOT, 'public', 'sre-mathmaps', 'nemeth.json')));

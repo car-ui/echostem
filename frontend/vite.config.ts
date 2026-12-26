@@ -13,7 +13,7 @@ function precacheManifestPlugin(): Plugin {
       if (!fs.existsSync(assetsDir)) return;
       const files = fs
         .readdirSync(assetsDir)
-        .filter((f) => /\.(js|css|woff2?|svg)$/.test(f))
+        .filter((f) => /\.(js|css|woff2?|svg)$/.test(f) && !/^sre-.*\.js$/.test(f))
         .map((f) => `/assets/${f}`);
       fs.writeFileSync(path.join(distDir, 'precache-manifest.json'), JSON.stringify(files, null, 2));
     },
