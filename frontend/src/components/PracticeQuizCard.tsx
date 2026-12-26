@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { speechEngine } from '../audio/speechEngine';
 import type { LanguageCode, QuizQuestion } from '../types/stem';
 
@@ -12,6 +12,7 @@ export const PracticeQuizCard: React.FC<Props> = ({ questions, language, onAnnou
   const [selected, setSelected] = useState<Record<string, string>>({});
   const [checked, setChecked] = useState<Record<string, boolean>>({});
   const [attempts, setAttempts] = useState<Record<string, number>>({});
+  const readCancelRef = useRef(0);
   if (questions.length === 0) return null;
   const hi = language === 'hi';
 
@@ -34,27 +35,69 @@ export const PracticeQuizCard: React.FC<Props> = ({ questions, language, onAnnou
         return (
           <fieldset key={q.id} className="q">
             <legend>{idx + 1}. {q.prompt[language]}</legend>
-            {q.options.map((o) => (
-              <label key={o.id} className="opt">
-                <input
-                  type="radio"
-                  name={`practice-${q.id}`}
-                  checked={chosen === o.id}
-                  onChange={() => {
-                    setSelected((s) => ({ ...s, [q.id]: o.id }));
-                    setChecked((c) => ({ ...c, [q.id]: false }));
-                  }}
-                />
-                <span>{o.text[language]}</span>
-              </label>
-            ))}
+            {q.options.map((o, oIdx) => {
+              const letter = String.fromCharCode(65 + oIdx);
+              return (
+                <label key={o.id} className="opt">
+                  <input
+                    type="radio"
+                    name={`practice-${q.id}`}
+                    checked={chosen === o.id}
+                    onChange={() => {
+                      setSelected((s) => ({ ...s, [q.id]: o.id }));
+                      setChecked((c) => ({ ...c, [q.id]: false }));
+                      const spoken = hi
+                        ? `विकल्प ${letter} चुना गया: ${o.text.hi}`
+                        : `Selected option ${letter}: ${o.text.en}`;
+                      onAnnounce(spoken);
+                    }}
+                  />
+                  <span><strong>{letter}.</strong> {o.text[language]}</span>
+                </label>
+              );
+            })}
             <div className="row" style={{ marginTop: '.5rem' }}>
               <button
                 type="button"
                 className="btn btn-sm"
-                onClick={() => speechEngine.speak(`${q.prompt[language]} ${q.options.map((o) => o.text[language]).join('. ')}`, language, 0.5)}
+                onClick={async () => {
+                  const runId = ++readCancelRef.current;
+                  speechEngine.stop();
+                  const qText = hi ? `प्रश्न ${idx + 1}: ${q.prompt.hi}` : `Question ${idx + 1}: ${q.prompt.en}`;
+                  const optTexts = q.options.map((o, oIdx) => {
+                    const letter = String.fromCharCode(65 + oIdx);
+                    return hi ? `विकल्प ${letter}: ${o.text.hi}` : `Option ${letter}: ${o.text.en}`;
+                  });
+                  const full = hi
+                    ? `${qText} ... विकल्प सुनें: ${optTexts.join('. ... ')}.`
+                    : `${qText} ... Options: ${optTexts.join('. ... ')}.`;
+                  onAnnounce(full);
+                  if (speechEngine.enabled) {
+                    await speechEngine.speak(qText, language, 0.5);
+                    if (readCancelRef.current !== runId) return;
+                    await new Promise((r) => window.setTimeout(r, 450));
+                    if (readCancelRef.current !== runId) return;
+                    await speechEngine.speak(hi ? 'विकल्प।' : 'Options.', language, 0.5);
+                    for (const line of optTexts) {
+                      if (readCancelRef.current !== runId) return;
+                      await new Promise((r) => window.setTimeout(r, 350));
+                      if (readCancelRef.current !== runId) return;
+                      await speechEngine.speak(line, language, 0.5);
+                    }
+                  }
+                }}
               >
                 {hi ? 'प्रश्न सुनें' : 'Read question'}
+              </button>
+              <button
+                type="button"
+                className="btn btn-sm btn-quiet"
+                onClick={() => {
+                  readCancelRef.current++;
+                  speechEngine.stop();
+                }}
+              >
+                {hi ? 'रोकें' : 'Stop'}
               </button>
               <button
                 type="button"
