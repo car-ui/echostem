@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { SlidersHorizontal, VolumeX } from 'lucide-react';
 import { fetchChapterPacks, fetchHealth, updateDiagramEdge, verifyNodeLabel, verifyStemElement } from './api/client';
-import { speechEngine } from './audio/speechEngine';
+import { normalizeMathForSpeech, speechEngine } from './audio/speechEngine';
 import { spatialAudio } from './audio/spatialAudioEngine';
 import { saveSingleCachedPack } from './storage/offlineStore';
 import { AuditBenchmarkLab } from './components/AuditBenchmarkLab';
@@ -342,7 +342,7 @@ export function App() {
     <>
       <a href="#main" className="skip-link">{t(language, 'skip')}</a>
       <div role="status" aria-live={voiceMode === 'screen_reader' ? 'polite' : 'off'} aria-atomic="true" className="sr-only">
-        {caption}
+        {normalizeMathForSpeech(caption, language)}
       </div>
 
       <header className="topbar">

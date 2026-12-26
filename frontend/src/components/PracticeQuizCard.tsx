@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { speechEngine } from '../audio/speechEngine';
+import { normalizeMathForSpeech, speechEngine } from '../audio/speechEngine';
 import type { LanguageCode, QuizQuestion } from '../types/stem';
 
 interface Props {
@@ -34,14 +34,22 @@ export const PracticeQuizCard: React.FC<Props> = ({ questions, language, onAnnou
         const isCorrect = chosen === q.correct_option_id;
         return (
           <fieldset key={q.id} className="q">
-            <legend>{idx + 1}. {q.prompt[language]}</legend>
+            <legend>
+              <span aria-hidden="true">{idx + 1}. {q.prompt[language]}</span>
+              <span className="sr-only">{normalizeMathForSpeech(`${idx + 1}. ${q.prompt[language]}`, language)}</span>
+            </legend>
             {q.options.map((o, oIdx) => {
               const letter = String.fromCharCode(65 + oIdx);
+              const spokenOpt = normalizeMathForSpeech(
+                hi ? `विकल्प ${letter}: ${o.text.hi}` : `Option ${letter}: ${o.text.en}`,
+                language
+              );
               return (
                 <label key={o.id} className="opt">
                   <input
                     type="radio"
                     name={`practice-${q.id}`}
+                    aria-label={spokenOpt}
                     checked={chosen === o.id}
                     onChange={() => {
                       setSelected((s) => ({ ...s, [q.id]: o.id }));
@@ -52,7 +60,7 @@ export const PracticeQuizCard: React.FC<Props> = ({ questions, language, onAnnou
                       onAnnounce(spoken);
                     }}
                   />
-                  <span><strong>{letter}.</strong> {o.text[language]}</span>
+                  <span aria-hidden="true"><strong>{letter}.</strong> {o.text[language]}</span>
                 </label>
               );
             })}
