@@ -87,7 +87,7 @@ export const LandingPage: React.FC<Props> = ({
           </div>
 
           <div className="demo-stage-body">
-            <svg viewBox="0 0 100 84" style={{ width: '100%', height: 'auto', display: 'block' }} role="img" aria-label="Interactive parallel circuit preview">
+            <svg viewBox="0 0 100 84" style={{ width: '100%', height: 'auto', display: 'block' }} role="group" aria-label="Interactive parallel circuit preview">
               <line x1="14" y1="60" x2="36" y2="38" stroke="var(--line-strong)" strokeWidth="0.7" />
               <line x1="36" y1="38" x2="62" y2="21" stroke="var(--line-strong)" strokeWidth="0.7" />
               <line x1="36" y1="38" x2="62" y2="55" stroke="var(--line-strong)" strokeWidth="0.7" />
