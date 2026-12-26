@@ -131,7 +131,7 @@ export const AuditBenchmarkLab: React.FC<Props> = ({ packs, language, adminToken
   const quizPacks = packs.filter((p) => p.quiz_questions.length > 0);
 
   return (
-    <div className="stack" style={{ maxWidth: '62rem' }}>
+    <div className="stack">
       <header>
         <p className="eyebrow">{hi ? 'प्रमाण' : 'Evidence'}</p>
         <h1 style={{ fontSize: '1.75rem' }}>
@@ -153,8 +153,18 @@ export const AuditBenchmarkLab: React.FC<Props> = ({ packs, language, adminToken
             ? 'एक NCERT अध्याय PDF अपलोड करें। हम बिना /Alt टैग वाले चित्र और संभावित गणित-पठन विसंगतियाँ गिनते हैं (यह स्क्रीन-रीडर प्रॉक्सी जाँच है)।'
             : 'Upload an NCERT chapter PDF. Counts untagged figures and math-pattern anomalies as a triage proxy before per-page compilation.'}
         </p>
-        <form className="row" onSubmit={runAudit}>
-          <input type="file" accept=".pdf" aria-label={hi ? 'NCERT अध्याय PDF' : 'NCERT chapter PDF'} onChange={(e) => setPdf(e.target.files?.[0] || null)} />
+        <form className="dropzone row" style={{ justifyContent: 'space-between', alignItems: 'center' }} onSubmit={runAudit}>
+          <div className="row" style={{ gap: '.6rem' }}>
+            <label className="btn btn-sm file-btn" style={{ cursor: 'pointer' }}>
+              {hi ? 'PDF चुनें' : 'Choose PDF'}
+              <input type="file" accept=".pdf" className="sr-only" aria-label={hi ? 'NCERT अध्याय PDF' : 'NCERT chapter PDF'} onChange={(e) => setPdf(e.target.files?.[0] || null)} />
+            </label>
+            {pdf ? (
+              <span className="file-pill">{pdf.name} · {Math.max(1, Math.round(pdf.size / 1024))} KB</span>
+            ) : (
+              <span className="meta" style={{ fontSize: '.84rem' }}>{hi ? 'कोई PDF नहीं चुनी गई' : 'No PDF selected'}</span>
+            )}
+          </div>
           <button type="submit" className="btn btn-primary" disabled={!pdf || auditing}>
             {auditing ? (hi ? 'जाँच हो रही है…' : 'Auditing…') : hi ? 'PDF ऑडिट करें' : 'Audit this PDF'}
           </button>

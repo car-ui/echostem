@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Camera, FileUp, Info } from 'lucide-react';
 import { compileUploadFile, saveCompiledElementToLibrary } from '../api/client';
 import type { ChapterPack, CompileResponse, LanguageCode, StemElement } from '../types/stem';
 
@@ -66,7 +67,7 @@ export const CompilerStudio: React.FC<Props> = ({ language, adminToken, onOpenCo
   };
 
   return (
-    <div className="stack" style={{ maxWidth: '62rem' }}>
+    <div className="stack">
       <header>
         <p className="eyebrow">{hi ? 'पृष्ठ संकलित करें' : 'Compile a page'}</p>
         <h1 style={{ fontSize: '1.75rem' }}>
@@ -79,44 +80,72 @@ export const CompilerStudio: React.FC<Props> = ({ language, adminToken, onOpenCo
         </p>
       </header>
 
-      <form className="card row" style={{ alignItems: 'flex-end' }} onSubmit={submit}>
-        <div className="field" style={{ flex: '1 1 18rem' }}>
-          <span>{hi ? 'फ़ाइल (.pdf, .png, .jpg, .webp)' : 'File (.pdf, .png, .jpg, .webp)'}</span>
-          <div className="row" style={{ gap: '.5rem' }}>
-            <label className="btn btn-sm file-btn" style={{ cursor: 'pointer' }}>
-              {hi ? 'PDF या चित्र चुनें' : 'Choose file'}
-              <input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] || null)} />
+      <form className="card stack" onSubmit={submit}>
+        <div className="dropzone">
+          <div className="row-between" style={{ alignItems: 'center', gap: '.75rem', flexWrap: 'wrap' }}>
+            <div>
+              <p className="eyebrow">{hi ? 'फ़ाइल (.pdf, .png, .jpg, .webp)' : 'File (.pdf, .png, .jpg, .webp)'}</p>
+              <p className="meta" style={{ marginTop: '.15rem', fontSize: '.84rem' }}>
+                {hi ? 'एक NCERT पृष्ठ चुनें या आरेख की फ़ोटो लें।' : 'Pick one NCERT page or take a photo of a diagram.'}
+              </p>
+            </div>
+            <div className="row" style={{ gap: '.5rem' }}>
+              <label className="btn btn-sm file-btn" style={{ cursor: 'pointer' }}>
+                <FileUp size={14} aria-hidden="true" />
+                {hi ? 'PDF या चित्र चुनें' : 'Choose file'}
+                <input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] || null)} />
+              </label>
+              <label className="btn btn-sm file-btn" style={{ cursor: 'pointer' }}>
+                <Camera size={14} aria-hidden="true" />
+                {hi ? 'फ़ोटो खींचें' : 'Take photo'}
+                <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] || null)} />
+              </label>
+            </div>
+          </div>
+          {file && (
+            <div style={{ marginTop: '.65rem' }}>
+              <span className="file-pill">{file.name} · {Math.max(1, Math.round(file.size / 1024))} KB</span>
+            </div>
+          )}
+        </div>
+        <div className="row" style={{ alignItems: 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap', gap: '.85rem' }}>
+          <div className="row" style={{ alignItems: 'flex-end', gap: '.75rem' }}>
+            <label className="field">
+              {hi ? 'पृष्ठ' : 'Page'}
+              <input type="number" min={1} value={page} style={{ width: '5.5rem' }} onChange={(e) => setPage(Math.max(1, Number(e.target.value) || 1))} />
             </label>
-            <label className="btn btn-sm file-btn" style={{ cursor: 'pointer' }}>
-              {hi ? 'फ़ोटो खींचें' : 'Take photo'}
-              <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] || null)} />
+            <label className="field">
+              {hi ? 'प्रकार' : 'Looking for'}
+              <select value={target} onChange={(e) => setTarget(e.target.value as typeof target)}>
+                <option value="auto">{hi ? 'स्वतः पहचानें' : 'Let EchoSTEM decide'}</option>
+                <option value="diagram_graph">{hi ? 'आरेख (Diagram)' : 'A diagram'}</option>
+                <option value="plot_series">{hi ? 'ग्राफ (Plot)' : 'A graph'}</option>
+                <option value="equation_tree">{hi ? 'समीकरण (Equation)' : 'An equation'}</option>
+              </select>
             </label>
-            {file && <span className="meta" style={{ fontSize: '.82rem' }}>{file.name}</span>}
+          </div>
+          <div className="row" style={{ gap: '.85rem', alignItems: 'center' }}>
+            <label className="meta" style={{ display: 'inline-flex', alignItems: 'center', gap: '.4rem', fontSize: '.84rem', cursor: 'pointer' }}>
+              <input type="checkbox" checked={enableCritique} onChange={(e) => setEnableCritique(e.target.checked)} />
+              {hi ? 'दूसरी-बार AI जाँच चलाएँ (अधिक सटीकता, थोड़ा धीमा)' : 'Second-pass AI critique'}
+            </label>
+            <button type="submit" className="btn btn-primary" disabled={!file || loading}>
+              {loading ? (hi ? 'संकलन (~6–10 सेकंड)…' : 'Compiling (~6–10s)…') : hi ? 'संकलित करें' : 'Compile'}
+            </button>
           </div>
         </div>
-        <label className="field">
-          {hi ? 'पृष्ठ' : 'Page'}
-          <input type="number" min={1} value={page} style={{ width: '5.5rem' }} onChange={(e) => setPage(Math.max(1, Number(e.target.value) || 1))} />
-        </label>
-        <label className="field">
-          {hi ? 'प्रकार' : 'Looking for'}
-          <select value={target} onChange={(e) => setTarget(e.target.value as typeof target)}>
-            <option value="auto">{hi ? 'स्वतः पहचानें' : 'Let EchoSTEM decide'}</option>
-            <option value="diagram_graph">{hi ? 'आरेख (Diagram)' : 'A diagram'}</option>
-            <option value="plot_series">{hi ? 'ग्राफ (Plot)' : 'A graph'}</option>
-            <option value="equation_tree">{hi ? 'समीकरण (Equation)' : 'An equation'}</option>
-          </select>
-        </label>
-        <label className="meta" style={{ display: 'inline-flex', alignItems: 'center', gap: '.4rem', fontSize: '.84rem', cursor: 'pointer' }}>
-          <input type="checkbox" checked={enableCritique} onChange={(e) => setEnableCritique(e.target.checked)} />
-          {hi ? 'दूसरी-बार AI जाँच चलाएँ (अधिक सटीकता, थोड़ा धीमा)' : 'Second-pass AI critique (flags missing/wrong parts)'}
-        </label>
-        <button type="submit" className="btn btn-primary" disabled={!file || loading}>
-          {loading ? (hi ? 'संकलन (~6–10 सेकंड)…' : 'Compiling (~6–10s)…') : hi ? 'संकलित करें' : 'Compile'}
-        </button>
       </form>
 
-      {error && <p role="alert" className="note note-danger">{error}</p>}
+      {error && (
+        <p
+          role="alert"
+          className={error.toLowerCase().startsWith('abstained:') ? 'note note-warn' : 'note note-danger'}
+          style={{ display: 'flex', alignItems: 'flex-start', gap: '.55rem' }}
+        >
+          <Info size={16} aria-hidden="true" style={{ flexShrink: 0, marginTop: '.18rem' }} />
+          <span>{error}</span>
+        </p>
+      )}
 
       {result && (
         <section className="stack" aria-label={hi ? 'संकलन परिणाम' : 'Compilation result'}>

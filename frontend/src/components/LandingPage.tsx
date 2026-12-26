@@ -72,6 +72,20 @@ export const LandingPage: React.FC<Props> = ({
               {hi ? 'पृष्ठ संकलित करें' : 'Compile a page'}
             </button>
           </div>
+          <div className="hero-proof" aria-label={hi ? 'मुख्य तकनीकी आँकड़े' : 'Key engineering facts'}>
+            <div className="hero-proof-item">
+              <strong>48 + 6</strong>
+              <span>{hi ? 'स्वचालित परीक्षण पास' : 'Automated tests passing'}</span>
+            </div>
+            <div className="hero-proof-item">
+              <strong>106 kB</strong>
+              <span>{hi ? 'ऑफ़लाइन-तैयार प्रारंभिक ऐप' : 'Gzipped initial app'}</span>
+            </div>
+            <div className="hero-proof-item">
+              <strong>EN · हिं</strong>
+              <span>{hi ? 'MathML + नेमेथ ब्रेल' : 'MathML + Nemeth Braille'}</span>
+            </div>
+          </div>
         </div>
 
         {/* Interactive Stereo Sound Sample */}
@@ -114,7 +128,7 @@ export const LandingPage: React.FC<Props> = ({
                     }}
                     style={{ cursor: 'pointer', outline: 'none' }}
                   >
-                    {isOn && <circle cx={n.x * 100} cy={cy} r="7.5" fill="none" stroke="var(--accent)" strokeWidth="0.6" opacity="0.5" />}
+                    {isOn && <circle className="pulse-ring" cx={n.x * 100} cy={cy} r="7.8" fill="none" stroke="var(--accent)" strokeWidth="0.65" opacity="0.55" />}
                     <circle
                       cx={n.x * 100}
                       cy={cy}
@@ -163,30 +177,39 @@ export const LandingPage: React.FC<Props> = ({
         <h2 id="mod-h">{hi ? 'फ्लैट ऑल्ट-टेक्स्ट से आगे' : 'Structure you can navigate, not just longer alt text'}</h2>
         <div className="modality-grid">
           <div className="modality-item">
-            <div className="modality-icon"><GitBranch size={18} aria-hidden="true" /></div>
+            <div className="modality-top">
+              <div className="modality-icon"><GitBranch size={18} aria-hidden="true" /></div>
+              <span className="modality-num">01</span>
+            </div>
             <h3>{hi ? 'आरेख सीन ग्राफ' : 'Diagram scene graphs'}</h3>
             <p className="meta">
               {hi
                 ? 'विद्युत परिपथ, हृदय कक्ष और नेफ्रॉन अवलोकन बाएँ-से-दाएँ स्टीरियो या मोनो मौखिक दिशा के साथ खुलते हैं।'
-                : 'Step node by node through circuits and biology pathways with stereo panning, verbal direction cues, and typed relations.'}
+                : 'Step node by node through circuits and biology pathways with stereo panning, live what-if circuit lab, and typed relations.'}
             </p>
           </div>
           <div className="modality-item">
-            <div className="modality-icon"><Activity size={18} aria-hidden="true" /></div>
+            <div className="modality-top">
+              <div className="modality-icon"><Activity size={18} aria-hidden="true" /></div>
+              <span className="modality-num">02</span>
+            </div>
             <h3>{hi ? 'पिच-ध्वनि वाले ग्राफ' : 'Pitch-sonified plots'}</h3>
             <p className="meta">
               {hi
                 ? '220 Hz से 880 Hz तक बदलते स्वर से वक्र का आकार सुनें। शून्यक और शीर्ष अलग ध्वनि चिह्न देते हैं।'
-                : 'Hear 2D curves rise and fall across two octaves (220–880 Hz), with distinct chimes on roots and turning points.'}
+                : 'Hear 2D curves across two octaves (220–880 Hz), with negative-y hush noise, [ / ] min-max jumps, and Unicode Braille.'}
             </p>
           </div>
           <div className="modality-item">
-            <div className="modality-icon"><SlidersHorizontal size={18} aria-hidden="true" /></div>
+            <div className="modality-top">
+              <div className="modality-icon"><SlidersHorizontal size={18} aria-hidden="true" /></div>
+              <span className="modality-num">03</span>
+            </div>
             <h3>{hi ? 'समीकरण ट्री और ट्यूटर' : 'Equation trees & bilingual tutor'}</h3>
             <p className="meta">
               {hi
                 ? 'अंश, हर और विविक्तकर के भीतर जाएँ। Space दबाकर चुने हुए पद पर हिंदी या अंग्रेज़ी में प्रश्न पूछें।'
-                : 'Drill inside numerators, denominators, and discriminants. Press Space for a node-focused Hindi or English tutor.'}
+                : 'Native MathML, auto-generated Nemeth Braille & ClearSpeak, drillable AST trees, and a focused Hindi / English tutor.'}
             </p>
           </div>
         </div>
@@ -221,7 +244,7 @@ export const LandingPage: React.FC<Props> = ({
 
       {/* Trust & Limitations Band */}
       <section className="landing-band">
-        <div className="trust-split">
+        <div className="trust-card trust-split">
           <div>
             <p className="eyebrow" style={{ display: 'inline-flex', alignItems: 'center', gap: '.4rem', marginBottom: '.6rem' }}>
               <ShieldCheck size={14} aria-hidden="true" />
@@ -234,7 +257,7 @@ export const LandingPage: React.FC<Props> = ({
                 : 'Structural checks (Pydantic, NetworkX, SymPy parsing) catch broken shapes and syntax, not visual misreads. Low-confidence labels trigger an audible caution and inline educator editing.'}
             </p>
           </div>
-          <div className="row" style={{ justifyContent: 'flex-end' }}>
+          <div className="row trust-actions">
             <button type="button" className="btn" onClick={onGoAudit}>
               {hi ? 'प्रमाण व ट्राइएज देखें' : 'PDF triage & evaluation'}
             </button>
