@@ -503,8 +503,7 @@ pre.code { font-family: var(--mono); font-size: .78rem; background: var(--surfac
 /* ---------- Explorer Studio Layout ---------- */
 .explore { display: grid; grid-template-columns: clamp(220px, 18vw, 272px) minmax(0, 1fr); gap: clamp(1.25rem, 2.2vw, 2.25rem); align-items: start; }
 @media (max-width: 960px) { .explore { grid-template-columns: 1fr; gap: 1.25rem; } .toc { position: static !important; } }
-.explore-lower { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 1.25rem; align-items: start; }
-@media (max-width: 1120px) { .explore-lower { grid-template-columns: 1fr; } }
+.explore-lower { display: grid; grid-template-columns: 1fr; gap: 1.5rem; }
 .toc { position: sticky; top: 5rem; }
 .toc h2 { font-size: .71rem; font-family: var(--sans); text-transform: uppercase; letter-spacing: .09em; color: var(--muted); font-weight: 600; margin-bottom: .75rem; }
 .toc ol { list-style: none; margin: 0; padding: 0; }
@@ -519,7 +518,7 @@ pre.code { font-family: var(--mono); font-size: .78rem; background: var(--surfac
 .figure-head h1, .figure-head h2 { font-size: clamp(1.75rem, 2.8vw, 2.25rem); letter-spacing: -0.014em; line-height: 1.24; margin-top: .32rem; }
 .stage { background: var(--surface); border: 1px solid var(--line-strong); border-radius: 16px; overflow: hidden; box-shadow: var(--shadow-md); }
 .stage-canvas {
-  position: relative; height: clamp(320px, 52vh, 520px);
+  position: relative; height: clamp(360px, 60vh, 640px);
   background-color: var(--surface);
   background-image: radial-gradient(color-mix(in srgb, var(--ink) 6.5%, transparent) 1px, transparent 1px);
   background-size: 20px 20px;

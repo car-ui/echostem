@@ -350,9 +350,9 @@ export const DiagramExplorer: React.FC<Props> = ({
               <p style={{ opacity: 0.85 }}>{active.label[language]} · {index + 1}/{graph.nodes.length}</p>
             </div>
           ) : (
-            <svg viewBox="-6 -9 112 120" role="group" aria-label={graph.static_alt_text[language]}>
+            <svg viewBox="-10 -10 170 124" role="group" aria-label={graph.static_alt_text[language]}>
               <defs>
-                <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto">
+                <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto">
                   <path d="M0 0L10 5L0 10z" fill="currentColor" />
                 </marker>
               </defs>
@@ -365,9 +365,9 @@ export const DiagramExplorer: React.FC<Props> = ({
                   <line
                     key={i}
                     className={`svg-edge${on ? ' on' : ''}`}
-                    x1={a.x * 100}
+                    x1={a.x * 150}
                     y1={a.y * 100}
-                    x2={b.x * 100}
+                    x2={b.x * 150}
                     y2={b.y * 100}
                     strokeDasharray={isNonFlow ? '2 1.5' : undefined}
                     style={{ color: on ? 'var(--accent)' : 'var(--line-strong)' }}
@@ -378,13 +378,15 @@ export const DiagramExplorer: React.FC<Props> = ({
               })}
               {graph.nodes.map((n) => {
                 const on = n.id === active.id;
+                const cx = n.x * 150;
+                const cy = n.y * 100;
                 const yPos =
                   n.y < 0.14
-                    ? n.y * 100 - 5.2
+                    ? cy - 5.4
                     : n.y > 0.78
-                    ? (n.x < 0.25 ? n.y * 100 + 7.2 : n.y * 100 - 5.4)
-                    : n.y * 100 - 5.2;
-                const xPos = n.y > 0.78 && n.x < 0.25 ? Math.max(10, n.x * 100) : Math.max(12, Math.min(88, n.x * 100));
+                    ? (n.x < 0.25 ? cy + 7.4 : cy - 5.4)
+                    : cy - 5.4;
+                const xPos = n.y > 0.78 && n.x < 0.25 ? Math.max(12, cx) : Math.max(12, Math.min(138, cx));
                 return (
                   <g
                     key={n.id}
@@ -401,8 +403,8 @@ export const DiagramExplorer: React.FC<Props> = ({
                     }}
                     style={{ cursor: 'pointer', outline: 'none' }}
                   >
-                    {on && <circle className="svg-ring pulse-ring" cx={n.x * 100} cy={n.y * 100} r="6.2" />}
-                    <circle className={`svg-node${on ? ' on' : ''}${flagged(n) ? ' flag' : ''}`} cx={n.x * 100} cy={n.y * 100} r={on ? 3.8 : 3.0} />
+                    {on && <circle className="svg-ring pulse-ring" cx={cx} cy={cy} r="6.4" />}
+                    <circle className={`svg-node${on ? ' on' : ''}${flagged(n) ? ' flag' : ''}`} cx={cx} cy={cy} r={on ? 4.0 : 3.2} />
                     <text className={`svg-label${on ? ' on' : ''}`} x={xPos} y={yPos}>
                       {shortLabel(n.label[language], on ? 16 : 14)}
                     </text>
