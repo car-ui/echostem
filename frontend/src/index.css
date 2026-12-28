@@ -144,7 +144,8 @@ body {
   background-repeat: no-repeat;
   color: var(--ink);
   font-family: var(--sans);
-  line-height: 1.62;
+  line-height: 1.66;
+  letter-spacing: 0.004em;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -152,8 +153,8 @@ body {
 h1, h2, h3 {
   font-family: var(--serif);
   font-weight: 500;
-  letter-spacing: -0.022em;
-  line-height: 1.13;
+  letter-spacing: -0.012em;
+  line-height: 1.24;
   margin: 0;
   color: var(--ink);
 }
@@ -508,14 +509,14 @@ pre.code { font-family: var(--mono); font-size: .78rem; background: var(--surfac
 .toc h2 { font-size: .71rem; font-family: var(--sans); text-transform: uppercase; letter-spacing: .09em; color: var(--muted); font-weight: 600; margin-bottom: .75rem; }
 .toc ol { list-style: none; margin: 0; padding: 0; }
 .toc li + li { margin-top: 1.15rem; }
-.toc .chapter-btn { background: none; border: 0; padding: 0; text-align: left; font-family: var(--serif); font-size: 1.05rem; font-weight: 500; color: var(--ink); line-height: 1.3; }
-.toc .chapter-btn small { display: block; font-family: var(--mono); font-size: .69rem; font-weight: 400; color: var(--muted); margin-bottom: .12rem; }
-.toc ul { list-style: none; margin: .45rem 0 0; padding: 0 0 0 .75rem; border-left: 1.5px solid var(--line-strong); }
-.toc ul button { background: none; border: 0; text-align: left; padding: .32rem 0 .32rem .65rem; margin-left: -1.5px; border-left: 2px solid transparent; color: var(--muted); font-size: .86rem; line-height: 1.36; transition: color .14s, border-color .14s; }
+.toc .chapter-btn { background: none; border: 0; padding: 0; text-align: left; font-family: var(--serif); font-size: 1.06rem; font-weight: 500; color: var(--ink); line-height: 1.38; }
+.toc .chapter-btn small { display: block; font-family: var(--mono); font-size: .7rem; font-weight: 400; color: var(--muted); line-height: 1.4; margin-bottom: .32rem; letter-spacing: 0.02em; }
+.toc ul { list-style: none; margin: .55rem 0 0; padding: 0 0 0 .8rem; border-left: 1.5px solid var(--line-strong); }
+.toc ul button { background: none; border: 0; text-align: left; padding: .4rem 0 .4rem .72rem; margin-left: -1.5px; border-left: 2px solid transparent; color: var(--muted); font-size: .88rem; line-height: 1.48; transition: color .14s, border-color .14s; }
 .toc ul button:hover { color: var(--ink); }
 .toc ul button[aria-current="true"] { color: var(--accent); font-weight: 600; border-left-color: var(--accent); }
 
-.figure-head h1, .figure-head h2 { font-size: clamp(1.85rem, 3.1vw, 2.35rem); letter-spacing: -0.025em; }
+.figure-head h1, .figure-head h2 { font-size: clamp(1.75rem, 2.8vw, 2.25rem); letter-spacing: -0.014em; line-height: 1.24; margin-top: .32rem; }
 .stage { background: var(--surface); border: 1px solid var(--line-strong); border-radius: 16px; overflow: hidden; box-shadow: var(--shadow-md); }
 .stage-canvas {
   position: relative; height: clamp(320px, 52vh, 520px);
@@ -544,7 +545,7 @@ pre.code { font-family: var(--mono); font-size: .78rem; background: var(--surfac
 .svg-node.on { fill: var(--accent); stroke: var(--accent); }
 .svg-node.flag { fill: var(--warn-soft); stroke: var(--warn); stroke-dasharray: 1.2 .8; }
 .svg-ring { fill: none; stroke: var(--accent); stroke-width: .65; opacity: .75; }
-.svg-label { font-size: 3.35px; fill: var(--ink); font-family: var(--sans); text-anchor: middle; pointer-events: none; paint-order: stroke; stroke: var(--surface); stroke-width: 1.8px; stroke-linejoin: round; }
+.svg-label { font-size: 2.95px; letter-spacing: 0.01em; fill: var(--ink); font-family: var(--sans); text-anchor: middle; pointer-events: none; paint-order: stroke; stroke: var(--surface); stroke-width: 1.6px; stroke-linejoin: round; }
 .svg-label.on { font-weight: 700; }
 .svg-axis { stroke: var(--line-strong); stroke-width: .5; }
 .svg-grid { stroke: var(--line); stroke-width: .28; }
