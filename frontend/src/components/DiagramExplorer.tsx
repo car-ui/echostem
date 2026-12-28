@@ -56,7 +56,9 @@ export const DiagramExplorer: React.FC<Props> = ({
   const tourPausedRef = useRef(false);
   const tourRunningRef = useRef(false);
   const touchStartXRef = useRef<number | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
   const [branchIdx, setBranchIdx] = useState<number>(-1);
+  const [teacherMode, setTeacherMode] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [editing, setEditing] = useState(false);
   const [editEdgeIdx, setEditEdgeIdx] = useState<number | null>(null);
@@ -291,12 +293,13 @@ export const DiagramExplorer: React.FC<Props> = ({
       if (document.documentElement.dataset.shortcuts === 'off') return;
       const k = e.key.toLowerCase();
       const noMod = !e.ctrlKey && !e.metaKey && !e.altKey;
-      if (e.key === 'ArrowRight' && noMod) { e.preventDefault(); step(1); }
-      else if (e.key === 'ArrowLeft' && noMod) { e.preventDefault(); step(-1); }
-      else if (e.key === 'ArrowDown' && noMod) { e.preventDefault(); follow('out'); }
-      else if (e.key === 'ArrowUp' && noMod) { e.preventDefault(); follow('in'); }
-      else if (e.key === 'Home' && noMod && graph.nodes.length) { e.preventDefault(); go(graph.nodes[0]); }
-      else if (e.key === 'End' && noMod && graph.nodes.length) { e.preventDefault(); go(graph.nodes[graph.nodes.length - 1]); }
+      const inStage = Boolean(stageRef.current && stageRef.current.contains(document.activeElement));
+      if (inStage && e.key === 'ArrowRight' && noMod) { e.preventDefault(); step(1); }
+      else if (inStage && e.key === 'ArrowLeft' && noMod) { e.preventDefault(); step(-1); }
+      else if (inStage && e.key === 'ArrowDown' && noMod) { e.preventDefault(); follow('out'); }
+      else if (inStage && e.key === 'ArrowUp' && noMod) { e.preventDefault(); follow('in'); }
+      else if (inStage && e.key === 'Home' && noMod && graph.nodes.length) { e.preventDefault(); go(graph.nodes[0]); }
+      else if (inStage && e.key === 'End' && noMod && graph.nodes.length) { e.preventDefault(); go(graph.nodes[graph.nodes.length - 1]); }
       else if (k === 'o' && noMod) { e.preventDefault(); setJumpOpen((o) => !o); }
       else if (k === 'g' && noMod) { e.preventDefault(); speakGist(); }
       else if (e.key === 'Enter' && branchIdx >= 0 && branchIdx < outgoing.length && tag !== 'BUTTON' && tag !== 'A') {
@@ -320,6 +323,7 @@ export const DiagramExplorer: React.FC<Props> = ({
       </header>
 
       <div
+        ref={stageRef}
         className="stage"
         role="application"
         tabIndex={0}
@@ -589,7 +593,19 @@ export const DiagramExplorer: React.FC<Props> = ({
                   ? `○ ${t(language, 'teamPrepared')}`
                   : `○ ${t(language, 'aiUnchecked')}`}
               </span>
-              {onVerifyNode && !active.teacher_verified && !editing && (
+              {onVerifyNode && !editing && (
+                <button
+                  type="button"
+                  className="btn btn-sm btn-quiet"
+                  aria-pressed={teacherMode}
+                  onClick={() => setTeacherMode((m) => !m)}
+                >
+                  {teacherMode
+                    ? (language === 'hi' ? 'शिक्षक उपकरण बंद करें' : 'Hide teacher tools')
+                    : (language === 'hi' ? 'शिक्षक उपकरण' : 'Teacher tools')}
+                </button>
+              )}
+              {teacherMode && onVerifyNode && !active.teacher_verified && !editing && (
                 <button
                   type="button"
                   className="btn btn-sm btn-primary"
@@ -607,7 +623,7 @@ export const DiagramExplorer: React.FC<Props> = ({
                   {verifying ? t(language, 'verifying') : t(language, 'verify')}
                 </button>
               )}
-              {onVerifyNode && !editing && (
+              {teacherMode && onVerifyNode && !editing && (
                 <button type="button" className="btn btn-sm btn-quiet" onClick={() => setEditing(true)}>
                   {language === 'hi' ? 'संपादित करें' : 'Edit'}
                 </button>
@@ -694,7 +710,7 @@ export const DiagramExplorer: React.FC<Props> = ({
                     <button type="button" style={{ flex: 1 }} onClick={() => go(target)}>
                       <span className="meta">{edgeTypeLabel(e.edge_type)} · {e.relation[language]}</span><br /><strong>{target.label[language]}</strong>
                     </button>
-                    {onUpdateEdge && globalIdx >= 0 && (
+                    {teacherMode && onUpdateEdge && globalIdx >= 0 && (
                       <button
                         type="button"
                         className="btn btn-sm btn-quiet"

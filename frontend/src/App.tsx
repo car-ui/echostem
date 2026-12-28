@@ -479,12 +479,13 @@ export function App() {
                 </div>
 
                 <div className="popover-row">
-                  <label htmlFor="admin-token">{language === 'hi' ? 'शिक्षक टोकन' : 'Educator token'}</label>
+                  <label htmlFor="admin-token">{language === 'hi' ? 'शिक्षक साइन-इन' : 'Teacher sign-in'}</label>
                   <input
                     id="admin-token"
                     type="password"
                     autoComplete="off"
-                    placeholder="ADMIN_TOKEN"
+                    placeholder={language === 'hi' ? 'साइन-इन कोड' : 'Sign-in code'}
+                    title={language === 'hi' ? 'सर्वर के ADMIN_TOKEN के बराबर' : 'Matches server ADMIN_TOKEN'}
                     value={adminToken}
                     onChange={(e) => setAdminToken(e.target.value)}
                     style={{ width: '9.5rem', padding: '.25rem .45rem', fontSize: '.82rem' }}

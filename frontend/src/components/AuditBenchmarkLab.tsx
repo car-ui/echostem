@@ -268,7 +268,19 @@ export const AuditBenchmarkLab: React.FC<Props> = ({ packs, language, adminToken
           <div className="row" style={{ alignItems: 'flex-end' }}>
             <label className="field">
               {hi ? 'परीक्षक कोड (नाम नहीं)' : 'Tester code (no names)'}
-              <input type="text" value={code} onChange={(e) => setCode(e.target.value)} />
+              <input
+                type="text"
+                value={code}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setCode(val);
+                  // Auto-counterbalance initial condition by last character parity (#23)
+                  const last = val.trim().slice(-1);
+                  if (last) {
+                    setMode(last.charCodeAt(0) % 2 === 0 ? 'echostem_spatial' : 'control_static_alt');
+                  }
+                }}
+              />
             </label>
             <label className="field">
               {hi ? 'अध्याय' : 'Chapter'}
