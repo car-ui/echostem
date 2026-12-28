@@ -132,7 +132,13 @@ export const EquationExplorer: React.FC<Props> = ({
         <h1 id="fig-title">{equation.title[language]}</h1>
         <div className="row" style={{ marginTop: '.25rem', gap: '.5rem' }}>
           <span className="meta">
-            {equation.teacher_verified ? `✓ ${t(language, 'verified')}` : equation.needs_review ? `⚠ ${t(language, 'needsReview')}` : `○ ${t(language, 'aiUnchecked')}`}
+            {equation.teacher_verified && equation.verified_at
+              ? `✓ ${t(language, 'verified')}`
+              : equation.needs_review
+              ? `⚠ ${t(language, 'needsReview')}`
+              : !equation.provenance?.provider
+              ? `○ ${t(language, 'teamPrepared')}`
+              : `○ ${t(language, 'aiUnchecked')}`}
           </span>
           {onVerifyElement && !equation.teacher_verified && (
             <button

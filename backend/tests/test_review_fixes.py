@@ -167,9 +167,9 @@ async def test_tutor_30_questions_en_hi(monkeypatch):
         (math.id, math.elements[1], math.elements[1].root.id, "en", "What does the discriminant tell us?", "b² − 4ac"),
         (math.id, math.elements[1], math.elements[1].root.id, "hi", "विविक्तकर क्या बताता है?", "b² − 4ac"),
         # Out-of-scope refusals (must abstain cleanly offline)
-        (elec.id, elec.elements[0], "resistor_r1", "en", "Capital of France?", "can't answer that offline"),
-        (bio.id, bio.elements[0], "lungs", "hi", "फ्रांस की राजधानी", "ऑफ़लाइन इसका उत्तर नहीं दे सकता"),
-        (math.id, math.elements[1], math.elements[1].root.id, "en", "Recipe for pasta", "can't answer that offline"),
+        (elec.id, elec.elements[0], "resistor_r1", "en", "Capital of France?", "only answer questions about this figure"),
+        (bio.id, bio.elements[0], "lungs", "hi", "फ्रांस की राजधानी", "केवल इस चित्र, ग्राफ या समीकरण"),
+        (math.id, math.elements[1], math.elements[1].root.id, "en", "Recipe for pasta", "only answer questions about this figure"),
     ]
     assert len(cases) == 30
     for pack_id, el, focus_id, lang, q, expected in cases:

@@ -19,6 +19,7 @@ interface Props {
 export const PlotExplorer: React.FC<Props> = ({ plot, language, curtainMode, onToggleCurtain, focusedPointIdx, onFocusPoint, onAnnounce, onVerifyElement }) => {
   const [sweeping, setSweeping] = useState(false);
   const sweepCancelledRef = useRef(false);
+  const touchStartXRef = useRef<number | null>(null);
   const [verifying, setVerifying] = useState(false);
   const idx = Math.max(0, Math.min(focusedPointIdx, plot.points.length - 1));
   const pt = plot.points[idx];
@@ -142,7 +143,13 @@ export const PlotExplorer: React.FC<Props> = ({ plot, language, curtainMode, onT
         <h1 id="fig-title">{plot.title[language]}</h1>
         <div className="row" style={{ marginTop: '.25rem', gap: '.5rem' }}>
           <span className="meta">
-            {plot.teacher_verified ? `✓ ${t(language, 'verified')}` : plot.needs_review ? `⚠ ${t(language, 'needsReview')}` : `○ ${t(language, 'aiUnchecked')}`}
+            {plot.teacher_verified && plot.verified_at
+              ? `✓ ${t(language, 'verified')}`
+              : plot.needs_review
+              ? `⚠ ${t(language, 'needsReview')}`
+              : !plot.provenance?.provider
+              ? `○ ${t(language, 'teamPrepared')}`
+              : `○ ${t(language, 'aiUnchecked')}`}
           </span>
           {onVerifyElement && !plot.teacher_verified && (
             <button
@@ -176,7 +183,16 @@ export const PlotExplorer: React.FC<Props> = ({ plot, language, curtainMode, onT
             : `${plot.title.en}. Use Left/Right arrows for points, Up/Down for landmarks, P to play curve.`
         }
       >
-        <div className="stage-canvas">
+        <div
+          className="stage-canvas"
+          onTouchStart={(e) => { touchStartXRef.current = e.touches[0]?.clientX ?? null; }}
+          onTouchEnd={(e) => {
+            if (touchStartXRef.current === null) return;
+            const dx = (e.changedTouches[0]?.clientX ?? touchStartXRef.current) - touchStartXRef.current;
+            touchStartXRef.current = null;
+            if (Math.abs(dx) > 42) step(dx < 0 ? 1 : -1);
+          }}
+        >
           {curtainMode ? (
             <div className="curtain">
               <h3>{t(language, 'curtain')}</h3>
@@ -218,6 +234,11 @@ export const PlotExplorer: React.FC<Props> = ({ plot, language, curtainMode, onT
           )}
         </div>
         <div className="stage-bar">
+          <div className="row" style={{ gap: '.35rem' }}>
+            <button type="button" className="btn btn-sm" onClick={() => step(-1)} aria-label={t(language, 'previous')}>← {t(language, 'previous')}</button>
+            <button type="button" className="btn btn-sm btn-primary" onClick={() => step(1)} aria-label={t(language, 'next')}>{t(language, 'next')} →</button>
+            <button type="button" className="btn btn-sm" aria-keyshortcuts="R" onClick={() => speakPoint(idx)}>{t(language, 'repeat')}</button>
+          </div>
           <span className="meta">
             {language === 'hi' ? 'पिच' : 'Pitch'}: {hz} Hz
             {pt.y < 0 ? (language === 'hi' ? ' · ऋणात्मक (हल्का हश ध्वनि)' : ' · negative y (soft hush)') : ''}

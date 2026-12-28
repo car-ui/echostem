@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { SlidersHorizontal, VolumeX } from 'lucide-react';
 import { fetchChapterPacks, fetchHealth, updateDiagramEdge, verifyNodeLabel, verifyStemElement } from './api/client';
-import { normalizeMathForSpeech, speechEngine } from './audio/speechEngine';
+import { cacheOfflineVoiceClip, normalizeMathForSpeech, speechEngine } from './audio/speechEngine';
 import { spatialAudio } from './audio/spatialAudioEngine';
 import { saveSingleCachedPack } from './storage/offlineStore';
 import { AuditBenchmarkLab } from './components/AuditBenchmarkLab';
@@ -149,7 +149,7 @@ export function App() {
       didMountTabRef.current = true;
       return;
     }
-    mainRef.current?.focus();
+    mainRef.current?.focus({ preventScroll: true });
   }, [activeTab]);
 
   useEffect(() => {
@@ -645,40 +645,51 @@ export function App() {
                   onClick={async () => {
                     try {
                       await saveSingleCachedPack(activePack);
-                      // Pre-cache neural TTS audio for bundled chapter summaries & labels so offline phones have Hindi/English audio
+                      // Pre-cache exact stepping sentences in both EN & HI into Cache API keyed by normalized text (#41, #42)
+                      let savedClips = 0;
+                      let totalClips = 0;
                       try {
-                        const texts: string[] = [];
-                        for (const el of activePack.elements) {
-                          const sum = 'summary' in el ? el.summary[language] : el.trend_summary[language];
-                          texts.push(`${el.title[language]}. ${sum}`);
-                          if (el.type === 'diagram_graph') {
-                            for (const n of el.nodes.slice(0, 8)) {
-                              texts.push(`${n.label[language]}. ${n.description[language]}`);
+                        const jobs: Array<{ lang: LanguageCode; txt: string }> = [];
+                        for (const langCode of ['en', 'hi'] as const) {
+                          for (const el of activePack.elements) {
+                            if (el.type === 'diagram_graph') {
+                              for (const n of el.nodes) {
+                                const xSide = n.x < 0.4 ? (langCode === 'hi' ? 'बाएँ' : 'left') : n.x > 0.6 ? (langCode === 'hi' ? 'दाएँ' : 'right') : langCode === 'hi' ? 'मध्य' : 'center';
+                                const ySide = n.y < 0.33 ? (langCode === 'hi' ? 'ऊपर' : 'top') : n.y > 0.66 ? (langCode === 'hi' ? 'नीचे' : 'bottom') : langCode === 'hi' ? 'बीच' : 'middle';
+                                const val = n.value ? `, ${n.value}` : '';
+                                const caution = n.needs_review && !(n.teacher_verified && n.verified_at) ? ` ${t(langCode, 'needsReview')}.` : '';
+                                jobs.push({ lang: langCode, txt: `${n.label[langCode]}${val}, ${ySide} ${xSide}.${caution}` });
+                              }
                             }
                           }
                         }
-                        await Promise.allSettled(
-                          texts.slice(0, 12).map(async (txt) => {
+                        totalClips = jobs.length;
+                        const results = await Promise.allSettled(
+                          jobs.map(async (job) => {
                             const r = await fetch('/api/tts', {
                               method: 'POST',
                               headers: { 'Content-Type': 'application/json' },
-                              body: JSON.stringify({ text: txt.slice(0, 400), language, rate: '+0%' }),
+                              body: JSON.stringify({ text: normalizeMathForSpeech(job.txt, job.lang).slice(0, 400), language: job.lang, rate: '+0%' }),
                             });
-                            if (r.ok) {
-                              const d = await r.json();
-                              if (d?.audio_url) await fetch(d.audio_url);
-                            }
+                            if (!r.ok) return false;
+                            const d = await r.json();
+                            if (!d?.audio_url) return false;
+                            return cacheOfflineVoiceClip(job.txt, job.lang, d.audio_url);
                           })
                         );
+                        savedClips = results.filter((x) => x.status === 'fulfilled' && x.value === true).length;
                       } catch {
                         // offline or TTS unavailable
                       }
                       const kb = Math.max(1, Math.round(new Blob([JSON.stringify(activePack)]).size / 1024));
                       setSavedOfflineKb((prev) => ({ ...prev, [activePack.id]: kb }));
+                      const voiceNote = totalClips > 0
+                        ? (language === 'hi' ? ` वॉइस: ${savedClips}/${totalClips} क्लिप सहेजे गए।` : ` Voice saved for ${savedClips} of ${totalClips} parts.`)
+                        : '';
                       setCaption(
                         language === 'hi'
-                          ? `अध्याय ऑफ़लाइन सहेजा गया (${kb} KB)।`
-                          : `Chapter saved offline (${kb} KB).`
+                          ? `अध्याय ऑफ़लाइन सहेजा गया (${kb} KB)।${voiceNote}`
+                          : `Chapter saved offline (${kb} KB).${voiceNote}`
                       );
                     } catch {
                       setCaption(

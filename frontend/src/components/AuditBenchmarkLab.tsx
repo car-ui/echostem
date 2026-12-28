@@ -48,6 +48,7 @@ export const AuditBenchmarkLab: React.FC<Props> = ({ packs, language, adminToken
   const [answers, setAnswers] = useState<Record<string, string>>(savedTrial?.answers || {});
   const [load, setLoad] = useState<number>(savedTrial?.load || 3);
   const [saving, setSaving] = useState(false);
+  const [trialError, setTrialError] = useState<string | null>(null);
   const [agg, setAgg] = useState<BenchmarkAggregate | null>(null);
 
   useEffect(() => {
@@ -102,6 +103,7 @@ export const AuditBenchmarkLab: React.FC<Props> = ({ packs, language, adminToken
     const skipped = qs.reduce((a, q) => a + (answers[q.id] === '__idk__' ? 1 : 0), 0);
     const correct = qs.reduce((a, q) => a + (answers[q.id] === q.correct_option_id ? 1 : 0), 0);
     setSaving(true);
+    setTrialError(null);
     try {
       await submitBenchmarkRun({
         participant_code: code.trim() || makeRandomCode(),
@@ -122,6 +124,13 @@ export const AuditBenchmarkLab: React.FC<Props> = ({ packs, language, adminToken
           ? `दर्ज किया गया: ${qs.length} में से ${correct} सही (${skipped} छोड़े गए), ${secs} सेकंड में।`
           : `Recorded: ${correct} of ${qs.length} correct (${skipped} skipped) in ${secs} seconds.`
       );
+    } catch (err) {
+      const msg = err instanceof Error
+        ? err.message
+        : (hi ? 'परीक्षण सहेजा नहीं जा सका। कृपया शिक्षक टोकन जाँचें।' : 'Could not save trial. Check the educator token in Display & Audio.');
+      setTrialError(msg);
+      onAnnounce(msg);
+      speechEngine.speak(msg, language, 0.5);
     } finally {
       setSaving(false);
     }
@@ -286,9 +295,16 @@ export const AuditBenchmarkLab: React.FC<Props> = ({ packs, language, adminToken
                 <option value="all">{hi ? 'सभी प्रश्न' : 'All questions'}</option>
               </select>
             </label>
-            <button type="button" className="btn btn-primary" onClick={() => { setAnswers({}); setStartMs(Date.now()); setActive(true); }}>
+            <button type="button" className="btn btn-primary" onClick={() => { setTrialError(null); setAnswers({}); setStartMs(Date.now()); setActive(true); }}>
               {hi ? 'समयबद्ध परीक्षण शुरू करें' : 'Start timed trial'}
             </button>
+            {!adminToken && (
+              <p className="note note-warn" role="status" style={{ width: '100%' }}>
+                {hi
+                  ? 'ध्यान दें: परीक्षण सहेजने के लिए ऊपर "Display & Audio → शिक्षक टोकन" में एडमिन टोकन डालना आवश्यक है।'
+                  : 'Note: Enter the educator token under Display & Audio before starting so your trial can be saved.'}
+              </p>
+            )}
           </div>
         ) : (
           pack && (
@@ -339,6 +355,11 @@ export const AuditBenchmarkLab: React.FC<Props> = ({ packs, language, adminToken
                   </label>
                 </fieldset>
               ))}
+              {trialError && (
+                <p role="alert" className="note note-danger">
+                  {trialError}
+                </p>
+              )}
               <div className="row-between">
                 <label className="field" style={{ minWidth: '16rem' }}>
                   {hi ? `इसमें कितना प्रयास लगा? ${load} / 5` : `How much effort was that? ${load} / 5`}

@@ -348,7 +348,7 @@ def validate_plot_series(plot: PlotSeries) -> PlotSeries:
         except Exception:
             pass
 
-    if plot.confidence < settings.confidence_review_threshold:
+    if plot.confidence < settings.confidence_review_threshold and not plot.teacher_verified:
         plot.needs_review = True
         warnings.append("Plot extraction confidence below threshold; flagged for review.")
 
@@ -439,7 +439,7 @@ def validate_equation_tree(eq_tree: EquationTree) -> EquationTree:
         warnings.append("No sympy_raw string provided; symbolic parsing skipped.")
         eq_tree.needs_review = True
 
-    if eq_tree.confidence < settings.confidence_review_threshold:
+    if eq_tree.confidence < settings.confidence_review_threshold and not eq_tree.teacher_verified:
         eq_tree.needs_review = True
         warnings.append("Equation confidence below threshold; flagged for review.")
 

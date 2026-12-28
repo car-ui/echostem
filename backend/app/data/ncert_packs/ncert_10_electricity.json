@@ -654,29 +654,29 @@
         {
           "id": "a",
           "text": {
-            "en": "R1 (5 Ω) carries the largest current (2.4 A)",
-            "hi": "R1 (5 Ω) में सबसे अधिक धारा (2.4 A) बहती है"
+            "en": "R1 branch carries the largest current",
+            "hi": "R1 शाखा में सबसे अधिक धारा बहती है"
           }
         },
         {
           "id": "b",
           "text": {
-            "en": "R3 (30 Ω) carries the largest current",
-            "hi": "R3 (30 Ω) में सबसे अधिक धारा बहती है"
+            "en": "R3 branch carries the largest current",
+            "hi": "R3 शाखा में सबसे अधिक धारा बहती है"
           }
         },
         {
           "id": "c",
           "text": {
-            "en": "All three carry identical current",
-            "hi": "तीनों में एक समान धारा बहती है"
+            "en": "All three branches carry equal current",
+            "hi": "तीनों शाखाओं में समान धारा बहती है"
           }
         },
         {
           "id": "d",
           "text": {
-            "en": "Voltmeter carries the main current",
-            "hi": "वोल्टमीटर मुख्य धारा ले जाता है"
+            "en": "R2 branch carries the largest current",
+            "hi": "R2 शाखा में सबसे अधिक धारा बहती है"
           }
         }
       ],
@@ -690,36 +690,36 @@
       "id": "q-elec-2",
       "element_id": "elec-parallel-circuit",
       "prompt": {
-        "en": "In Fig 11.7, where is the Ammeter connected and what happens to R1 if R2 is disconnected?",
-        "hi": "चित्र 11.7 में ऐमीटर कहाँ जुड़ा है और यदि R2 को हटा दिया जाए तो R1 पर क्या प्रभाव पड़ेगा?"
+        "en": "Going from Junction Y back to the battery in Fig 11.7, which part do you meet first?",
+        "hi": "चित्र 11.7 में संधि Y से बैटरी की ओर लौटते समय सबसे पहले कौन सा भाग आता है?"
       },
       "options": [
         {
           "id": "a",
           "text": {
-            "en": "In parallel across X-Y; R1 stops working",
-            "hi": "X-Y के पार्श्वक्रम; R1 बंद हो जाएगा"
+            "en": "Voltmeter",
+            "hi": "वोल्टमीटर"
           }
         },
         {
           "id": "b",
           "text": {
-            "en": "In series after Junction Y (return path); R1 keeps working normally at 12V",
-            "hi": "संधि Y के बाद वापसी शाखा में श्रेणीक्रम में; R1 सामान्य रूप से 12V पर चलता रहेगा"
+            "en": "Ammeter",
+            "hi": "ऐमीटर"
           }
         },
         {
           "id": "c",
           "text": {
-            "en": "Inside R3 branch; R1 voltage drops to zero",
-            "hi": "R3 शाखा के अंदर; R1 का विभवांतर शून्य हो जाएगा"
+            "en": "Plug key",
+            "hi": "प्लग कुंजी"
           }
         },
         {
           "id": "d",
           "text": {
-            "en": "In series after R2; total voltage doubles",
-            "hi": "R2 के बाद श्रेणीक्रम में; कुल वोल्टेज दोगुना हो जाएगा"
+            "en": "Resistor R1",
+            "hi": "प्रतिरोधक R1"
           }
         }
       ],
@@ -733,8 +733,8 @@
       "id": "q-elec-3",
       "element_id": "elec-ohms-law-plot",
       "prompt": {
-        "en": "From the V-I graph (Fig 11.3) passing through (0,0) and (0.5 A, 1.4 V), what is the wire's resistance?",
-        "hi": "(0,0) और (0.5 A, 1.4 V) से गुजरने वाले V-I ग्राफ (चित्र 11.3) से तार का प्रतिरोध कितना है?"
+        "en": "In the V-I graph (Fig 11.3), what is the wire's resistance from its slope?",
+        "hi": "V-I ग्राफ (चित्र 11.3) के ढाल से तार का प्रतिरोध कितना है?"
       },
       "options": [
         {
@@ -754,15 +754,15 @@
         {
           "id": "c",
           "text": {
-            "en": "2.8 Ohms (constant slope V/I)",
-            "hi": "2.8 ओम (स्थिर ढाल V/I)"
+            "en": "2.8 Ohms",
+            "hi": "2.8 ओम"
           }
         },
         {
           "id": "d",
           "text": {
-            "en": "Resistance keeps increasing with current",
-            "hi": "धारा के साथ प्रतिरोध बढ़ता जाता है"
+            "en": "5.0 Ohms",
+            "hi": "5.0 ओम"
           }
         }
       ],
@@ -780,10 +780,10 @@
         "hi": "पार्श्वक्रम परिपथ (चित्र 11.7, 12 V, 5 Ω, 10 Ω, 30 Ω) में किस शाखा में सबसे कम धारा बहती है?"
       },
       "options": [
-        { "id": "a", "text": { "en": "R1 (5 Ω) carries the smallest current", "hi": "R1 (5 Ω) में सबसे कम धारा बहती है" } },
-        { "id": "b", "text": { "en": "R2 (10 Ω) carries the smallest current", "hi": "R2 (10 Ω) में सबसे कम धारा बहती है" } },
-        { "id": "c", "text": { "en": "R3 (30 Ω) carries the smallest current (0.4 A)", "hi": "R3 (30 Ω) में सबसे कम धारा (0.4 A) बहती है" } },
-        { "id": "d", "text": { "en": "All branches carry zero current", "hi": "सभी शाखाओं में शून्य धारा बहती है" } }
+        { "id": "a", "text": { "en": "R1 branch carries the smallest current", "hi": "R1 शाखा में सबसे कम धारा बहती है" } },
+        { "id": "b", "text": { "en": "R2 branch carries the smallest current", "hi": "R2 शाखा में सबसे कम धारा बहती है" } },
+        { "id": "c", "text": { "en": "R3 branch carries the smallest current", "hi": "R3 शाखा में सबसे कम धारा बहती है" } },
+        { "id": "d", "text": { "en": "All branches carry equal current", "hi": "सभी शाखाओं में समान धारा बहती है" } }
       ],
       "correct_option_id": "c",
       "explanation": {
@@ -795,14 +795,14 @@
       "id": "q-elec-b2",
       "element_id": "elec-parallel-circuit",
       "prompt": {
-        "en": "In Fig 11.7, how is the Voltmeter (V) wired, and what happens to R1 and R3 if the Voltmeter is removed?",
-        "hi": "चित्र 11.7 में वोल्टमीटर (V) कैसे जुड़ा है, और इसे हटाने पर R1 व R3 पर क्या प्रभाव पड़ेगा?"
+        "en": "Which two points in Fig 11.7 does the voltmeter connect across?",
+        "hi": "चित्र 11.7 में वोल्टमीटर किन दो बिंदुओं के बीच जुड़ा है?"
       },
       "options": [
-        { "id": "a", "text": { "en": "In parallel across X-Y; R1 and R3 keep working at 12V", "hi": "X-Y के पार्श्वक्रम में; R1 व R3 12V पर चलते रहेंगे" } },
-        { "id": "b", "text": { "en": "In series with the battery; the whole circuit stops", "hi": "बैटरी के साथ श्रेणीक्रम में; पूरा परिपथ बंद हो जाएगा" } },
-        { "id": "c", "text": { "en": "In series with R2; only R2 stops", "hi": "R2 के साथ श्रेणीक्रम में; केवल R2 बंद होगा" } },
-        { "id": "d", "text": { "en": "Across the ammeter; current doubles", "hi": "ऐमीटर के आर-पार; धारा दोगुनी हो जाएगी" } }
+        { "id": "a", "text": { "en": "Junction X and Junction Y", "hi": "संधि X और संधि Y" } },
+        { "id": "b", "text": { "en": "Battery and plug key", "hi": "बैटरी और प्लग कुंजी" } },
+        { "id": "c", "text": { "en": "Junction Y and ammeter", "hi": "संधि Y और ऐमीटर" } },
+        { "id": "d", "text": { "en": "Junction X and battery", "hi": "संधि X और बैटरी" } }
       ],
       "correct_option_id": "a",
       "explanation": {
@@ -818,10 +818,10 @@
         "hi": "तीन पार्श्वक्रम प्रतिरोधों (5 Ω, 10 Ω, 30 Ω) का तुल्य प्रतिरोध Rp सबसे छोटे प्रतिरोध (5 Ω) से कैसा होता है?"
       },
       "options": [
-        { "id": "a", "text": { "en": "Rp is larger than 30 Ω (45 Ω)", "hi": "Rp, 30 Ω से बड़ा (45 Ω) होता है" } },
-        { "id": "b", "text": { "en": "Rp is smaller than 5 Ω (Rp = 3 Ω)", "hi": "Rp, 5 Ω से कम (Rp = 3 Ω) होता है" } },
-        { "id": "c", "text": { "en": "Rp equals the average (15 Ω)", "hi": "Rp औसत (15 Ω) के बराबर होता है" } },
-        { "id": "d", "text": { "en": "Rp equals 5 Ω", "hi": "Rp, 5 Ω के बराबर होता है" } }
+        { "id": "a", "text": { "en": "Larger than 30 Ω", "hi": "30 Ω से बड़ा" } },
+        { "id": "b", "text": { "en": "Smaller than 5 Ω", "hi": "5 Ω से कम" } },
+        { "id": "c", "text": { "en": "Equal to 15 Ω", "hi": "15 Ω के बराबर" } },
+        { "id": "d", "text": { "en": "Equal to 5 Ω", "hi": "5 Ω के बराबर" } }
       ],
       "correct_option_id": "b",
       "explanation": {

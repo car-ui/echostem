@@ -55,6 +55,7 @@ export const DiagramExplorer: React.FC<Props> = ({
   const tourCancelRef = useRef(false);
   const tourPausedRef = useRef(false);
   const tourRunningRef = useRef(false);
+  const touchStartXRef = useRef<number | null>(null);
   const [branchIdx, setBranchIdx] = useState<number>(-1);
   const [verifying, setVerifying] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -95,8 +96,9 @@ export const DiagramExplorer: React.FC<Props> = ({
   const flaggedCount = graph.nodes.filter(flagged).length;
 
   const statusLabel = (n: DiagramNode) => {
-    if (n.teacher_verified) return t(language, 'verified');
+    if (n.teacher_verified && n.verified_at) return t(language, 'verified');
     if (n.needs_review) return t(language, 'needsReview');
+    if (!graph.provenance?.provider) return t(language, 'teamPrepared');
     return t(language, 'aiUnchecked');
   };
 
@@ -327,7 +329,16 @@ export const DiagramExplorer: React.FC<Props> = ({
             : `${graph.title.en}. Use arrow keys to navigate, R to repeat, P for guided tour.`
         }
       >
-        <div className="stage-canvas">
+        <div
+          className="stage-canvas"
+          onTouchStart={(e) => { touchStartXRef.current = e.touches[0]?.clientX ?? null; }}
+          onTouchEnd={(e) => {
+            if (touchStartXRef.current === null) return;
+            const dx = (e.changedTouches[0]?.clientX ?? touchStartXRef.current) - touchStartXRef.current;
+            touchStartXRef.current = null;
+            if (Math.abs(dx) > 42) step(dx < 0 ? 1 : -1);
+          }}
+        >
           {curtainMode ? (
             <div className="curtain">
               <h3>{t(language, 'curtain')}</h3>
@@ -392,6 +403,11 @@ export const DiagramExplorer: React.FC<Props> = ({
           )}
         </div>
         <div className="stage-bar">
+          <div className="row" style={{ gap: '.35rem' }}>
+            <button type="button" className="btn btn-sm" onClick={() => step(-1)} aria-label={t(language, 'previous')}>← {t(language, 'previous')}</button>
+            <button type="button" className="btn btn-sm btn-primary" onClick={() => step(1)} aria-label={t(language, 'next')}>{t(language, 'next')} →</button>
+            <button type="button" className="btn btn-sm" aria-keyshortcuts="R" onClick={() => speak(active, true)}>{language === 'hi' ? 'विवरण' : 'Details'}</button>
+          </div>
           <span className="meta">
             {graph.nodes.length} {language === 'hi' ? 'भाग' : 'parts'} · {graph.edges.length} {language === 'hi' ? 'जुड़ाव' : 'connections'}
             {flaggedCount > 0 && ` · ${flaggedCount} ${language === 'hi' ? 'जाँच बाकी' : 'to check'}`}
@@ -567,7 +583,11 @@ export const DiagramExplorer: React.FC<Props> = ({
           ) : (
             <div className="row" style={{ marginTop: '.8rem', flexWrap: 'wrap' }}>
               <span className="meta">
-                {active.teacher_verified ? `✓ ${t(language, 'verified')}` : `○ ${t(language, 'aiUnchecked')}`}
+                {active.teacher_verified && active.verified_at
+                  ? `✓ ${t(language, 'verified')}`
+                  : !graph.provenance?.provider
+                  ? `○ ${t(language, 'teamPrepared')}`
+                  : `○ ${t(language, 'aiUnchecked')}`}
               </span>
               {onVerifyNode && !active.teacher_verified && !editing && (
                 <button

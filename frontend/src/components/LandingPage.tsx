@@ -78,8 +78,8 @@ export const LandingPage: React.FC<Props> = ({
               <span>{hi ? 'स्वचालित परीक्षण पास' : 'Automated tests passing'}</span>
             </div>
             <div className="hero-proof-item">
-              <strong>106 kB</strong>
-              <span>{hi ? 'ऑफ़लाइन-तैयार प्रारंभिक ऐप' : 'Gzipped initial app'}</span>
+              <strong>~183 kB</strong>
+              <span>{hi ? 'कुल प्रारंभिक डाउनलोड (gz)' : 'Total initial load (gz)'}</span>
             </div>
             <div className="hero-proof-item">
               <strong>EN · हिं</strong>

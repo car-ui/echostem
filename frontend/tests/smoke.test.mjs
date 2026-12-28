@@ -26,11 +26,13 @@ test('service worker precaches manifest on install', () => {
 
 test('i18n uses explicit 3-state review labels and avoids unchecked verified wording', () => {
   const i18n = fs.readFileSync(path.join(ROOT, 'src', 'i18n.ts'), 'utf-8');
-  assert.match(i18n, /Checked by an educator/);
+  assert.match(i18n, /Teacher-checked/);
+  assert.match(i18n, /Prepared by the team, teacher review pending/);
   assert.match(i18n, /AI-generated, not checked/);
   assert.match(i18n, /Needs checking/);
   assert.match(i18n, /Answers use only the facts saved for/);
   assert.match(i18n, /शिक्षक द्वारा जाँचा गया/);
+  assert.match(i18n, /टीम द्वारा तैयार, शिक्षक समीक्षा लंबित/);
   assert.match(i18n, /AI-निर्मित, अजाँचित/);
 });
 

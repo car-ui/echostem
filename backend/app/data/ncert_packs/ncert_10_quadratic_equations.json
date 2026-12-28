@@ -208,9 +208,9 @@
       },
       "options": [
         { "id": "a", "text": { "en": "2a divides only the square root; D < 0 gives equal roots", "hi": "2a केवल वर्गमूल को भाग देता है; D < 0 पर बराबर मूल" } },
-        { "id": "b", "text": { "en": "2a divides the entire numerator (-b ± √D); D < 0 means no real roots", "hi": "2a पूरे अंश (-b ± √D) को भाग देता है; D < 0 का अर्थ कोई वास्तविक मूल नहीं" } },
+        { "id": "b", "text": { "en": "2a divides the entire numerator; D < 0 gives no real roots", "hi": "2a पूरे अंश को भाग देता है; D < 0 पर कोई वास्तविक मूल नहीं" } },
         { "id": "c", "text": { "en": "2a divides only -b; D < 0 gives two real roots", "hi": "2a केवल -b को भाग देता है; D < 0 पर दो वास्तविक मूल" } },
-        { "id": "d", "text": { "en": "Denominator is 4ac instead of 2a", "hi": "हर 2a के बजाय 4ac होता है" } }
+        { "id": "d", "text": { "en": "2a divides the entire numerator; D < 0 gives two equal roots", "hi": "2a पूरे अंश को भाग देता है; D < 0 पर दो बराबर मूल" } }
       ],
       "correct_option_id": "b",
       "explanation": {
@@ -265,7 +265,7 @@
       },
       "options": [
         { "id": "a", "text": { "en": "Two distinct real roots", "hi": "दो भिन्न वास्तविक मूल" } },
-        { "id": "b", "text": { "en": "Two equal real roots (-b / 2a)", "hi": "दो बराबर वास्तविक मूल (-b / 2a)" } },
+        { "id": "b", "text": { "en": "Two equal real roots", "hi": "दो बराबर वास्तविक मूल" } },
         { "id": "c", "text": { "en": "No real roots", "hi": "कोई वास्तविक मूल नहीं" } },
         { "id": "d", "text": { "en": "Infinitely many roots", "hi": "अनंत मूल" } }
       ],

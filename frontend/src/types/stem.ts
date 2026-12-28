@@ -17,6 +17,7 @@ export interface DiagramNode {
   confidence: number;
   needs_review: boolean;
   teacher_verified: boolean;
+  verified_at?: string | null;
 }
 
 export interface DiagramEdge {
@@ -36,6 +37,12 @@ export interface GraphValidationReport {
   warnings: string[];
 }
 
+export interface SourceProvenance {
+  provider?: string;
+  filename?: string;
+  page?: number;
+}
+
 export interface DiagramGraph {
   id: string;
   type: 'diagram_graph';
@@ -45,6 +52,7 @@ export interface DiagramGraph {
   static_alt_text: BilingualText;
   nodes: DiagramNode[];
   edges: DiagramEdge[];
+  provenance?: SourceProvenance | null;
   validation: GraphValidationReport;
 }
 
@@ -85,6 +93,7 @@ export interface PlotSeries {
   needs_review: boolean;
   teacher_verified?: boolean;
   verified_at?: string | null;
+  provenance?: SourceProvenance | null;
   validation: PlotValidationReport;
 }
 
@@ -120,6 +129,7 @@ export interface EquationTree {
   needs_review: boolean;
   teacher_verified?: boolean;
   verified_at?: string | null;
+  provenance?: SourceProvenance | null;
   root: EquationNode;
   validation: EquationValidationReport;
 }

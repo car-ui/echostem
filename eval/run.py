@@ -104,6 +104,13 @@ def _has_semantic_label_conflict(g_label: str, p_label: str) -> bool:
     return False
 
 
+def _norm_edge_type(edge_type: str | None) -> str:
+    et = (edge_type or "").strip().lower()
+    if et in {"current_flow", "electrical_connection", "wire", "circuit_connection"}:
+        return "wire"
+    return et
+
+
 def score_diagram(gold: dict, pred: dict) -> dict[str, float]:
     g_nodes = gold.get("nodes", [])
     p_nodes = pred.get("nodes", [])
@@ -182,6 +189,26 @@ def score_diagram(gold: dict, pred: dict) -> dict[str, float]:
     dt_prec = tp_typed / len(p_typed) if p_typed else (1.0 if not g_typed_mapped else 0.0)
     dt_f1 = (2 * dt_prec * dt_rec / (dt_prec + dt_rec)) if (dt_prec + dt_rec) > 0 else 0.0
 
+    # Fair normalized wire-equivalent undirected edge F1 (treats current_flow & electrical_connection as wire)
+    g_wire_mapped = {
+        (
+            tuple(sorted((gold_to_pred_id.get(e.get("from") or e.get("source"), f"__unmatched_{e.get('from')}"), gold_to_pred_id.get(e.get("to") or e.get("target"), f"__unmatched_{e.get('to')}")))),
+            _norm_edge_type(e.get("edge_type")),
+        )
+        for e in gold.get("edges", [])
+    }
+    p_wire = {
+        (
+            tuple(sorted((e.get("from") or e.get("source"), e.get("to") or e.get("target")))),
+            _norm_edge_type(e.get("edge_type")),
+        )
+        for e in pred.get("edges", [])
+    }
+    tp_wire = len(g_wire_mapped & p_wire)
+    nw_rec = tp_wire / len(g_wire_mapped) if g_wire_mapped else (1.0 if not p_wire else 0.0)
+    nw_prec = tp_wire / len(p_wire) if p_wire else (1.0 if not g_wire_mapped else 0.0)
+    nw_f1 = (2 * nw_prec * nw_rec / (nw_prec + nw_rec)) if (nw_prec + nw_rec) > 0 else 0.0
+
     return {
         "node_recall": round(recall, 3),
         "node_precision": round(precision, 3),
@@ -192,6 +219,7 @@ def score_diagram(gold: dict, pred: dict) -> dict[str, float]:
         "matched_edge_recall": round(m_rec, 3),
         "matched_edge_f1": round(m_f1, 3),
         "matched_typed_edge_f1": round(dt_f1, 3),
+        "normalized_wire_edge_f1": round(nw_f1, 3),
         "flagged_share": round(flagged, 3),
     }
 
@@ -326,7 +354,7 @@ def _mean(vals: list[float]) -> float:
     return round(sum(vals) / len(vals), 3) if vals else 0.0
 
 
-SCORER_VERSION = "2.1"
+SCORER_VERSION = "2.2"
 
 
 def _range_str(vals: list[float]) -> str:
@@ -357,7 +385,7 @@ def generate_results_markdown(rows: list[dict], stamp: str, json_rel: str) -> st
         "",
         "| Modality | Runs | Mean Latency | Primary Measured Metrics |",
         "| :--- | ---: | ---: | :--- |",
-        f"| **Diagrams** | {len(diags)} | {_mean([r['latency_sec'] for r in diags])}s | Node R `{_range_str([r['node_recall'] for r in diags])}`, Node P `{_range_str([r['node_precision'] for r in diags])}`, Role Acc `{_range_str([r['role_accuracy'] for r in diags])}`, Strict Edge F1 `{_range_str([r['strict_edge_f1'] for r in diags])}`, Matched Undirected Edge F1 `{_range_str([r['matched_edge_f1'] for r in diags])}`, **Directed Typed Edge F1 `{_range_str([r['matched_typed_edge_f1'] for r in diags])}`**, Det-Gate Flagged `{sum(1 for r in diags if r.get('det_flagged'))}/{len(diags)}` |",
+        f"| **Diagrams** | {len(diags)} | {_mean([r['latency_sec'] for r in diags])}s | Node R `{_range_str([r['node_recall'] for r in diags])}`, Node P `{_range_str([r['node_precision'] for r in diags])}`, Role Acc `{_range_str([r['role_accuracy'] for r in diags])}`, Strict Edge F1 `{_range_str([r['strict_edge_f1'] for r in diags])}`, Matched Undirected Edge F1 `{_range_str([r['matched_edge_f1'] for r in diags])}`, **Directed Typed Edge F1 `{_range_str([r['matched_typed_edge_f1'] for r in diags])}`**, **Fair Wire Edge F1 `{_range_str([r.get('normalized_wire_edge_f1', r['matched_typed_edge_f1']) for r in diags])}`**, Det-Gate Flagged `{sum(1 for r in diags if r.get('det_flagged'))}/{len(diags)}` |",
         f"| **2D Plots** | {len(plots)} | {_mean([r['latency_sec'] for r in plots])}s | Valid Plots `{len(valid_plots)}/{len(plots)}`, Landmark R `{_range_str([r['landmark_recall'] for r in plots])}`, Landmark P `{_range_str([r['landmark_precision'] for r in plots])}`, Curve RMSE `{_range_str([r['curve_rmse'] for r in valid_plots])}`, **NRMSE `{_range_str([r['curve_nrmse'] for r in valid_plots])}`** |",
         f"| **Equations** | {len(eqs)} | {_mean([r['latency_sec'] for r in eqs])}s | **SymPy Equivalence `{_range_str([r['sympy_equivalent'] for r in eqs])}`**, Tree Node Ratio `{_range_str([r['tree_node_ratio'] for r in eqs])}`, Det-Gate Flagged `{sum(1 for r in eqs if r.get('det_flagged'))}/{len(eqs)}` |",
         f"| **No-Visual Negatives** | {len(negs)} | {_mean([r['latency_sec'] for r in negs])}s | **Abstention Rate `{_mean([r['abstained'] for r in negs])}`** (`{sum(1 for r in negs if r.get('abstained') == 1.0)}/{len(negs)}` prose pages rejected without fabrication) |",
@@ -374,7 +402,7 @@ def generate_results_markdown(rows: list[dict], stamp: str, json_rel: str) -> st
             if r.get("error"):
                 m = f"ERROR / ABSTAINED: `{r['error'][:80]}`"
             else:
-                m = f"Node R `{r['node_recall']}`, P `{r['node_precision']}`, Role `{r['role_accuracy']}`, Edge F1 `{r['matched_edge_f1']}`, Typed Edge F1 `{r['matched_typed_edge_f1']}`"
+                m = f"Node R `{r['node_recall']}`, P `{r['node_precision']}`, Role `{r['role_accuracy']}`, Edge F1 `{r['matched_edge_f1']}`, Typed Edge F1 `{r['matched_typed_edge_f1']}`, Wire Edge F1 `{r.get('normalized_wire_edge_f1', r['matched_typed_edge_f1'])}`"
         elif r["type"] == "plot_series":
             m = f"RMSE `{r['curve_rmse']}`, NRMSE `{r['curve_nrmse']}`, Landmark R `{r['landmark_recall']}`, P `{r['landmark_precision']}`"
         elif r["type"] == "equation_tree":
@@ -445,7 +473,7 @@ async def run_eval(figures_dir: Path, gold_dir: Path, out_dir: Path, repeats: in
                     print(f"[done] {fig_path.name} (r{rep}/{repeats}, {elapsed}s): {metrics}")
                 except Exception as exc:
                     elapsed = round(time.perf_counter() - t0, 2)
-                    zero = {"sympy_equivalent": 0.0, "tree_node_ratio": 0.0, "flagged_share": 1.0} if g_type == "equation_tree" else {"curve_rmse": -1.0, "curve_nrmse": -1.0, "landmark_recall": 0.0, "landmark_precision": 0.0, "flagged_share": 1.0} if g_type == "plot_series" else {"node_recall": 0.0, "node_precision": 0.0, "role_accuracy": 0.0, "mean_bbox_iou": 0.0, "strict_edge_f1": 0.0, "matched_edge_precision": 0.0, "matched_edge_recall": 0.0, "matched_edge_f1": 0.0, "matched_typed_edge_f1": 0.0, "flagged_share": 1.0}
+                    zero = {"sympy_equivalent": 0.0, "tree_node_ratio": 0.0, "flagged_share": 1.0} if g_type == "equation_tree" else {"curve_rmse": -1.0, "curve_nrmse": -1.0, "landmark_recall": 0.0, "landmark_precision": 0.0, "flagged_share": 1.0} if g_type == "plot_series" else {"node_recall": 0.0, "node_precision": 0.0, "role_accuracy": 0.0, "mean_bbox_iou": 0.0, "strict_edge_f1": 0.0, "matched_edge_precision": 0.0, "matched_edge_recall": 0.0, "matched_edge_f1": 0.0, "matched_typed_edge_f1": 0.0, "normalized_wire_edge_f1": 0.0, "flagged_share": 1.0}
                     rows.append({"figure": fig_path.name, "repeat": rep, "type": g_type, "scorer_version": SCORER_VERSION, "provider": "gemini", "latency_sec": elapsed, "det_flagged": True, "error": str(exc)[:120], **zero, "pred": None})
                     print(f"[err ] {fig_path.name} (r{rep}/{repeats}, {elapsed}s): {exc}")
             if delay > 0:

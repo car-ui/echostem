@@ -135,6 +135,43 @@ def _demo_socratic_reply(req: TutorRequest, focus_label: str, facts: list[str]) 
             fallback_used=False,
         )
 
+    # 0. Generic graph connection queries ("from where", "where does X get...", "to where", "what is next")
+    # Answer directly from the graph edges, matching any node named in the question first (#12).
+    if isinstance(req.element, DiagramGraph):
+        node_map = {n.id: (n.label.hi if hi else n.label.en) for n in req.element.nodes}
+        # Find if the learner explicitly named a node in their question
+        named_node = None
+        for n in req.element.nodes:
+            en_l = n.label.en.lower().split("(")[0].strip()
+            hi_l = n.label.hi.split("(")[0].strip()
+            if (en_l and len(en_l) >= 4 and en_l in q_low) or (hi_l and len(hi_l) >= 2 and hi_l in req.question):
+                named_node = n
+                break
+        target_node = named_node or next((n for n in req.element.nodes if n.id == req.focused_node_id), req.element.nodes[0])
+        asks_incoming = bool(re.search(r"get(?:s)?\s+(?:its\s+)?(?:blood|current|signal|filtrate)?\s*from|come(?:s)?\s+from|from\s+where|receiv(?:e|es)\s+from|enters?\s+from|feeds?\s+into|कहाँ से|किससे आता", q_low))
+        asks_outgoing = bool(re.search(r"go(?:es)?\s+to|lead(?:s)?\s+to|pump(?:s)?\s+.*to|send(?:s)?\s+.*to|to\s+where|what(?:'s| is)\s+next|next\s+part|आगे कहाँ|कहाँ जाता|कहाँ भेजता", q_low))
+        if asks_incoming or asks_outgoing:
+            if asks_incoming:
+                inc = [e for e in req.element.edges if e.target == target_node.id]
+                if inc:
+                    parts = [f"{node_map.get(e.source, e.source)} ({e.relation.hi if hi else e.relation.en})" for e in inc]
+                    lbl = target_node.label.hi if hi else target_node.label.en
+                    ans = (
+                        f"आरेख के जुड़ावों के अनुसार, {lbl} को प्रवाह यहाँ से मिलता है: {', '.join(parts)}।"
+                        if hi else f"According to the diagram connections, {lbl} receives flow from: {', '.join(parts)}."
+                    )
+                    return _resp(ans, "", [1, 2])
+            if asks_outgoing:
+                out = [e for e in req.element.edges if e.source == target_node.id]
+                if out:
+                    parts = [f"{node_map.get(e.target, e.target)} ({e.relation.hi if hi else e.relation.en})" for e in out]
+                    lbl = target_node.label.hi if hi else target_node.label.en
+                    ans = (
+                        f"आरेख के जुड़ावों के अनुसार, {lbl} आगे यहाँ जुड़ता है: {', '.join(parts)}।"
+                        if hi else f"According to the diagram connections, {lbl} leads to: {', '.join(parts)}."
+                    )
+                    return _resp(ans, "", [1, 2])
+
     # 1. Checked Q&A for Parallel Circuit (Fig 11.7 + Example 11.8: 12V, 5/10/30 ohm)
     if isinstance(req.element, DiagramGraph) and el_id == "elec-parallel-circuit":
         node = next((n for n in req.element.nodes if n.id == req.focused_node_id), req.element.nodes[0])
@@ -283,7 +320,19 @@ def _demo_socratic_reply(req: TutorRequest, focus_label: str, facts: list[str]) 
                 [0, len(facts) - 1],
             )
 
-    # 4. General figure-grounded queries (describe / explain / what is this / connections)
+    # 4. General figure-grounded queries (refuse clearly off-topic questions like "capital of France" #11)
+    off_topic_re = re.compile(
+        r"capital of|president|prime minister|weather|recipe|cricket|movie|song|football|stock price|news|राजधानी|मौसम|क्रिकेट|फिल्म",
+        re.IGNORECASE,
+    )
+    if off_topic_re.search(q_low):
+        return _resp(
+            "मैं केवल इस चित्र, ग्राफ या समीकरण से जुड़े प्रश्नों का उत्तर दे सकता हूँ।"
+            if hi else "I can only answer questions about this figure, graph, or equation.",
+            "",
+            [0],
+        )
+
     is_figure_query = any(
         w in q_low
         for w in (
@@ -300,7 +349,11 @@ def _demo_socratic_reply(req: TutorRequest, focus_label: str, facts: list[str]) 
             [0],
         )
 
-    # Focused fallback using saved facts for the active node/point/term
+    # Focused fallback using saved facts for the active node/point/term (honest disclosure #11)
+    unavail_prefix = (
+        "लाइव ट्यूटर उपलब्ध नहीं है — इस भाग के सहेजे गए तथ्य: "
+        if hi else "The live tutor is unavailable. Here are the saved facts for this part: "
+    )
     if isinstance(req.element, DiagramGraph):
         node = next((n for n in req.element.nodes if n.id == req.focused_node_id), req.element.nodes[0])
         desc = node.description.hi if hi else node.description.en
@@ -311,11 +364,11 @@ def _demo_socratic_reply(req: TutorRequest, focus_label: str, facts: list[str]) 
         prev_names = ", ".join(node_map.get(e.source, e.source) for e in incoming[:2])
         if hi:
             conn = f" यह {prev_names} से जुड़ता है और आगे {next_names} की ओर जाता है।" if (prev_names or next_names) else ""
-            ans = f"{node.label.hi} के बारे में: {desc}{conn}"
+            ans = f"{unavail_prefix}{node.label.hi} — {desc}{conn}"
             follow = "क्या आप दायाँ तीर दबाकर इसके अगले जुड़े भाग की जाँच करना चाहेंगे?"
         else:
             conn = f" It receives flow from {prev_names} and connects onward to {next_names}." if (prev_names and next_names) else ""
-            ans = f"Looking closely at {node.label.en}: {desc}{conn}"
+            ans = f"{unavail_prefix}{node.label.en} — {desc}{conn}"
             follow = "Would you like to press Right Arrow to trace where the flow goes next?"
         cited = [1, 3]
         for i, f in enumerate(facts):
@@ -404,17 +457,54 @@ async def answer_socratic_doubt(req: TutorRequest, session_id: str = "default") 
             fb.fallback_used = True
             return fb
         # Verify cited facts actually support the answer:
-        # 1) Every multi-digit/decimal number in the answer must appear in the cited facts
-        # 2) At least 2 content tokens (or 100% if only 1) must overlap with the cited facts
+        # 1) Allow numbers from cited facts, the student's question, OR simple 1-step arithmetic derived from them (#9)
+        # 2) Guard against known false parallel-circuit claims ("removing R2 switches off R1 and R3") (#10)
+        # 3) At least 2 content tokens (or 100% if only 1) must overlap with the cited facts
         import re as _re
         cited_text = " ".join(facts[i].lower() for i in cited)
         ans_nums = set(_re.findall(r"\b\d+(?:\.\d+)?\b", answer))
-        fact_nums = set(_re.findall(r"\b\d+(?:\.\d+)?\b", cited_text))
-        unsupported_nums = {num for num in ans_nums if num not in fact_nums}
-        ans_tokens = set(_re.findall(r"[a-z\u0900-\u097f]{4,}", answer.lower()))
+        base_num_strs = set(_re.findall(r"\b\d+(?:\.\d+)?\b", cited_text + " " + req.question))
+        base_vals: list[float] = []
+        for s in base_num_strs:
+            try:
+                base_vals.append(float(s))
+            except ValueError:
+                pass
+        allowed_vals = set(base_vals)
+        for a in base_vals[:16]:
+            for b in base_vals[:16]:
+                allowed_vals.add(round(a + b, 3))
+                allowed_vals.add(round(a - b, 3))
+                allowed_vals.add(round(a * b, 3))
+                if abs(b) > 1e-9:
+                    allowed_vals.add(round(a / b, 3))
+
+        def _num_supported(n_str: str) -> bool:
+            if n_str in base_num_strs:
+                return True
+            try:
+                nv = float(n_str)
+            except ValueError:
+                return False
+            return any(abs(nv - av) <= max(0.05, 0.01 * abs(av)) for av in allowed_vals)
+
+        unsupported_nums = {num for num in ans_nums if not _num_supported(num)}
+
+        # Deterministic physics contradiction guard for parallel circuit (#10)
+        ans_low = answer.lower()
+        q_low_live = req.question.lower()
+        parallel_contradiction = False
+        if (
+            canonical_el.id == "elec-parallel-circuit"
+            and _re.search(r"\b(?:remov|disconnect|cut|break)\w*\s+(?:r[123]|resistor)", q_low_live)
+            and _re.search(r"switches?\s+off|turns?\s+off|stops?\s+(?:r[123]|both|the\s+other)|shuts?\s+off|entire\s+circuit\s+(?:stops|breaks|turns\s+off)", ans_low)
+        ):
+            parallel_contradiction = True
+
+        ans_tokens = set(_re.findall(r"[a-z\u0900-\u097f]{4,}", ans_low))
         fact_tokens = set(_re.findall(r"[a-z\u0900-\u097f]{4,}", cited_text))
         overlap = ans_tokens & fact_tokens
-        if unsupported_nums or (ans_tokens and fact_tokens and len(overlap) < min(2, len(ans_tokens))):
+        if parallel_contradiction or unsupported_nums or (ans_tokens and fact_tokens and len(overlap) < min(2, len(ans_tokens))):
             fb = _demo_socratic_reply(req, focus_label, facts)
             fb.fallback_used = True
             return fb

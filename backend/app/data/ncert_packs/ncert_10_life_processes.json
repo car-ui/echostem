@@ -312,7 +312,7 @@
       },
       "options": [
         { "id": "a", "text": { "en": "Right Atrium -> Vena Cava", "hi": "दायाँ अलिंद -> महाशिरा" } },
-        { "id": "b", "text": { "en": "Left Ventricle -> Aorta (to entire body)", "hi": "बायाँ निलय -> महाधमनी (पूरे शरीर को)" } },
+        { "id": "b", "text": { "en": "Left Ventricle -> Aorta", "hi": "बायाँ निलय -> महाधमनी" } },
         { "id": "c", "text": { "en": "Right Ventricle -> Pulmonary Vein", "hi": "दायाँ निलय -> फुफ्फुस शिरा" } },
         { "id": "d", "text": { "en": "Left Atrium -> Lungs", "hi": "बायाँ अलिंद -> फेफड़े" } }
       ],
@@ -330,7 +330,7 @@
         "hi": "कौन सी रक्त वाहिनी फेफड़ों से ऑक्सीजन-युक्त रक्त को बाएँ अलिंद में लाती है?"
       },
       "options": [
-        { "id": "a", "text": { "en": "Pulmonary Vein", "hi": "फुफ्फुस शिरा (Pulmonary Vein)" } },
+        { "id": "a", "text": { "en": "Pulmonary Vein", "hi": "फुफ्फुस शिरा" } },
         { "id": "b", "text": { "en": "Pulmonary Artery", "hi": "फुफ्फुस धमनी" } },
         { "id": "c", "text": { "en": "Vena Cava", "hi": "महाशिरा" } },
         { "id": "d", "text": { "en": "Aorta", "hi": "महाधमनी" } }
@@ -352,7 +352,7 @@
         { "id": "a", "text": { "en": "Collecting Duct", "hi": "संग्राहक वाहिनी" } },
         { "id": "b", "text": { "en": "Tubular Part of the Nephron", "hi": "नेफ्रॉन का नलिकाकार भाग" } },
         { "id": "c", "text": { "en": "Ureter", "hi": "मूत्रवाहिनी" } },
-        { "id": "d", "text": { "en": "Left Ventricle", "hi": "बायाँ निलय" } }
+        { "id": "d", "text": { "en": "Glomerulus", "hi": "कोशिकागुच्छ" } }
       ],
       "correct_option_id": "b",
       "explanation": {
@@ -369,8 +369,8 @@
       },
       "options": [
         { "id": "a", "text": { "en": "Pulmonary Vein", "hi": "फुफ्फुस शिरा" } },
-        { "id": "b", "text": { "en": "Septum (dividing muscular wall)", "hi": "विभाजिका / सेप्टम (मध्य भित्ति)" } },
-        { "id": "c", "text": { "en": "Collecting Duct", "hi": "संग्राहक वाहिनी" } },
+        { "id": "b", "text": { "en": "Septum", "hi": "विभाजिका (सेप्टम)" } },
+        { "id": "c", "text": { "en": "Left Ventricle", "hi": "बायाँ निलय" } },
         { "id": "d", "text": { "en": "Vena Cava", "hi": "महाशिरा" } }
       ],
       "correct_option_id": "b",
@@ -409,7 +409,7 @@
         { "id": "a", "text": { "en": "Branch of renal vein", "hi": "वृक्क शिरा की शाखा" } },
         { "id": "b", "text": { "en": "Branch of renal artery", "hi": "वृक्क धमनी की शाखा" } },
         { "id": "c", "text": { "en": "Collecting duct", "hi": "संग्राहक वाहिनी" } },
-        { "id": "d", "text": { "en": "Pulmonary vein", "hi": "फुफ्फुस शिरा" } }
+        { "id": "d", "text": { "en": "Tubular part of nephron", "hi": "नेफ्रॉन का नलिकाकार भाग" } }
       ],
       "correct_option_id": "b",
       "explanation": {

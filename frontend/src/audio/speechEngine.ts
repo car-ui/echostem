@@ -74,6 +74,38 @@ export function normalizeMathForSpeech(raw: string, language: LanguageCode): str
   return s.replace(/\s{2,}/g, ' ').trim();
 }
 
+const VOICE_CACHE_NAME = 'echostem-voice-v1';
+
+async function getOfflineVoiceBlobUrl(cacheKey: string): Promise<string | null> {
+  if (typeof window === 'undefined' || !('caches' in window)) return null;
+  try {
+    const cache = await window.caches.open(VOICE_CACHE_NAME);
+    const reqUrl = `/__offline_voice__/${encodeURIComponent(cacheKey)}`;
+    const match = await cache.match(reqUrl);
+    if (!match) return null;
+    const blob = await match.blob();
+    return URL.createObjectURL(blob);
+  } catch {
+    return null;
+  }
+}
+
+export async function cacheOfflineVoiceClip(text: string, language: LanguageCode, audioUrl: string): Promise<boolean> {
+  if (typeof window === 'undefined' || !('caches' in window)) return false;
+  try {
+    const cleaned = normalizeMathForSpeech(text.trim(), language);
+    if (!cleaned) return false;
+    const res = await fetch(audioUrl);
+    if (!res.ok) return false;
+    const cache = await window.caches.open(VOICE_CACHE_NAME);
+    const reqUrl = `/__offline_voice__/${encodeURIComponent(`${language}|${cleaned}`)}`;
+    await cache.put(reqUrl, res);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 class BilingualSpeechEngine {
   private currentAudio: HTMLAudioElement | null = null;
   private speechToken = 0;
@@ -107,6 +139,19 @@ class BilingualSpeechEngine {
     if (!cleaned) return;
 
     if (this.preferNeuralTTS) {
+      // 1) First check offline saved voice clip keyed by normalized text (#41)
+      const offlineKey = `${language}|${cleaned}`;
+      const offlineBlobUrl = await getOfflineVoiceBlobUrl(offlineKey);
+      if (offlineBlobUrl) {
+        try {
+          const played = await this.playSpatialAudioUrl(offlineBlobUrl, normX, token);
+          URL.revokeObjectURL(offlineBlobUrl);
+          if (played || token !== this.speechToken) return;
+        } catch {
+          URL.revokeObjectURL(offlineBlobUrl);
+        }
+      }
+      // 2) Otherwise fetch neural TTS from backend
       try {
         const edgeRate = this.edgeRateString();
         const cacheKey = `${language}|${edgeRate}|${cleaned}`;
