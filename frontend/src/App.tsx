@@ -792,32 +792,34 @@ export function App() {
 
               <KeyboardHelp language={language} />
 
-              {activeElement && (
-                <SocraticTutorPanel
-                  packId={customElement ? '__temp__' : activePack.id}
-                  element={activeElement}
-                  focusedNodeId={focusedNodeId}
-                  focusedLabel={focusedLabel}
-                  language={language}
-                  onAnnounce={setCaption}
-                />
-              )}
-
-              {activeElement && !customElement && (() => {
-                try {
-                  const raw = window.sessionStorage.getItem('echostem_active_trial');
-                  if (raw && JSON.parse(raw)?.active) return null;
-                } catch {
-                  // ignore
-                }
-                return (
-                  <PracticeQuizCard
-                    questions={activePack.quiz_questions.filter((q) => q.element_id === activeElement.id)}
+              <div className="explore-lower">
+                {activeElement && (
+                  <SocraticTutorPanel
+                    packId={customElement ? '__temp__' : activePack.id}
+                    element={activeElement}
+                    focusedNodeId={focusedNodeId}
+                    focusedLabel={focusedLabel}
                     language={language}
                     onAnnounce={setCaption}
                   />
-                );
-              })()}
+                )}
+
+                {activeElement && !customElement && (() => {
+                  try {
+                    const raw = window.sessionStorage.getItem('echostem_active_trial');
+                    if (raw && JSON.parse(raw)?.active) return null;
+                  } catch {
+                    // ignore
+                  }
+                  return (
+                    <PracticeQuizCard
+                      questions={activePack.quiz_questions.filter((q) => q.element_id === activeElement.id)}
+                      language={language}
+                      onAnnounce={setCaption}
+                    />
+                  );
+                })()}
+              </div>
             </div>
           </div>
           </>
