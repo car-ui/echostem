@@ -395,9 +395,9 @@ export const DiagramExplorer: React.FC<Props> = ({
                     }}
                     style={{ cursor: 'pointer', outline: 'none' }}
                   >
-                    {on && <circle className="svg-ring pulse-ring" cx={n.x * 100} cy={n.y * 100} r="5.5" />}
-                    <circle className={`svg-node${on ? ' on' : ''}${flagged(n) ? ' flag' : ''}`} cx={n.x * 100} cy={n.y * 100} r={on ? 3.4 : 2.6} />
-                    <text className={`svg-label${on ? ' on' : ''}`} x={Math.max(16, Math.min(84, n.x * 100))} y={Math.max(5.5, Math.min(96, yPos))}>
+                    {on && <circle className="svg-ring pulse-ring" cx={n.x * 100} cy={n.y * 100} r="6.2" />}
+                    <circle className={`svg-node${on ? ' on' : ''}${flagged(n) ? ' flag' : ''}`} cx={n.x * 100} cy={n.y * 100} r={on ? 3.8 : 3.0} />
+                    <text className={`svg-label${on ? ' on' : ''}`} x={Math.max(16, Math.min(84, n.x * 100))} y={Math.max(6, Math.min(96, yPos))}>
                       {shortLabel(n.label[language], on ? 16 : 14)}
                     </text>
                   </g>
