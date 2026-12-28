@@ -115,13 +115,13 @@ def export_benchmarks_csv() -> str:
     writer = csv.writer(buf)
     writer.writerow([
         "id", "recorded_at", "participant_code", "pack_id", "mode", "language",
-        "total_questions", "correct_answers", "accuracy_pct",
+        "question_set", "total_questions", "correct_answers", "skipped_answers", "accuracy_pct",
         "total_time_sec", "avg_time_per_q_sec", "cognitive_load_rating",
     ])
     for r in runs:
         writer.writerow([
             r.id, r.recorded_at, r.participant_code, r.pack_id, r.mode, r.language,
-            r.total_questions, r.correct_answers, r.accuracy_pct,
+            r.question_set, r.total_questions, r.correct_answers, r.skipped_answers, r.accuracy_pct,
             r.total_time_sec, r.avg_time_per_q_sec, r.cognitive_load_rating,
         ])
     return buf.getvalue()

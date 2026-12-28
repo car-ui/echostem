@@ -43,13 +43,18 @@ def extract_page_for_compiler(
             pix = page.get_pixmap(matrix=fitz.Matrix(scale, scale))
             png_bytes = pix.tobytes("png")
 
-            # Simulate what NVDA / TalkBack outputs on untagged STEM PDF visuals
-            visual_markers = "\n".join(
-                f"[Screen Reader: Unlabeled Graphic #{i + 1} — 'Image']"
-                for i in range(max(1, img_count))
+            # Only report unlabeled graphic markers when embedded images actually exist (#62)
+            substantial_images = [im for im in images if (len(im) >= 4 and im[2] >= 64 and im[3] >= 64)]
+            visual_markers = (
+                "\n".join(
+                    f"[Simulated Screen Reader: Unlabeled Graphic #{i + 1} — 'Image']"
+                    for i in range(len(substantial_images))
+                )
+                if substantial_images
+                else "[No embedded raster figures detected on this page]"
             )
             before_excerpt = (
-                f"Page {idx + 1} Raw PDF Extraction ({img_count} embedded graphic(s)):\n"
+                f"Page {idx + 1} Raw PDF Extraction ({len(substantial_images)} embedded figure(s) >=64px):\n"
                 f"{visual_markers}\n\n"
                 f"{raw_text[:600] if raw_text else '[No accessible text layer detected]'}"
             )
@@ -102,7 +107,7 @@ def audit_pdf_accessibility(file_bytes: bytes, filename: str) -> PdfAuditReport:
         for idx in range(total_pages):
             page = doc[idx]
             raw_text = page.get_text("text") or ""
-            images = page.get_images(full=True)
+            images = [im for im in page.get_images(full=True) if (len(im) >= 4 and im[2] >= 64 and im[3] >= 64)]
             # Also count large vector drawing clusters (common in NCERT circuit/geometry PDFs)
             drawings = page.get_drawings()
             vector_figure_est = 1 if (len(drawings) >= 25 and len(images) == 0) else 0

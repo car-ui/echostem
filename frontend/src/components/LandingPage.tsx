@@ -16,8 +16,9 @@ interface Props {
 const DEMO_NODES = [
   { id: 'bat', x: 0.14, y: 0.72, label: { en: '12V Battery', hi: '12V बैटरी' }, detail: { en: 'Left ear · supplies 12V (Example 11.8)', hi: 'बायाँ कान · 12V स्रोत (उदाहरण 11.8)' }, flagged: false },
   { id: 'jx', x: 0.36, y: 0.45, label: { en: 'Junction X', hi: 'संधि X' }, detail: { en: 'Current splits into 3 branches', hi: 'धारा 3 शाखाओं में बँटती है' }, flagged: false },
-  { id: 'r1', x: 0.62, y: 0.25, label: { en: 'R1 · 5 Ω', hi: 'R1 · 5 Ω' }, detail: { en: 'Right-center · 2.4 A (largest)', hi: '2.4 A (सबसे अधिक धारा)' }, flagged: false },
-  { id: 'r3', x: 0.62, y: 0.65, label: { en: 'R3 · 30 Ω', hi: 'R3 · 30 Ω' }, detail: { en: 'Flagged for educator check', hi: 'शिक्षक जाँच हेतु चिह्नित' }, flagged: true },
+  { id: 'r1', x: 0.62, y: 0.18, label: { en: 'R1 · 5 Ω', hi: 'R1 · 5 Ω' }, detail: { en: 'Upper branch · 2.4 A (largest)', hi: 'ऊपरी शाखा · 2.4 A (सबसे अधिक धारा)' }, flagged: false },
+  { id: 'r2', x: 0.62, y: 0.45, label: { en: 'R2 · 10 Ω', hi: 'R2 · 10 Ω' }, detail: { en: 'Middle branch · 1.2 A', hi: 'मध्य शाखा · 1.2 A' }, flagged: false },
+  { id: 'r3', x: 0.62, y: 0.72, label: { en: 'R3 · 30 Ω', hi: 'R3 · 30 Ω' }, detail: { en: 'Lower branch · 0.4 A (review demo)', hi: 'निचली शाखा · 0.4 A (समीक्षा नमूना)' }, flagged: true },
   { id: 'jy', x: 0.86, y: 0.45, label: { en: 'Junction Y', hi: 'संधि Y' }, detail: { en: 'Right ear · recombines to 4.0 A', hi: 'दायाँ कान · कुल 4.0 A' }, flagged: false },
 ];
 
@@ -74,7 +75,7 @@ export const LandingPage: React.FC<Props> = ({
           </div>
           <div className="hero-proof" aria-label={hi ? 'मुख्य तकनीकी आँकड़े' : 'Key engineering facts'}>
             <div className="hero-proof-item">
-              <strong>48 + 6</strong>
+              <strong>53 + 6</strong>
               <span>{hi ? 'स्वचालित परीक्षण पास' : 'Automated tests passing'}</span>
             </div>
             <div className="hero-proof-item">
@@ -102,12 +103,14 @@ export const LandingPage: React.FC<Props> = ({
 
           <div className="demo-stage-body">
             <svg viewBox="0 0 100 84" style={{ width: '100%', height: 'auto', display: 'block' }} role="group" aria-label="Interactive parallel circuit preview">
-              <line x1="14" y1="60" x2="36" y2="38" stroke="var(--line-strong)" strokeWidth="0.7" />
-              <line x1="36" y1="38" x2="62" y2="21" stroke="var(--line-strong)" strokeWidth="0.7" />
-              <line x1="36" y1="38" x2="62" y2="55" stroke="var(--line-strong)" strokeWidth="0.7" />
-              <line x1="62" y1="21" x2="86" y2="38" stroke="var(--line-strong)" strokeWidth="0.7" />
-              <line x1="62" y1="55" x2="86" y2="38" stroke="var(--line-strong)" strokeWidth="0.7" />
-              <line x1="86" y1="38" x2="14" y2="60" stroke="var(--line)" strokeWidth="0.55" strokeDasharray="1.8 1.5" />
+              <line x1="14" y1="60.5" x2="36" y2="37.8" stroke="var(--line-strong)" strokeWidth="0.7" />
+              <line x1="36" y1="37.8" x2="62" y2="15.1" stroke="var(--line-strong)" strokeWidth="0.7" />
+              <line x1="36" y1="37.8" x2="62" y2="37.8" stroke="var(--line-strong)" strokeWidth="0.7" />
+              <line x1="36" y1="37.8" x2="62" y2="60.5" stroke="var(--line-strong)" strokeWidth="0.7" />
+              <line x1="62" y1="15.1" x2="86" y2="37.8" stroke="var(--line-strong)" strokeWidth="0.7" />
+              <line x1="62" y1="37.8" x2="86" y2="37.8" stroke="var(--line-strong)" strokeWidth="0.7" />
+              <line x1="62" y1="60.5" x2="86" y2="37.8" stroke="var(--line-strong)" strokeWidth="0.7" />
+              <line x1="86" y1="37.8" x2="14" y2="60.5" stroke="var(--line)" strokeWidth="0.55" strokeDasharray="1.8 1.5" />
 
               {DEMO_NODES.map((n) => {
                 const isOn = n.id === active.id;

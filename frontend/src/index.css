@@ -601,13 +601,14 @@ fieldset.q legend { font-weight: 600; padding: 0 .45rem; }
   .topbar { background: var(--bg); backdrop-filter: none; -webkit-backdrop-filter: none; }
   .topbar-in { padding: .55rem .9rem; gap: .5rem; flex-wrap: wrap; }
   .nav { order: 3; width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .12rem; overflow: visible; }
-  .nav button { padding: .36rem .18rem; font-size: .75rem; white-space: nowrap; text-align: center; min-height: 36px; overflow: hidden; text-overflow: ellipsis; }
+  .nav button { padding: .42rem .18rem; font-size: .75rem; white-space: nowrap; text-align: center; min-height: 44px; overflow: hidden; text-overflow: ellipsis; }
   .popover { position: fixed; left: .75rem; right: .75rem; top: 6.2rem; width: auto; max-height: calc(100dvh - 7rem); }
   .page { padding: 1.1rem .95rem 5.5rem; }
   .card { padding: 1.05rem; }
   .stage-canvas { height: clamp(235px, 38vh, 340px); }
   .stage-bar { padding: .6rem .85rem; }
-  .btn-sm { min-height: 36px; }
+  .btn-sm { min-height: 44px; }
+  .chip { min-height: 40px; }
   .equation-line { font-size: 1.35rem; padding: .85rem 1rem; }
   .hero { padding: 1.75rem 0 2.25rem; gap: 1.75rem; }
   .hero-actions .btn { flex: 1 1 auto; }

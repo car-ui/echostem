@@ -135,6 +135,27 @@ def _demo_socratic_reply(req: TutorRequest, focus_label: str, facts: list[str]) 
             fallback_used=False,
         )
 
+    # 0b. Plain-language "simpler words" mode (#13)
+    if re.search(r"\b(?:simpler|simple|easier|easy|plain words?|eli5|kid friendly)\b|सरल|आसान", q_low):
+        if isinstance(req.element, DiagramGraph):
+            node = next((n for n in req.element.nodes if n.id == req.focused_node_id), req.element.nodes[0])
+            desc = (node.description.hi if hi else node.description.en).split(".")[0].strip()
+            lbl = node.label.hi if hi else node.label.en
+            val = f" ({node.value})" if node.value else ""
+            ans = (
+                f"सरल शब्दों में: {lbl}{val} — {desc}।"
+                if hi else f"In simple words: {lbl}{val} — {desc}."
+            )
+            return _resp(ans, "", [1])
+        if isinstance(req.element, PlotSeries):
+            txt = (req.element.trend_summary.hi if hi else req.element.trend_summary.en).split(".")[0].strip()
+            ans = f"सरल शब्दों में: {txt}।" if hi else f"In simple words: {txt}."
+            return _resp(ans, "", [0])
+        if isinstance(req.element, EquationTree):
+            txt = (req.element.summary.hi if hi else req.element.summary.en).split(".")[0].strip()
+            ans = f"सरल शब्दों में: {txt}।" if hi else f"In simple words: {txt}."
+            return _resp(ans, "", [0])
+
     # 0. Generic graph connection queries ("from where", "where does X get...", "to where", "what is next")
     # Answer directly from the graph edges, matching any node named in the question first (#12).
     if isinstance(req.element, DiagramGraph):
@@ -427,11 +448,32 @@ async def answer_socratic_doubt(req: TutorRequest, session_id: str = "default") 
         if req.mode == "direct"
         else "3. Add a 1-sentence 'socratic_followup' guiding the student to think or explore the next node."
     )
+    # Compute honest review status label (#14) so unchecked AI output is never called "verified"
+    prov = getattr(canonical_el, "provenance", None)
+    is_ai_compiled = bool(prov and getattr(prov, "provider", None))
+    if isinstance(canonical_el, DiagramGraph):
+        node_obj = next((n for n in canonical_el.nodes if n.id == req.focused_node_id), None)
+        is_checked = bool(node_obj and node_obj.teacher_verified and node_obj.verified_at)
+    else:
+        is_checked = bool(getattr(canonical_el, "teacher_verified", False) and getattr(canonical_el, "verified_at", None))
+    review_status_note = (
+        "teacher-checked"
+        if is_checked
+        else ("AI-generated and NOT yet checked by a teacher — say clearly that this label is not checked yet if relevant" if is_ai_compiled else "team-prepared reference data, pending named teacher sign-off")
+    )
+
+    missed_note = (
+        f"\nPRIOR MISSED CONCEPTS (adapt your hint gently to reinforce these): {', '.join(req.missed_concepts[:5])}"
+        if req.missed_concepts
+        else ""
+    )
+
     system_prompt = (
         "You are EchoSTEM's Accessibility Socratic Voice Tutor for blind and low-vision Indian STEM students.\n"
         f"{lang_instruction}\n"
         "STRICT GROUNDING RULES:\n"
-        "1. Rely ONLY on the indexed verified STEM facts below. Never invent components, values, or organs.\n"
+        "1. Rely ONLY on the indexed STEM facts below. Never invent components, values, or organs.\n"
+        f"1b. Review status of these facts: {review_status_note}.\n"
         "2. Keep 'answer' to 2-3 crisp spoken sentences with ZERO markdown, asterisks, or raw LaTeX backslashes.\n"
         f"{mode_instruction}\n"
         '4. Cite the exact 0-based indices of facts you used in "cited_fact_indices".\n'
@@ -440,8 +482,9 @@ async def answer_socratic_doubt(req: TutorRequest, session_id: str = "default") 
 
     history_text = "\n".join(f"{t.role.upper()}: {t.text}" for t in req.history[-4:])
     user_prompt = (
-        "VERIFIED CONTEXT FACTS:\n"
+        "GROUNDED CONTEXT FACTS:\n"
         + "\n".join(f"[{i}] {f}" for i, f in enumerate(facts))
+        + missed_note
         + (f"\n\nRECENT CONVERSATION:\n{history_text}" if history_text else "")
         + f"\n\nSTUDENT VOICE QUESTION (while focused on '{focus_label}'): {req.question}"
     )

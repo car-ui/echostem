@@ -314,6 +314,7 @@ class TutorRequest(BaseModel):
     question: str = Field(..., min_length=1, max_length=600)
     mode: Literal["socratic", "direct"] = "socratic"
     history: list[TutorTurn] = Field(default_factory=list, max_length=10)
+    missed_concepts: list[str] = Field(default_factory=list, max_length=10)
 
     @field_validator("history")
     @classmethod

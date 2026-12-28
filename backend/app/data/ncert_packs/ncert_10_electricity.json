@@ -30,8 +30,8 @@
       },
       "figure_ref": "NCERT Class 10 Science Fig 11.7 (Example 11.8: 12V, 5Ω, 10Ω, 30Ω)",
       "summary": {
-        "en": "A 12-volt battery (Example 11.8 values applied to Fig 11.7) drives main current I (4.0 A) through a closed plug key and ammeter to junction X, where current splits across three parallel resistors R1 (5 ohms, 2.4 A), R2 (10 ohms, 1.2 A), and R3 (30 ohms, 0.4 A), measured by a voltmeter across X and Y, before recombining at junction Y.",
-        "hi": "12 वोल्ट की बैटरी (चित्र 11.7 पर उदाहरण 11.8 के मान) से मुख्य धारा I (4.0 A) बंद प्लग कुंजी और ऐमीटर से होकर संधि X तक जाती है, जहाँ यह तीन पार्श्वक्रम प्रतिरोधकों R1 (5 ओम, 2.4 A), R2 (10 ओम, 1.2 A) और R3 (30 ओम, 0.4 A) में बँट जाती है। X और Y के बीच वोल्टमीटर विभवांतर मापता है और संधि Y पर धारा पुनः मिल जाती है।"
+        "en": "The textbook prints this figure without values; we use the values from Example 11.8. A 12-volt battery drives main current I (4.0 A) through a closed plug key and ammeter to junction X, where current splits across three parallel resistors R1 (5 ohms, 2.4 A), R2 (10 ohms, 1.2 A), and R3 (30 ohms, 0.4 A), measured by a voltmeter across X and Y, before recombining at junction Y.",
+        "hi": "पाठ्यपुस्तक में यह चित्र बिना मानों के छपा है; हम उदाहरण 11.8 के मान उपयोग कर रहे हैं। 12 वोल्ट की बैटरी से मुख्य धारा I (4.0 A) बंद प्लग कुंजी और ऐमीटर से होकर संधि X तक जाती है, जहाँ यह तीन पार्श्वक्रम प्रतिरोधकों R1 (5 ओम, 2.4 A), R2 (10 ओम, 1.2 A) और R3 (30 ओम, 0.4 A) में बँट जाती है। X और Y के बीच वोल्टमीटर विभवांतर मापता है और संधि Y पर धारा पुनः मिल जाती है।"
       },
       "static_alt_text": {
         "en": "Diagram showing a circuit with a 12V battery, key, ammeter (4.0 A), voltmeter (12 V), and three resistors R1 (5 ohms), R2 (10 ohms), and R3 (30 ohms) connected in parallel between points X and Y.",

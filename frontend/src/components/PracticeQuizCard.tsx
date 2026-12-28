@@ -120,6 +120,17 @@ export const PracticeQuizCard: React.FC<Props> = ({ questions, language, onAnnou
                   if (isCorrect) {
                     msg = `${hi ? 'सही उत्तर!' : 'Correct!'} ${q.explanation[language]}`;
                   } else if (nextAttempts === 1) {
+                    // Record missed concept on-device so the tutor can adapt future hints (#16)
+                    try {
+                      const raw = localStorage.getItem('echostem-missed-ideas');
+                      const list: string[] = raw ? JSON.parse(raw) : [];
+                      const tag = q.element_id || q.id;
+                      if (!list.includes(tag)) {
+                        localStorage.setItem('echostem-missed-ideas', JSON.stringify([...list.slice(-9), tag]));
+                      }
+                    } catch {
+                      // ignore storage quota errors
+                    }
                     msg = hi
                       ? 'अभी सही नहीं है — एक बार फिर कोशिश करें। ऊपर दिए गए चित्र विवरण को फिर सुनें या ट्यूटर से संकेत माँगें।'
                       : 'Not quite — try once more. Re-read the focused part above or ask the tutor for a hint.';

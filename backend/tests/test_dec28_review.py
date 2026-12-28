@@ -128,3 +128,50 @@ def test_61_teacher_verified_skips_low_confidence_flag_for_plot_and_equation():
     validated_eq = validate_equation_tree(eq)
     assert validated_plot.needs_review is False
     assert validated_eq.needs_review is False
+
+
+def test_13_tutor_simpler_words_returns_concise_answer():
+    """#13: 'Explain in simpler words' returns a short plain-language summary."""
+    pack = pack_store.get_pack("ncert-10-electricity")
+    assert pack is not None
+    el = pack.elements[0]
+    req = TutorRequest(
+        pack_id=pack.id,
+        element=el,
+        focused_node_id="resistor_r1",
+        language="en",
+        question="Explain in simpler words",
+        mode="direct",
+    )
+    with patch("app.services.tutor_service.llm_provider.active_provider_name", return_value="demo"):
+        resp = client.post("/api/tutor/ask", json=req.model_dump())
+    assert resp.status_code == 200
+    txt = resp.json()["spoken_text"]
+    assert txt.startswith("In simple words:")
+
+
+def test_24_csv_export_includes_question_set_and_skipped():
+    """#24: Exported benchmark CSV must include question_set and skipped_answers columns."""
+    from app.services.benchmark_service import export_benchmarks_csv
+
+    csv_text = export_benchmarks_csv()
+    header = csv_text.splitlines()[0]
+    assert "question_set" in header
+    assert "skipped_answers" in header
+
+
+def test_62_pdf_auditor_no_fake_graphic_on_text_only_page():
+    """#62: Text-only PDF page must not emit a fake 'Unlabeled Graphic #1' line."""
+    import pymupdf
+
+    from app.services.pdf_auditor import extract_page_for_compiler
+
+    doc = pymupdf.open()
+    page = doc.new_page()
+    page.insert_text((72, 72), "Just a plain textbook paragraph with no figures.")
+    pdf_bytes = doc.tobytes()
+    doc.close()
+
+    _, _, excerpt, _ = extract_page_for_compiler(pdf_bytes, "text_only.pdf", page_number=1)
+    assert "Unlabeled Graphic" not in excerpt
+    assert "No embedded raster figures detected" in excerpt

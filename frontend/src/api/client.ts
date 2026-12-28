@@ -214,6 +214,7 @@ export async function askSocraticTutor(params: {
   question: string;
   mode?: 'socratic' | 'direct';
   history: TutorTurn[];
+  missedConcepts?: string[];
 }): Promise<TutorResponse> {
   const res = await fetchWithTimeout(`${API_BASE}/api/tutor/ask`, {
     method: 'POST',
@@ -226,6 +227,7 @@ export async function askSocraticTutor(params: {
       question: params.question,
       mode: params.mode ?? 'socratic',
       history: params.history,
+      missed_concepts: params.missedConcepts ?? [],
     }),
   }, 45000);
   if (!res.ok) throw new Error('Tutor request failed');

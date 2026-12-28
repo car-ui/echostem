@@ -29,10 +29,10 @@ export const SocraticTutorPanel: React.FC<Props> = ({ packId, element, focusedNo
   const hi = language === 'hi';
   const prompts =
     element.type === 'plot_series'
-      ? hi ? ['इस ग्राफ का आकार समझाओ।', 'इस बिंदु का क्या महत्व है?'] : ['Describe the shape of this graph.', 'Why does this point matter?']
+      ? hi ? ['इस ग्राफ का आकार समझाओ।', 'इस बिंदु का क्या महत्व है?', 'सरल शब्दों में समझाओ।'] : ['Describe the shape of this graph.', 'Why does this point matter?', 'Explain in simpler words.']
       : element.type === 'equation_tree'
-      ? hi ? ['इस पद का क्या अर्थ है?', 'यह पद बढ़ने पर क्या होगा?'] : ['What does this term mean?', 'What happens if this term gets bigger?']
-      : hi ? ['इस भाग का काम क्या है?', 'अगर इसे हटा दें तो क्या होगा?'] : ['What does this part do?', 'What happens if it is removed?'];
+      ? hi ? ['इस पद का क्या अर्थ है?', 'यह पद बढ़ने पर क्या होगा?', 'सरल शब्दों में समझाओ।'] : ['What does this term mean?', 'What happens if this term gets bigger?', 'Explain in simpler words.']
+      : hi ? ['इस भाग का काम क्या है?', 'अगर इसे हटा दें तो क्या होगा?', 'सरल शब्दों में समझाओ।'] : ['What does this part do?', 'What happens if it is removed?', 'Explain in simpler words.'];
 
   const ask = async (raw: string) => {
     const q = raw.trim();
@@ -44,6 +44,13 @@ export const SocraticTutorPanel: React.FC<Props> = ({ packId, element, focusedNo
     setTurns(next);
     setQuestion('');
     try {
+      let missedConcepts: string[] = [];
+      try {
+        const rawMissed = localStorage.getItem('echostem-missed-ideas');
+        if (rawMissed) missedConcepts = JSON.parse(rawMissed);
+      } catch {
+        missedConcepts = [];
+      }
       const r = await askSocraticTutor({
         packId,
         element,
@@ -52,6 +59,7 @@ export const SocraticTutorPanel: React.FC<Props> = ({ packId, element, focusedNo
         question: q,
         mode,
         history: turns.slice(-4).map(({ role, text }) => ({ role, text })),
+        missedConcepts,
       });
       setTurns([...next, { id: `a-${Date.now()}`, role: 'assistant', text: r.spoken_text }]);
       setFacts(r.grounded_facts_used);
