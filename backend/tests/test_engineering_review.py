@@ -172,3 +172,40 @@ def test_tutor_discloses_unresolved_edge():
     resp = _demo_socratic_reply(req, "Junction X", ["fact0", "fact1", "fact2"])
     assert "unresolved" in resp.spoken_text.lower()
     assert "v3" in resp.spoken_text
+
+
+def test_net_reasoner_finds_parallel_resistors_and_skips_unresolved(tmp_path: Path):
+    from app.services.net_reasoner import analyze_circuit_nets, find_parallel_peers
+
+    store = _make_legacy_store(tmp_path)
+    pack = store.get_pack("ncert-10-electricity")
+    assert pack is not None
+    circuit = next(e for e in pack.elements if isinstance(e, DiagramGraph) and e.id == "elec-parallel-circuit")
+
+    analysis = analyze_circuit_nets(circuit)
+    assert ["resistor_r1", "resistor_r2", "resistor_r3"] in analysis.parallel_groups
+    assert find_parallel_peers(circuit, "resistor_r1") == ["resistor_r2", "resistor_r3"]
+
+    # Mark edge feeding R3 as unresolved -> R3 must leave the confirmed parallel group
+    mutated = circuit.model_copy(deep=True)
+    for e in mutated.edges:
+        if e.target == "resistor_r3" and e.source == "junction_x":
+            e.review_state = "unresolved"
+    a2 = analyze_circuit_nets(mutated)
+    assert ["resistor_r1", "resistor_r2"] in a2.parallel_groups
+    assert len(a2.unresolved_edge_ids) == 1
+    assert find_parallel_peers(mutated, "resistor_r3") == []
+
+
+def test_find_interpolated_roots_catches_sign_changes_and_deduplicates():
+    from app.models.schemas import PlotPoint
+    from app.services.validator_service import find_interpolated_roots
+
+    pts = [
+        PlotPoint(x=-2.0, y=6.0),
+        PlotPoint(x=-1.0, y=0.0),
+        PlotPoint(x=0.0, y=-4.0),
+        PlotPoint(x=3.0, y=-4.0),
+        PlotPoint(x=5.0, y=4.0),  # linear sign change crosses y=0 at x=4.0
+    ]
+    assert find_interpolated_roots(pts) == [-1.0, 4.0]

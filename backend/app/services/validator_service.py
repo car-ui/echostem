@@ -273,6 +273,26 @@ def validate_diagram_graph(graph: DiagramGraph) -> DiagramGraph:
     return graph
 
 
+def find_interpolated_roots(points: list, tol: float = 1e-6) -> list[float]:
+    """Return deduplicated roots via exact zeros or linear interpolation across sign changes (Section 05)."""
+    ordered = sorted(points, key=lambda p: p.x)
+    roots: list[float] = []
+
+    def _add(val: float) -> None:
+        if not any(abs(val - r) <= max(tol, 1e-3) for r in roots):
+            roots.append(round(val, 4))
+
+    for i, p in enumerate(ordered):
+        if abs(p.y) <= tol:
+            _add(p.x)
+        if i + 1 < len(ordered):
+            q = ordered[i + 1]
+            if p.y * q.y < 0 and q.x != p.x:
+                t = -p.y / (q.y - p.y)
+                _add(p.x + t * (q.x - p.x))
+    return sorted(roots)
+
+
 def validate_plot_series(plot: PlotSeries) -> PlotSeries:
     """Validate 2D coordinate plot monotonicity, finite values, axis bounds, and landmarks."""
     import math

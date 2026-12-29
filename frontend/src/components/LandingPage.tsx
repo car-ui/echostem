@@ -75,7 +75,7 @@ export const LandingPage: React.FC<Props> = ({
           </div>
           <div className="hero-proof" aria-label={hi ? 'मुख्य तकनीकी आँकड़े' : 'Key engineering facts'}>
             <div className="hero-proof-item">
-              <strong>69 + 6</strong>
+              <strong>71 + 6</strong>
               <span>{hi ? 'स्वचालित परीक्षण पास' : 'Automated tests passing'}</span>
             </div>
             <div className="hero-proof-item">

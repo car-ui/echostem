@@ -139,6 +139,74 @@ export async function updateDiagramEdge(
   return updated;
 }
 
+export async function createDiagramEdge(
+  packId: string,
+  elementId: string,
+  payload: {
+    from: string;
+    to: string;
+    edge_type: 'current_flow' | 'electrical_connection' | 'measures_across' | 'contains' | 'anatomical_flow' | 'structural_boundary' | 'optical_ray';
+    direction: 'forward' | 'bidirectional';
+    relation_en: string;
+    relation_hi: string;
+    review_state?: 'unchecked' | 'checked' | 'unresolved';
+    expected_revision?: number;
+  },
+  adminToken?: string
+): Promise<DiagramGraph> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (adminToken?.trim()) headers['X-Admin-Token'] = adminToken.trim();
+  const res = await fetch(`${API_BASE}/api/packs/${packId}/elements/${elementId}/edges`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(payload),
+  });
+  if (res.status === 403) throw new Error('Teacher sign-in required (403). Enter your sign-in code under Display & Audio → Teacher sign-in.');
+  if (res.status === 409) throw new Error('Stale revision (409). Another reviewer updated this diagram — reload and try again.');
+  if (!res.ok) throw new Error('Failed to add connection');
+  return (await res.json()) as DiagramGraph;
+}
+
+export async function deleteDiagramEdgeById(
+  packId: string,
+  elementId: string,
+  edgeId: string,
+  expectedRevision?: number,
+  adminToken?: string
+): Promise<DiagramGraph> {
+  const headers: Record<string, string> = {};
+  if (adminToken?.trim()) headers['X-Admin-Token'] = adminToken.trim();
+  const q = typeof expectedRevision === 'number' ? `?expected_revision=${expectedRevision}` : '';
+  const res = await fetch(`${API_BASE}/api/packs/${packId}/elements/${elementId}/edges/by-id/${encodeURIComponent(edgeId)}${q}`, {
+    method: 'DELETE',
+    headers,
+  });
+  if (res.status === 403) throw new Error('Teacher sign-in required (403). Enter your sign-in code under Display & Audio → Teacher sign-in.');
+  if (res.status === 409) throw new Error('Stale revision (409). Another reviewer updated this diagram — reload and try again.');
+  if (!res.ok) throw new Error('Failed to delete connection');
+  return (await res.json()) as DiagramGraph;
+}
+
+export async function reverseDiagramEdgeById(
+  packId: string,
+  elementId: string,
+  edgeId: string,
+  expectedRevision?: number,
+  adminToken?: string
+): Promise<DiagramGraph> {
+  const headers: Record<string, string> = {};
+  if (adminToken?.trim()) headers['X-Admin-Token'] = adminToken.trim();
+  const q = typeof expectedRevision === 'number' ? `?expected_revision=${expectedRevision}` : '';
+  const res = await fetch(`${API_BASE}/api/packs/${packId}/elements/${elementId}/edges/by-id/${encodeURIComponent(edgeId)}/reverse${q}`, {
+    method: 'POST',
+    headers,
+  });
+  if (res.status === 403) throw new Error('Teacher sign-in required (403). Enter your sign-in code under Display & Audio → Teacher sign-in.');
+  if (res.status === 409) throw new Error('Stale revision (409). Another reviewer updated this diagram — reload and try again.');
+  if (!res.ok) throw new Error('Failed to reverse connection');
+  return (await res.json()) as DiagramGraph;
+}
+
 export async function verifyStemElement(
   packId: string,
   elementId: string,

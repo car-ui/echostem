@@ -543,7 +543,7 @@ export function App() {
         </div>
       </header>
 
-      <main id="main" ref={mainRef} tabIndex={-1} className="page" style={{ outline: 'none' }}>
+      <main id="main" ref={mainRef} tabIndex={-1} className="page" lang={language === 'hi' ? 'hi' : 'en'} style={{ outline: 'none' }}>
         {!voicePromptDismissed && (
           <div className="note" role="region" aria-label={t(language, 'voiceMode')} style={{ marginBottom: '1.25rem', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '.75rem' }}>
             <span>
@@ -715,6 +715,14 @@ export function App() {
                       }
                       const kb = Math.max(1, Math.round(new Blob([JSON.stringify(activePack)]).size / 1024));
                       setSavedOfflineKb((prev) => ({ ...prev, [activePack.id]: kb }));
+                      try {
+                        localStorage.setItem(
+                          `echostem.offlineReadiness.${activePack.id}`,
+                          JSON.stringify({ savedAt: new Date().toISOString(), text: true, navigation: true, voiceSaved: savedClips, voiceTotal: totalClips, kb })
+                        );
+                      } catch {
+                        // ignore storage quota errors
+                      }
                       const voiceNote = totalClips > 0
                         ? (language === 'hi' ? ` वॉइस: ${savedClips}/${totalClips} क्लिप सहेजे गए।` : ` Voice saved for ${savedClips} of ${totalClips} parts.`)
                         : (language === 'hi' ? ' इस अध्याय में कोई आरेख वॉइस क्लिप नहीं है (ग्राफ/समीकरण ब्राउज़र आवाज़ से पढ़े जाएँगे)।' : ' No diagram stepping voice clips in this chapter (plots/equations use browser speech offline).');
@@ -740,6 +748,32 @@ export function App() {
                     ? 'अध्याय ऑफ़लाइन सहेजें'
                     : 'Save chapter offline'}
                 </button>
+                {savedOfflineKb[activePack.id] && (
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-quiet"
+                    style={{ marginTop: '.35rem' }}
+                    onClick={() => {
+                      setSavedOfflineKb((prev) => {
+                        const next = { ...prev };
+                        delete next[activePack.id];
+                        return next;
+                      });
+                      try {
+                        localStorage.removeItem(`echostem.offlineReadiness.${activePack.id}`);
+                      } catch {
+                        // ignore
+                      }
+                      setCaption(
+                        language === 'hi'
+                          ? 'ऑफ़लाइन सहेजी गई स्थिति हटाई गई।'
+                          : 'Removed offline saved status for this lesson.'
+                      );
+                    }}
+                  >
+                    {language === 'hi' ? 'ऑफ़लाइन कॉपी हटाएँ' : 'Remove offline copy'}
+                  </button>
+                )}
               </div>
             </aside>
 
