@@ -154,9 +154,9 @@ export const AuditBenchmarkLab: React.FC<Props> = ({ packs, language, adminToken
       </header>
 
       <section className="card stack" aria-labelledby="audit-h">
-        <h3 id="audit-h" style={{ fontSize: '1.2rem' }}>
+        <h2 id="audit-h" style={{ fontSize: '1.2rem' }}>
           {hi ? '1. PDF दृश्य सुगम्यता ट्राइएज (Triage)' : '1. PDF Visual Accessibility Triage'}
-        </h3>
+        </h2>
         <p className="meta">
           {hi
             ? 'एक NCERT अध्याय PDF अपलोड करें। हम बिना /Alt टैग वाले चित्र और संभावित गणित-पठन विसंगतियाँ गिनते हैं (यह स्क्रीन-रीडर प्रॉक्सी जाँच है)।'
@@ -195,7 +195,7 @@ export const AuditBenchmarkLab: React.FC<Props> = ({ packs, language, adminToken
           </div>
         )}
 
-        <div className="table-wrap">
+        <div className="table-wrap" tabIndex={0} role="region" aria-label={hi ? 'अध्याय आधारभूत तालिका' : 'Bundled chapter baseline table'}>
           <table className="data">
             <caption className="sr-only">{hi ? 'शामिल अध्यायों का स्क्रीन-रीडर कवरेज' : 'Screen-reader coverage of the bundled chapters'}</caption>
             <thead>
@@ -234,9 +234,9 @@ export const AuditBenchmarkLab: React.FC<Props> = ({ packs, language, adminToken
       <section className="card stack" aria-labelledby="trial-h">
         <div className="row-between">
           <div>
-            <h3 id="trial-h" style={{ fontSize: '1.2rem' }}>
+            <h2 id="trial-h" style={{ fontSize: '1.2rem' }}>
               {hi ? '2. प्रोटोटाइप कार्य तुलना (प्रारंभिक)' : '2. Formative Task Comparison (Uncontrolled Prototype)'}
-            </h3>
+            </h2>
             <p className="meta" style={{ marginTop: '.2rem' }}>
               {hi
                 ? 'प्रोटोटाइप परीक्षण हेतु; अंतिम प्रभाव दावों के लिए दृष्टिबाधित छात्रों के साथ वास्तविक उपयोगिता अध्ययन आवश्यक है।'

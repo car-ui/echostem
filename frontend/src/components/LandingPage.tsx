@@ -166,7 +166,7 @@ export const LandingPage: React.FC<Props> = ({
               type="button"
               className="btn btn-sm"
               onClick={() => playDemoNode(active)}
-              aria-label={hi ? 'चयनित नोड की ध्वनि सुनें' : 'Play sound for active node'}
+              aria-label={hi ? 'चयनित नोड सुनें' : 'Hear sound for active node'}
             >
               <Volume2 size={14} aria-hidden="true" />
               {hi ? 'सुनें' : 'Hear'}
@@ -251,7 +251,7 @@ export const LandingPage: React.FC<Props> = ({
           <div>
             <p className="eyebrow" style={{ display: 'inline-flex', alignItems: 'center', gap: '.4rem', marginBottom: '.6rem' }}>
               <ShieldCheck size={14} aria-hidden="true" />
-              {hi ? 'ज़िम्मेदार डिज़ाइन' : 'Uncertainty first, not hype'}
+              {hi ? 'ज़िम्मेदार डिज़ाइन' : 'Structure checks & review'}
             </p>
             <h2>{hi ? 'अनिश्चित लेबल कभी चुपचाप नहीं दिखाए जाते' : 'Uncertain labels are flagged for educator review'}</h2>
             <p className="meta" style={{ marginTop: '.65rem', maxWidth: '38rem' }}>

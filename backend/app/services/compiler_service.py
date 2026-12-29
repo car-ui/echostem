@@ -179,7 +179,10 @@ async def compile_stem_upload(
     run multimodal VLM compilation with 1-shot self-repair on parse/validation failure,
     and return a structurally validated StemElement + preview image.
     """
-    img_bytes, mime_type, raw_before, before_pct = extract_page_for_compiler(
+    import asyncio
+
+    img_bytes, mime_type, raw_before, before_pct = await asyncio.to_thread(
+        extract_page_for_compiler,
         file_bytes=file_bytes,
         filename=filename,
         page_number=page_number,
