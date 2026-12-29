@@ -209,6 +209,41 @@ def score_diagram(gold: dict, pred: dict) -> dict[str, float]:
     nw_prec = tp_wire / len(p_wire) if p_wire else (1.0 if not g_wire_mapped else 0.0)
     nw_f1 = (2 * nw_prec * nw_rec / (nw_prec + nw_rec)) if (nw_prec + nw_rec) > 0 else 0.0
 
+    # Relation-aware edge F1 (Section 01):
+    # - Symmetric/bidirectional edges compare unordered endpoint pairs + edge_type + direction
+    # - Forward/directional edges compare ordered (u, v) + edge_type + direction
+    def _rel_key(u: str, v: str, etype: str | None, direction: str | None) -> tuple:
+        d = (direction or "forward").lower()
+        t = (etype or "").lower()
+        if d == "bidirectional":
+            pair = tuple(sorted((u, v)))
+        else:
+            pair = (u, v)
+        return (pair, t, d)
+
+    g_rel = {
+        _rel_key(
+            gold_to_pred_id.get(e.get("from") or e.get("source"), f"__unmatched_{e.get('from')}"),
+            gold_to_pred_id.get(e.get("to") or e.get("target"), f"__unmatched_{e.get('to')}"),
+            e.get("edge_type"),
+            e.get("direction"),
+        )
+        for e in gold.get("edges", [])
+    }
+    p_rel = {
+        _rel_key(
+            e.get("from") or e.get("source"),
+            e.get("to") or e.get("target"),
+            e.get("edge_type"),
+            e.get("direction"),
+        )
+        for e in pred.get("edges", [])
+    }
+    tp_rel = len(g_rel & p_rel)
+    rel_rec = tp_rel / len(g_rel) if g_rel else (1.0 if not p_rel else 0.0)
+    rel_prec = tp_rel / len(p_rel) if p_rel else (1.0 if not g_rel else 0.0)
+    rel_f1 = (2 * rel_prec * rel_rec / (rel_prec + rel_rec)) if (rel_prec + rel_rec) > 0 else 0.0
+
     return {
         "node_recall": round(recall, 3),
         "node_precision": round(precision, 3),
@@ -220,6 +255,7 @@ def score_diagram(gold: dict, pred: dict) -> dict[str, float]:
         "matched_edge_f1": round(m_f1, 3),
         "matched_typed_edge_f1": round(dt_f1, 3),
         "normalized_wire_edge_f1": round(nw_f1, 3),
+        "relation_aware_edge_f1": round(rel_f1, 3),
         "flagged_share": round(flagged, 3),
     }
 
@@ -354,7 +390,7 @@ def _mean(vals: list[float]) -> float:
     return round(sum(vals) / len(vals), 3) if vals else 0.0
 
 
-SCORER_VERSION = "2.2"
+SCORER_VERSION = "2.3"
 
 
 def _range_str(vals: list[float]) -> str:
@@ -385,7 +421,7 @@ def generate_results_markdown(rows: list[dict], stamp: str, json_rel: str) -> st
         "",
         "| Modality | Runs | Mean Latency | Primary Measured Metrics |",
         "| :--- | ---: | ---: | :--- |",
-        f"| **Diagrams** | {len(diags)} | {_mean([r['latency_sec'] for r in diags])}s | Node R `{_range_str([r['node_recall'] for r in diags])}`, Node P `{_range_str([r['node_precision'] for r in diags])}`, Role Acc `{_range_str([r['role_accuracy'] for r in diags])}`, Strict Edge F1 `{_range_str([r['strict_edge_f1'] for r in diags])}`, Matched Undirected Edge F1 `{_range_str([r['matched_edge_f1'] for r in diags])}`, **Directed Typed Edge F1 `{_range_str([r['matched_typed_edge_f1'] for r in diags])}`**, **Fair Wire Edge F1 `{_range_str([r.get('normalized_wire_edge_f1', r['matched_typed_edge_f1']) for r in diags])}`**, Det-Gate Flagged `{sum(1 for r in diags if r.get('det_flagged'))}/{len(diags)}` |",
+        f"| **Diagrams** | {len(diags)} | {_mean([r['latency_sec'] for r in diags])}s | Node R `{_range_str([r['node_recall'] for r in diags])}`, Node P `{_range_str([r['node_precision'] for r in diags])}`, Role Acc `{_range_str([r['role_accuracy'] for r in diags])}`, Strict Edge F1 `{_range_str([r['strict_edge_f1'] for r in diags])}`, Matched Undirected Edge F1 `{_range_str([r['matched_edge_f1'] for r in diags])}`, **Directed Typed Edge F1 `{_range_str([r['matched_typed_edge_f1'] for r in diags])}`**, Fair Wire Edge F1 `{_range_str([r.get('normalized_wire_edge_f1', r['matched_typed_edge_f1']) for r in diags])}`, **Relation-Aware Edge F1 `{_range_str([r.get('relation_aware_edge_f1', r['matched_typed_edge_f1']) for r in diags])}`**, Det-Gate Flagged `{sum(1 for r in diags if r.get('det_flagged'))}/{len(diags)}` |",
         f"| **2D Plots** | {len(plots)} | {_mean([r['latency_sec'] for r in plots])}s | Valid Plots `{len(valid_plots)}/{len(plots)}`, Landmark R `{_range_str([r['landmark_recall'] for r in plots])}`, Landmark P `{_range_str([r['landmark_precision'] for r in plots])}`, Curve RMSE `{_range_str([r['curve_rmse'] for r in valid_plots])}`, **NRMSE `{_range_str([r['curve_nrmse'] for r in valid_plots])}`** |",
         f"| **Equations** | {len(eqs)} | {_mean([r['latency_sec'] for r in eqs])}s | **SymPy Equivalence `{_range_str([r['sympy_equivalent'] for r in eqs])}`**, Tree Node Ratio `{_range_str([r['tree_node_ratio'] for r in eqs])}`, Det-Gate Flagged `{sum(1 for r in eqs if r.get('det_flagged'))}/{len(eqs)}` |",
         f"| **No-Visual Negatives** | {len(negs)} | {_mean([r['latency_sec'] for r in negs])}s | **Abstention Rate `{_mean([r['abstained'] for r in negs])}`** (`{sum(1 for r in negs if r.get('abstained') == 1.0)}/{len(negs)}` prose pages rejected without fabrication) |",

@@ -104,10 +104,14 @@ export async function updateDiagramEdge(
   elementId: string,
   edgeIndex: number,
   payload: {
+    from?: string;
+    to?: string;
     edge_type?: 'current_flow' | 'electrical_connection' | 'measures_across' | 'contains' | 'anatomical_flow' | 'structural_boundary' | 'optical_ray';
     direction?: 'forward' | 'bidirectional';
     relation_en?: string;
     relation_hi?: string;
+    review_state?: 'unchecked' | 'checked' | 'unresolved';
+    expected_revision?: number;
   },
   adminToken?: string
 ): Promise<DiagramGraph> {
@@ -120,6 +124,9 @@ export async function updateDiagramEdge(
   });
   if (res.status === 403) {
     throw new Error('Teacher sign-in required (403). Enter your sign-in code under Display & Audio → Teacher sign-in.');
+  }
+  if (res.status === 409) {
+    throw new Error('Stale revision (409). Another reviewer updated this diagram — reload and try again.');
   }
   if (!res.ok) throw new Error('Failed to update edge');
   const updated = (await res.json()) as DiagramGraph;

@@ -318,21 +318,27 @@ def _demo_socratic_reply(req: TutorRequest, focus_label: str, facts: list[str]) 
             if asks_incoming:
                 inc = [e for e in req.element.edges if e.target == target_node.id and e.edge_type in _FLOW_EDGE_TYPES]
                 if inc:
-                    parts = [f"{node_map.get(e.source, e.source)} ({e.relation.hi if hi else e.relation.en})" for e in inc]
+                    def _fmt_inc(e) -> str:
+                        flag = (" [समीक्षा लंबित]" if hi else " [unresolved — awaits teacher review]") if e.review_state == "unresolved" else ""
+                        return f"{node_map.get(e.source, e.source)} ({e.relation.hi if hi else e.relation.en}){flag}"
+                    parts = [_fmt_inc(e) for e in inc]
                     lbl = target_node.label.hi if hi else target_node.label.en
                     ans = (
-                        f"आरेख के प्रवाह जुड़ावों के अनुसार, {lbl} को प्रवाह यहाँ से मिलता है: {', '.join(parts)}।"
-                        if hi else f"According to the diagram flow connections, {lbl} receives flow from: {', '.join(parts)}."
+                        f"आरेख के प्रवाह जुड़ावों (v{req.element.revision}) के अनुसार, {lbl} को प्रवाह यहाँ से मिलता है: {', '.join(parts)}।"
+                        if hi else f"According to the diagram flow connections (v{req.element.revision}), {lbl} receives flow from: {', '.join(parts)}."
                     )
                     return _resp(ans, "", [1, 2])
             if asks_outgoing:
                 out = [e for e in req.element.edges if e.source == target_node.id and e.edge_type in _FLOW_EDGE_TYPES]
                 if out:
-                    parts = [f"{node_map.get(e.target, e.target)} ({e.relation.hi if hi else e.relation.en})" for e in out]
+                    def _fmt_out(e) -> str:
+                        flag = (" [समीक्षा लंबित]" if hi else " [unresolved — awaits teacher review]") if e.review_state == "unresolved" else ""
+                        return f"{node_map.get(e.target, e.target)} ({e.relation.hi if hi else e.relation.en}){flag}"
+                    parts = [_fmt_out(e) for e in out]
                     lbl = target_node.label.hi if hi else target_node.label.en
                     ans = (
-                        f"आरेख के प्रवाह जुड़ावों के अनुसार, {lbl} आगे यहाँ जुड़ता है: {', '.join(parts)}।"
-                        if hi else f"According to the diagram flow connections, {lbl} leads to: {', '.join(parts)}."
+                        f"आरेख के प्रवाह जुड़ावों (v{req.element.revision}) के अनुसार, {lbl} आगे यहाँ जुड़ता है: {', '.join(parts)}।"
+                        if hi else f"According to the diagram flow connections (v{req.element.revision}), {lbl} leads to: {', '.join(parts)}."
                     )
                     return _resp(ans, "", [1, 2])
 

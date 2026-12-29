@@ -61,12 +61,18 @@ EdgeRelationType = Literal[
 ]
 
 
+EdgeReviewState = Literal["unchecked", "checked", "unresolved"]
+
+
 class DiagramEdge(BaseModel):
+    id: Optional[str] = None
     source: str = Field(..., alias="from", min_length=1)
     target: str = Field(..., alias="to", min_length=1)
     edge_type: EdgeRelationType
     relation: BilingualText
     direction: Literal["forward", "bidirectional"] = "forward"
+    review_state: EdgeReviewState = "unchecked"
+    verified_at: Optional[str] = None
 
     model_config = {"populate_by_name": True}
 
@@ -93,6 +99,7 @@ class DiagramGraph(BaseModel):
     )
     nodes: list[DiagramNode] = Field(..., min_length=1, max_length=80)
     edges: list[DiagramEdge] = Field(default_factory=list, max_length=160)
+    revision: int = Field(default=1, ge=1)
     provenance: Optional[SourceProvenance] = None
     validation: GraphValidationReport = Field(default_factory=GraphValidationReport)
 
@@ -295,10 +302,29 @@ class ElementUpdateRequest(BaseModel):
 
 
 class EdgeUpdateRequest(BaseModel):
+    source: Optional[str] = Field(default=None, alias="from")
+    target: Optional[str] = Field(default=None, alias="to")
     edge_type: Optional[EdgeRelationType] = None
     relation_en: Optional[str] = None
     relation_hi: Optional[str] = None
     direction: Optional[Literal["forward", "bidirectional"]] = None
+    review_state: Optional[EdgeReviewState] = None
+    expected_revision: Optional[int] = None
+
+    model_config = {"populate_by_name": True}
+
+
+class EdgeCreateRequest(BaseModel):
+    source: str = Field(..., alias="from", min_length=1)
+    target: str = Field(..., alias="to", min_length=1)
+    edge_type: EdgeRelationType = "electrical_connection"
+    relation_en: str = Field(..., min_length=1)
+    relation_hi: str = Field(..., min_length=1)
+    direction: Literal["forward", "bidirectional"] = "forward"
+    review_state: EdgeReviewState = "checked"
+    expected_revision: Optional[int] = None
+
+    model_config = {"populate_by_name": True}
 
 
 class TutorTurn(BaseModel):

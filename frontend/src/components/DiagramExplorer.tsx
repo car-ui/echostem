@@ -58,6 +58,7 @@ export const DiagramExplorer: React.FC<Props> = ({
   const touchStartXRef = useRef<number | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const [branchIdx, setBranchIdx] = useState<number>(-1);
+  const [lastJunctionId, setLastJunctionId] = useState<string | null>(null);
   const [teacherMode, setTeacherMode] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -146,7 +147,9 @@ export const DiagramExplorer: React.FC<Props> = ({
     speechEngine.speak(text, language, node.x);
   };
 
-  const go = (node: DiagramNode) => {
+  const go = (node: DiagramNode, fromJunctionId?: string) => {
+    if (fromJunctionId) setLastJunctionId(fromJunctionId);
+    setBranchIdx(-1);
     onFocusNode(node.id);
     speak(node, false);
   };
@@ -611,6 +614,7 @@ export const DiagramExplorer: React.FC<Props> = ({
                   {teacherMode
                     ? (language === 'hi' ? 'शिक्षक उपकरण बंद करें' : 'Hide teacher tools')
                     : (language === 'hi' ? 'शिक्षक उपकरण' : 'Teacher tools')}
+                  {typeof graph.revision === 'number' && ` · v${graph.revision}`}
                 </button>
               )}
               {teacherMode && onVerifyNode && !active.teacher_verified && !editing && (
@@ -715,8 +719,12 @@ export const DiagramExplorer: React.FC<Props> = ({
               return target ? (
                 <div key={`out-${e.from}-${e.to}-${globalIdx}`} className="stack" style={{ gap: '.35rem' }}>
                   <div className="row" style={{ gap: '.35rem', alignItems: 'stretch' }}>
-                    <button type="button" style={{ flex: 1 }} onClick={() => go(target)}>
-                      <span className="meta">{edgeTypeLabel(e.edge_type)} · {e.relation[language]}</span><br /><strong>{target.label[language]}</strong>
+                    <button type="button" style={{ flex: 1 }} onClick={() => go(target, outgoing.length > 1 ? active.id : undefined)}>
+                      <span className="meta">
+                        {edgeTypeLabel(e.edge_type)} · {e.relation[language]}
+                        {e.review_state === 'unresolved' && (language === 'hi' ? ' · ⚠ समीक्षा लंबित' : ' · ⚠ Unresolved')}
+                        {e.review_state === 'checked' && (language === 'hi' ? ' · ✓ जाँचा गया' : ' · ✓ Checked')}
+                      </span><br /><strong>{target.label[language]}</strong>
                     </button>
                     {teacherMode && onUpdateEdge && globalIdx >= 0 && (
                       <button
@@ -795,6 +803,20 @@ export const DiagramExplorer: React.FC<Props> = ({
               ) : null;
             })}
           </div>
+          {lastJunctionId && lastJunctionId !== active.id && byId.get(lastJunctionId) && (
+            <div style={{ marginTop: '.65rem' }}>
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => {
+                  const j = byId.get(lastJunctionId);
+                  if (j) go(j);
+                }}
+              >
+                ↩ {language === 'hi' ? `संधि पर लौटें: ${byId.get(lastJunctionId)!.label.hi}` : `Return to junction: ${byId.get(lastJunctionId)!.label.en}`}
+              </button>
+            </div>
+          )}
           {incoming.length > 0 && (
             <>
               <p className="eyebrow" style={{ marginTop: '.9rem' }}>{language === 'hi' ? 'पीछे से जुड़ा हुआ' : 'Comes from'}</p>

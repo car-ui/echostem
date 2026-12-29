@@ -3,7 +3,7 @@
     "figure": "eq_11_14_series_resistance.png",
     "repeat": 1,
     "type": "equation_tree",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-3.5-flash-lite",
     "latency_sec": 13.17,
     "det_flagged": false,
@@ -138,7 +138,7 @@
     "figure": "eq_11_14_series_resistance.png",
     "repeat": 2,
     "type": "equation_tree",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-2.5-flash",
     "latency_sec": 5.72,
     "det_flagged": false,
@@ -273,7 +273,7 @@
     "figure": "eq_11_14_series_resistance.png",
     "repeat": 3,
     "type": "equation_tree",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-2.5-flash",
     "latency_sec": 6.44,
     "det_flagged": false,
@@ -408,7 +408,7 @@
     "figure": "eq_11_18_parallel_resistance.png",
     "repeat": 1,
     "type": "equation_tree",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-3.5-flash-lite",
     "latency_sec": 6.74,
     "det_flagged": false,
@@ -500,7 +500,7 @@
     "figure": "eq_11_18_parallel_resistance.png",
     "repeat": 2,
     "type": "equation_tree",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-2.5-flash",
     "latency_sec": 5.48,
     "det_flagged": false,
@@ -592,7 +592,7 @@
     "figure": "eq_11_18_parallel_resistance.png",
     "repeat": 3,
     "type": "equation_tree",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-2.5-flash",
     "latency_sec": 4.08,
     "det_flagged": false,
@@ -684,7 +684,7 @@
     "figure": "eq_11_21_joule_heating.png",
     "repeat": 1,
     "type": "equation_tree",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-3.5-flash-lite",
     "latency_sec": 9.2,
     "det_flagged": false,
@@ -848,7 +848,7 @@
     "figure": "eq_11_21_joule_heating.png",
     "repeat": 2,
     "type": "equation_tree",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-2.5-flash",
     "latency_sec": 4.15,
     "det_flagged": false,
@@ -983,7 +983,7 @@
     "figure": "eq_11_21_joule_heating.png",
     "repeat": 3,
     "type": "equation_tree",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-2.5-flash",
     "latency_sec": 4.22,
     "det_flagged": false,
@@ -1118,7 +1118,7 @@
     "figure": "eq_11_5_ohms_law.png",
     "repeat": 1,
     "type": "equation_tree",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-2.5-flash",
     "latency_sec": 6.3,
     "det_flagged": false,
@@ -1239,7 +1239,7 @@
     "figure": "eq_11_5_ohms_law.png",
     "repeat": 2,
     "type": "equation_tree",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-2.5-flash",
     "latency_sec": 3.51,
     "det_flagged": false,
@@ -1360,7 +1360,7 @@
     "figure": "eq_11_5_ohms_law.png",
     "repeat": 3,
     "type": "equation_tree",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-2.5-flash",
     "latency_sec": 6.04,
     "det_flagged": false,
@@ -1481,7 +1481,7 @@
     "figure": "eq_4_4_quadratic_formula.png",
     "repeat": 1,
     "type": "equation_tree",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini",
     "latency_sec": 11.12,
     "det_flagged": true,
@@ -1495,7 +1495,7 @@
     "figure": "eq_4_4_quadratic_formula.png",
     "repeat": 2,
     "type": "equation_tree",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-2.5-flash",
     "latency_sec": 4.96,
     "det_flagged": false,
@@ -1660,7 +1660,7 @@
     "figure": "eq_4_4_quadratic_formula.png",
     "repeat": 3,
     "type": "equation_tree",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini",
     "latency_sec": 11.31,
     "det_flagged": true,
@@ -1674,7 +1674,7 @@
     "figure": "fig_11_12_combo_circuit.png",
     "repeat": 1,
     "type": "diagram_graph",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-2.5-flash",
     "latency_sec": 10.48,
     "det_flagged": true,
@@ -1982,13 +1982,14 @@
         "requires_educator_review": true
       }
     },
-    "normalized_wire_edge_f1": 0.462
+    "normalized_wire_edge_f1": 0.462,
+    "relation_aware_edge_f1": 0.0
   },
   {
     "figure": "fig_11_12_combo_circuit.png",
     "repeat": 2,
     "type": "diagram_graph",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-2.5-flash",
     "latency_sec": 12.45,
     "det_flagged": true,
@@ -2296,13 +2297,14 @@
         "requires_educator_review": true
       }
     },
-    "normalized_wire_edge_f1": 0.462
+    "normalized_wire_edge_f1": 0.462,
+    "relation_aware_edge_f1": 0.0
   },
   {
     "figure": "fig_11_12_combo_circuit.png",
     "repeat": 3,
     "type": "diagram_graph",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-2.5-flash",
     "latency_sec": 6.2,
     "det_flagged": true,
@@ -2610,13 +2612,14 @@
         "requires_educator_review": true
       }
     },
-    "normalized_wire_edge_f1": 0.462
+    "normalized_wire_edge_f1": 0.462,
+    "relation_aware_edge_f1": 0.0
   },
   {
     "figure": "fig_11_13_joule_circuit.png",
     "repeat": 1,
     "type": "diagram_graph",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-3.5-flash-lite",
     "latency_sec": 10.91,
     "det_flagged": false,
@@ -2923,13 +2926,14 @@
         "requires_educator_review": false
       }
     },
-    "normalized_wire_edge_f1": 0.154
+    "normalized_wire_edge_f1": 0.154,
+    "relation_aware_edge_f1": 0.0
   },
   {
     "figure": "fig_11_13_joule_circuit.png",
     "repeat": 2,
     "type": "diagram_graph",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-3.5-flash-lite",
     "latency_sec": 9.23,
     "det_flagged": false,
@@ -3236,13 +3240,14 @@
         "requires_educator_review": false
       }
     },
-    "normalized_wire_edge_f1": 0.154
+    "normalized_wire_edge_f1": 0.154,
+    "relation_aware_edge_f1": 0.0
   },
   {
     "figure": "fig_11_13_joule_circuit.png",
     "repeat": 3,
     "type": "diagram_graph",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-2.5-flash",
     "latency_sec": 7.57,
     "det_flagged": false,
@@ -3549,13 +3554,14 @@
         "requires_educator_review": false
       }
     },
-    "normalized_wire_edge_f1": 0.154
+    "normalized_wire_edge_f1": 0.154,
+    "relation_aware_edge_f1": 0.0
   },
   {
     "figure": "fig_11_1_simple_circuit.png",
     "repeat": 1,
     "type": "diagram_graph",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-3.5-flash-lite",
     "latency_sec": 6.64,
     "det_flagged": false,
@@ -3747,13 +3753,14 @@
         "requires_educator_review": false
       }
     },
-    "normalized_wire_edge_f1": 1.0
+    "normalized_wire_edge_f1": 1.0,
+    "relation_aware_edge_f1": 1.0
   },
   {
     "figure": "fig_11_1_simple_circuit.png",
     "repeat": 2,
     "type": "diagram_graph",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-3.5-flash-lite",
     "latency_sec": 6.11,
     "det_flagged": false,
@@ -3945,13 +3952,14 @@
         "requires_educator_review": false
       }
     },
-    "normalized_wire_edge_f1": 1.0
+    "normalized_wire_edge_f1": 1.0,
+    "relation_aware_edge_f1": 1.0
   },
   {
     "figure": "fig_11_1_simple_circuit.png",
     "repeat": 3,
     "type": "diagram_graph",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-3.5-flash-lite",
     "latency_sec": 10.27,
     "det_flagged": false,
@@ -4143,13 +4151,14 @@
         "requires_educator_review": false
       }
     },
-    "normalized_wire_edge_f1": 1.0
+    "normalized_wire_edge_f1": 1.0,
+    "relation_aware_edge_f1": 1.0
   },
   {
     "figure": "fig_11_2_ohms_circuit.png",
     "repeat": 1,
     "type": "diagram_graph",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-2.5-flash",
     "latency_sec": 7.58,
     "det_flagged": false,
@@ -4376,13 +4385,14 @@
         "requires_educator_review": false
       }
     },
-    "normalized_wire_edge_f1": 1.0
+    "normalized_wire_edge_f1": 1.0,
+    "relation_aware_edge_f1": 0.2
   },
   {
     "figure": "fig_11_2_ohms_circuit.png",
     "repeat": 2,
     "type": "diagram_graph",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-2.5-flash",
     "latency_sec": 7.15,
     "det_flagged": false,
@@ -4609,13 +4619,14 @@
         "requires_educator_review": false
       }
     },
-    "normalized_wire_edge_f1": 1.0
+    "normalized_wire_edge_f1": 1.0,
+    "relation_aware_edge_f1": 0.2
   },
   {
     "figure": "fig_11_2_ohms_circuit.png",
     "repeat": 3,
     "type": "diagram_graph",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-2.5-flash",
     "latency_sec": 6.27,
     "det_flagged": false,
@@ -4842,13 +4853,14 @@
         "requires_educator_review": false
       }
     },
-    "normalized_wire_edge_f1": 0.6
+    "normalized_wire_edge_f1": 0.6,
+    "relation_aware_edge_f1": 0.2
   },
   {
     "figure": "fig_11_3_vi_graph.png",
     "repeat": 1,
     "type": "plot_series",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-2.5-flash",
     "latency_sec": 10.02,
     "det_flagged": false,
@@ -4979,7 +4991,7 @@
     "figure": "fig_11_3_vi_graph.png",
     "repeat": 2,
     "type": "plot_series",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-2.5-flash",
     "latency_sec": 3.78,
     "det_flagged": false,
@@ -5110,7 +5122,7 @@
     "figure": "fig_11_3_vi_graph.png",
     "repeat": 3,
     "type": "plot_series",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-3.5-flash-lite",
     "latency_sec": 5.21,
     "det_flagged": false,
@@ -5241,7 +5253,7 @@
     "figure": "fig_11_6_series_resistors.png",
     "repeat": 1,
     "type": "diagram_graph",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-2.5-flash",
     "latency_sec": 9.73,
     "det_flagged": false,
@@ -5618,13 +5630,14 @@
         "requires_educator_review": false
       }
     },
-    "normalized_wire_edge_f1": 0.5
+    "normalized_wire_edge_f1": 0.5,
+    "relation_aware_edge_f1": 0.0
   },
   {
     "figure": "fig_11_6_series_resistors.png",
     "repeat": 2,
     "type": "diagram_graph",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-2.5-flash",
     "latency_sec": 7.26,
     "det_flagged": false,
@@ -6001,13 +6014,14 @@
         "requires_educator_review": false
       }
     },
-    "normalized_wire_edge_f1": 0.5
+    "normalized_wire_edge_f1": 0.5,
+    "relation_aware_edge_f1": 0.0
   },
   {
     "figure": "fig_11_6_series_resistors.png",
     "repeat": 3,
     "type": "diagram_graph",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-2.5-flash",
     "latency_sec": 8.61,
     "det_flagged": false,
@@ -6384,13 +6398,14 @@
         "requires_educator_review": false
       }
     },
-    "normalized_wire_edge_f1": 0.5
+    "normalized_wire_edge_f1": 0.5,
+    "relation_aware_edge_f1": 0.25
   },
   {
     "figure": "fig_11_7_parallel_resistors.png",
     "repeat": 1,
     "type": "diagram_graph",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-2.5-flash",
     "latency_sec": 8.09,
     "det_flagged": false,
@@ -6787,13 +6802,14 @@
         "requires_educator_review": false
       }
     },
-    "normalized_wire_edge_f1": 0.833
+    "normalized_wire_edge_f1": 0.833,
+    "relation_aware_edge_f1": 0.5
   },
   {
     "figure": "fig_11_7_parallel_resistors.png",
     "repeat": 2,
     "type": "diagram_graph",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-3.5-flash-lite",
     "latency_sec": 13.62,
     "det_flagged": false,
@@ -7190,13 +7206,14 @@
         "requires_educator_review": false
       }
     },
-    "normalized_wire_edge_f1": 1.0
+    "normalized_wire_edge_f1": 1.0,
+    "relation_aware_edge_f1": 0.583
   },
   {
     "figure": "fig_11_7_parallel_resistors.png",
     "repeat": 3,
     "type": "diagram_graph",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-3.5-flash-lite",
     "latency_sec": 9.31,
     "det_flagged": false,
@@ -7593,13 +7610,14 @@
         "requires_educator_review": false
       }
     },
-    "normalized_wire_edge_f1": 1.0
+    "normalized_wire_edge_f1": 1.0,
+    "relation_aware_edge_f1": 0.667
   },
   {
     "figure": "fig_2_1_linear_graph.png",
     "repeat": 1,
     "type": "plot_series",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-3.5-flash-lite",
     "latency_sec": 8.18,
     "det_flagged": false,
@@ -7703,7 +7721,7 @@
     "figure": "fig_2_1_linear_graph.png",
     "repeat": 2,
     "type": "plot_series",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-3.5-flash-lite",
     "latency_sec": 11.06,
     "det_flagged": false,
@@ -7807,7 +7825,7 @@
     "figure": "fig_2_1_linear_graph.png",
     "repeat": 3,
     "type": "plot_series",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-3.5-flash-lite",
     "latency_sec": 9.33,
     "det_flagged": false,
@@ -7911,7 +7929,7 @@
     "figure": "fig_2_2_parabola.png",
     "repeat": 1,
     "type": "plot_series",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-2.5-flash",
     "latency_sec": 5.11,
     "det_flagged": false,
@@ -8051,7 +8069,7 @@
     "figure": "fig_2_2_parabola.png",
     "repeat": 2,
     "type": "plot_series",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-3.5-flash-lite",
     "latency_sec": 21.39,
     "det_flagged": false,
@@ -8200,7 +8218,7 @@
     "figure": "fig_2_2_parabola.png",
     "repeat": 3,
     "type": "plot_series",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-2.5-flash",
     "latency_sec": 6.67,
     "det_flagged": false,
@@ -8349,7 +8367,7 @@
     "figure": "fig_5_10_human_heart.png",
     "repeat": 1,
     "type": "diagram_graph",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-3.5-flash-lite",
     "latency_sec": 12.77,
     "det_flagged": true,
@@ -8727,13 +8745,14 @@
         "requires_educator_review": true
       }
     },
-    "normalized_wire_edge_f1": 0.8
+    "normalized_wire_edge_f1": 0.8,
+    "relation_aware_edge_f1": 0.8
   },
   {
     "figure": "fig_5_10_human_heart.png",
     "repeat": 2,
     "type": "diagram_graph",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-2.5-flash",
     "latency_sec": 11.27,
     "det_flagged": true,
@@ -9076,13 +9095,14 @@
         "requires_educator_review": true
       }
     },
-    "normalized_wire_edge_f1": 0.714
+    "normalized_wire_edge_f1": 0.714,
+    "relation_aware_edge_f1": 0.714
   },
   {
     "figure": "fig_5_10_human_heart.png",
     "repeat": 3,
     "type": "diagram_graph",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-3.5-flash-lite",
     "latency_sec": 11.86,
     "det_flagged": true,
@@ -9425,13 +9445,14 @@
         "requires_educator_review": true
       }
     },
-    "normalized_wire_edge_f1": 0.714
+    "normalized_wire_edge_f1": 0.714,
+    "relation_aware_edge_f1": 0.714
   },
   {
     "figure": "fig_5_11_double_circulation.png",
     "repeat": 1,
     "type": "diagram_graph",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-2.5-flash",
     "latency_sec": 14.98,
     "det_flagged": false,
@@ -9763,13 +9784,14 @@
         "requires_educator_review": false
       }
     },
-    "normalized_wire_edge_f1": 0.667
+    "normalized_wire_edge_f1": 0.667,
+    "relation_aware_edge_f1": 0.667
   },
   {
     "figure": "fig_5_11_double_circulation.png",
     "repeat": 2,
     "type": "diagram_graph",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-2.5-flash",
     "latency_sec": 8.87,
     "det_flagged": false,
@@ -10101,13 +10123,14 @@
         "requires_educator_review": false
       }
     },
-    "normalized_wire_edge_f1": 0.667
+    "normalized_wire_edge_f1": 0.667,
+    "relation_aware_edge_f1": 0.667
   },
   {
     "figure": "fig_5_11_double_circulation.png",
     "repeat": 3,
     "type": "diagram_graph",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-2.5-flash",
     "latency_sec": 11.83,
     "det_flagged": false,
@@ -10414,13 +10437,14 @@
         "requires_educator_review": false
       }
     },
-    "normalized_wire_edge_f1": 0.667
+    "normalized_wire_edge_f1": 0.667,
+    "relation_aware_edge_f1": 0.667
   },
   {
     "figure": "fig_5_14_nephron.png",
     "repeat": 1,
     "type": "diagram_graph",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-2.5-flash",
     "latency_sec": 17.77,
     "det_flagged": false,
@@ -10707,13 +10731,14 @@
         "requires_educator_review": false
       }
     },
-    "normalized_wire_edge_f1": 0.833
+    "normalized_wire_edge_f1": 0.833,
+    "relation_aware_edge_f1": 0.667
   },
   {
     "figure": "fig_5_14_nephron.png",
     "repeat": 2,
     "type": "diagram_graph",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-2.5-flash",
     "latency_sec": 16.07,
     "det_flagged": false,
@@ -11000,13 +11025,14 @@
         "requires_educator_review": false
       }
     },
-    "normalized_wire_edge_f1": 0.833
+    "normalized_wire_edge_f1": 0.833,
+    "relation_aware_edge_f1": 0.833
   },
   {
     "figure": "fig_5_14_nephron.png",
     "repeat": 3,
     "type": "diagram_graph",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-3.5-flash-lite",
     "latency_sec": 9.42,
     "det_flagged": false,
@@ -11293,13 +11319,14 @@
         "requires_educator_review": false
       }
     },
-    "normalized_wire_edge_f1": 1.0
+    "normalized_wire_edge_f1": 1.0,
+    "relation_aware_edge_f1": 1.0
   },
   {
     "figure": "fig_9_10_glass_slab.png",
     "repeat": 1,
     "type": "diagram_graph",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-2.5-flash",
     "latency_sec": 6.95,
     "det_flagged": false,
@@ -11481,13 +11508,14 @@
         "requires_educator_review": false
       }
     },
-    "normalized_wire_edge_f1": 0.4
+    "normalized_wire_edge_f1": 0.4,
+    "relation_aware_edge_f1": 0.4
   },
   {
     "figure": "fig_9_10_glass_slab.png",
     "repeat": 2,
     "type": "diagram_graph",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-3.5-flash-lite",
     "latency_sec": 14.03,
     "det_flagged": true,
@@ -11700,13 +11728,14 @@
         "requires_educator_review": true
       }
     },
-    "normalized_wire_edge_f1": 0.4
+    "normalized_wire_edge_f1": 0.4,
+    "relation_aware_edge_f1": 0.4
   },
   {
     "figure": "fig_9_10_glass_slab.png",
     "repeat": 3,
     "type": "diagram_graph",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-2.5-flash",
     "latency_sec": 7.56,
     "det_flagged": true,
@@ -11884,13 +11913,14 @@
         "requires_educator_review": true
       }
     },
-    "normalized_wire_edge_f1": 0.0
+    "normalized_wire_edge_f1": 0.0,
+    "relation_aware_edge_f1": 0.0
   },
   {
     "figure": "fig_9_7_concave_mirror.png",
     "repeat": 1,
     "type": "diagram_graph",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-2.5-flash",
     "latency_sec": 9.69,
     "det_flagged": true,
@@ -12093,13 +12123,14 @@
         "requires_educator_review": true
       }
     },
-    "normalized_wire_edge_f1": 1.0
+    "normalized_wire_edge_f1": 1.0,
+    "relation_aware_edge_f1": 1.0
   },
   {
     "figure": "fig_9_7_concave_mirror.png",
     "repeat": 2,
     "type": "diagram_graph",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-3.5-flash-lite",
     "latency_sec": 6.71,
     "det_flagged": true,
@@ -12302,13 +12333,14 @@
         "requires_educator_review": true
       }
     },
-    "normalized_wire_edge_f1": 0.5
+    "normalized_wire_edge_f1": 0.5,
+    "relation_aware_edge_f1": 0.5
   },
   {
     "figure": "fig_9_7_concave_mirror.png",
     "repeat": 3,
     "type": "diagram_graph",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini:gemini-3.5-flash-lite",
     "latency_sec": 16.31,
     "det_flagged": true,
@@ -12511,13 +12543,14 @@
         "requires_educator_review": true
       }
     },
-    "normalized_wire_edge_f1": 1.0
+    "normalized_wire_edge_f1": 1.0,
+    "relation_aware_edge_f1": 1.0
   },
   {
     "figure": "neg_prose_biology.png",
     "repeat": 1,
     "type": "none",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini",
     "latency_sec": 4.48,
     "abstained": 1.0,
@@ -12528,7 +12561,7 @@
     "figure": "neg_prose_biology.png",
     "repeat": 2,
     "type": "none",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini",
     "latency_sec": 2.86,
     "abstained": 1.0,
@@ -12539,7 +12572,7 @@
     "figure": "neg_prose_biology.png",
     "repeat": 3,
     "type": "none",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini",
     "latency_sec": 2.45,
     "abstained": 1.0,
@@ -12550,7 +12583,7 @@
     "figure": "neg_prose_electricity.png",
     "repeat": 1,
     "type": "none",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini",
     "latency_sec": 7.76,
     "abstained": 1.0,
@@ -12561,7 +12594,7 @@
     "figure": "neg_prose_electricity.png",
     "repeat": 2,
     "type": "none",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini",
     "latency_sec": 3.83,
     "abstained": 1.0,
@@ -12572,7 +12605,7 @@
     "figure": "neg_prose_electricity.png",
     "repeat": 3,
     "type": "none",
-    "scorer_version": "2.2",
+    "scorer_version": "2.3",
     "provider": "gemini",
     "latency_sec": 3.23,
     "abstained": 1.0,

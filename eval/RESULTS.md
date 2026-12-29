@@ -1,12 +1,12 @@
 # Compiler Evaluation Results (Auto-Generated from Raw JSON)
 
-**Run timestamp:** `20261223T083607Z` · **Scorer version:** `2.2` · **Models:** `gemini, gemini:gemini-2.5-flash, gemini:gemini-3.5-flash-lite` · **Runs:** `63` (`21` audited cases) · **Raw JSON:** [results/eval_20261223T083607Z.json](results/eval_20261223T083607Z.json)
+**Run timestamp:** `20261223T083607Z` · **Scorer version:** `2.3` · **Models:** `gemini, gemini:gemini-2.5-flash, gemini:gemini-3.5-flash-lite` · **Runs:** `63` (`21` audited cases) · **Raw JSON:** [results/eval_20261223T083607Z.json](results/eval_20261223T083607Z.json)
 
 ## Aggregate Metrics — Mean (Min–Max Range Across Repeats)
 
 | Modality | Runs | Mean Latency | Primary Measured Metrics |
 | :--- | ---: | ---: | :--- |
-| **Diagrams** | 33 | 10.108s | Node R `0.97 (0.667–1.0)`, Node P `0.849 (0.5–1.0)`, Role Acc `0.902 (0.25–1.0)`, Strict Edge F1 `0.035 (0.0–0.5)`, Matched Undirected Edge F1 `0.676 (0.0–1.0)`, **Directed Typed Edge F1 `0.489 (0.0–1.0)`**, **Fair Wire Edge F1 `0.666 (0.0–1.0)`**, Det-Gate Flagged `11/33` |
+| **Diagrams** | 33 | 10.108s | Node R `0.97 (0.667–1.0)`, Node P `0.849 (0.5–1.0)`, Role Acc `0.902 (0.25–1.0)`, Strict Edge F1 `0.035 (0.0–0.5)`, Matched Undirected Edge F1 `0.676 (0.0–1.0)`, **Directed Typed Edge F1 `0.489 (0.0–1.0)`**, Fair Wire Edge F1 `0.666 (0.0–1.0)`, **Relation-Aware Edge F1 `0.474 (0.0–1.0)`**, Det-Gate Flagged `11/33` |
 | **2D Plots** | 9 | 8.972s | Valid Plots `9/9`, Landmark R `0.861 (0.5–1.0)`, Landmark P `0.394 (0.25–0.5)`, Curve RMSE `0.019 (0.0–0.095)`, **NRMSE `0.007 (0.0–0.019)`** |
 | **Equations** | 15 | 6.829s | **SymPy Equivalence `0.867 (0.0–1.0)`**, Tree Node Ratio `0.628 (0.0–1.0)`, Det-Gate Flagged `2/15` |
 | **No-Visual Negatives** | 6 | 4.102s | **Abstention Rate `1.0`** (`6/6` prose pages rejected without fabrication) |

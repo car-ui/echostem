@@ -22,10 +22,13 @@ export interface DiagramNode {
 
 export interface DiagramEdge {
   from: string;
+  id?: string | null;
   to: string;
   edge_type?: string;
   relation: BilingualText;
   direction: 'forward' | 'bidirectional';
+  review_state?: 'unchecked' | 'checked' | 'unresolved';
+  verified_at?: string | null;
 }
 
 export interface GraphValidationReport {
@@ -52,6 +55,7 @@ export interface DiagramGraph {
   static_alt_text: BilingualText;
   nodes: DiagramNode[];
   edges: DiagramEdge[];
+  revision?: number;
   provenance?: SourceProvenance | null;
   validation: GraphValidationReport;
 }

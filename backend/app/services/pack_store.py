@@ -13,7 +13,9 @@ from app.config import NCERT_PACKS_DIR, PACK_OVERLAYS_DIR
 from app.models.schemas import (
     BilingualText,
     ChapterPack,
+    DiagramEdge,
     DiagramGraph,
+    EdgeCreateRequest,
     EdgeUpdateRequest,
     ElementUpdateRequest,
     EquationTree,
@@ -23,6 +25,25 @@ from app.models.schemas import (
     StemElement,
 )
 from app.services.validator_service import validate_chapter_pack, validate_stem_element
+
+
+class RevisionConflictError(Exception):
+    """Raised when an edit's expected_revision does not match the current graph revision (HTTP 409)."""
+
+
+def _ensure_edge_ids(pack: ChapterPack) -> None:
+    """Deterministically populate stable edge IDs when loading legacy packs."""
+    for el in pack.elements:
+        if isinstance(el, DiagramGraph):
+            existing = {e.id for e in el.edges if e.id}
+            seq = 1
+            for e in el.edges:
+                if not e.id:
+                    while f"e-{el.id}-{seq}" in existing:
+                        seq += 1
+                    e.id = f"e-{el.id}-{seq}"
+                    existing.add(e.id)
+                    seq += 1
 
 
 class PackStore:
@@ -113,6 +134,7 @@ class PackStore:
                     try:
                         raw = json.loads(path.read_text(encoding="utf-8"))
                         pack = validate_chapter_pack(ChapterPack.model_validate(raw))
+                        _ensure_edge_ids(pack)
                         loaded[pack.id] = pack
                     except Exception:
                         import logging
@@ -198,6 +220,7 @@ class PackStore:
                                 # Preserve original model confidence; record educator approval separately
                                 node.needs_review = False
                                 node.verified_at = datetime.now(timezone.utc).isoformat()
+                            el.revision += 1
                             saved = self._write_pack_unlocked(pack)
                             updated_el = saved.elements[idx]
                             return updated_el if isinstance(updated_el, DiagramGraph) else None
@@ -246,6 +269,40 @@ class PackStore:
                 return saved.elements[idx]
             return None
 
+    def _apply_edge_update_unlocked(
+        self, el: DiagramGraph, edge: DiagramEdge, update: EdgeUpdateRequest
+    ) -> None:
+        if update.expected_revision is not None and el.revision != update.expected_revision:
+            raise RevisionConflictError(
+                f"Stale revision: expected v{update.expected_revision}, current is v{el.revision}. Reload and retry."
+            )
+        node_ids = {n.id for n in el.nodes}
+        if update.source is not None:
+            if update.source not in node_ids:
+                raise ValueError(f"Unknown source node '{update.source}'.")
+            edge.source = update.source
+        if update.target is not None:
+            if update.target not in node_ids:
+                raise ValueError(f"Unknown target node '{update.target}'.")
+            edge.target = update.target
+        if update.edge_type is not None:
+            edge.edge_type = update.edge_type
+        if update.direction is not None:
+            edge.direction = update.direction
+        if update.relation_en:
+            edge.relation.en = update.relation_en
+        if update.relation_hi:
+            edge.relation.hi = update.relation_hi
+        if update.review_state is not None:
+            edge.review_state = update.review_state
+            edge.verified_at = (
+                datetime.now(timezone.utc).isoformat() if update.review_state == "checked" else None
+            )
+        else:
+            edge.verified_at = datetime.now(timezone.utc).isoformat()
+            edge.review_state = "checked"
+        el.revision += 1
+
     def update_diagram_edge(
         self,
         pack_id: str,
@@ -253,25 +310,146 @@ class PackStore:
         edge_index: int,
         update: EdgeUpdateRequest,
     ) -> Optional[DiagramGraph]:
-        """Update an existing diagram edge's type, direction, or bilingual relation."""
+        """Update an existing diagram edge by legacy array index with endpoint & revision checks."""
         with self._lock:
             raw_pack = self._cache.get(pack_id)
             if not raw_pack:
                 return None
             pack = raw_pack.model_copy(deep=True)
+            _ensure_edge_ids(pack)
             for idx, el in enumerate(pack.elements):
                 if isinstance(el, DiagramGraph) and el.id == element_id:
                     if edge_index < 0 or edge_index >= len(el.edges):
                         return None
-                    edge = el.edges[edge_index]
-                    if update.edge_type is not None:
-                        edge.edge_type = update.edge_type
-                    if update.direction is not None:
-                        edge.direction = update.direction
-                    if update.relation_en:
-                        edge.relation.en = update.relation_en
-                    if update.relation_hi:
-                        edge.relation.hi = update.relation_hi
+                    self._apply_edge_update_unlocked(el, el.edges[edge_index], update)
+                    saved = self._write_pack_unlocked(pack)
+                    updated_el = saved.elements[idx]
+                    return updated_el if isinstance(updated_el, DiagramGraph) else None
+            return None
+
+    def update_diagram_edge_by_id(
+        self,
+        pack_id: str,
+        element_id: str,
+        edge_id: str,
+        update: EdgeUpdateRequest,
+    ) -> Optional[DiagramGraph]:
+        """Update an existing diagram edge by stable edge ID with endpoint & revision checks."""
+        with self._lock:
+            raw_pack = self._cache.get(pack_id)
+            if not raw_pack:
+                return None
+            pack = raw_pack.model_copy(deep=True)
+            _ensure_edge_ids(pack)
+            for idx, el in enumerate(pack.elements):
+                if isinstance(el, DiagramGraph) and el.id == element_id:
+                    edge = next((e for e in el.edges if e.id == edge_id), None)
+                    if not edge:
+                        return None
+                    self._apply_edge_update_unlocked(el, edge, update)
+                    saved = self._write_pack_unlocked(pack)
+                    updated_el = saved.elements[idx]
+                    return updated_el if isinstance(updated_el, DiagramGraph) else None
+            return None
+
+    def add_diagram_edge(
+        self,
+        pack_id: str,
+        element_id: str,
+        create: EdgeCreateRequest,
+    ) -> Optional[DiagramGraph]:
+        """Add a new connection with validated endpoints and atomic revision increment."""
+        import uuid
+
+        with self._lock:
+            raw_pack = self._cache.get(pack_id)
+            if not raw_pack:
+                return None
+            pack = raw_pack.model_copy(deep=True)
+            _ensure_edge_ids(pack)
+            for idx, el in enumerate(pack.elements):
+                if isinstance(el, DiagramGraph) and el.id == element_id:
+                    if create.expected_revision is not None and el.revision != create.expected_revision:
+                        raise RevisionConflictError(
+                            f"Stale revision: expected v{create.expected_revision}, current is v{el.revision}. Reload and retry."
+                        )
+                    node_ids = {n.id for n in el.nodes}
+                    if create.source not in node_ids or create.target not in node_ids:
+                        raise ValueError("Source and target nodes must exist in this diagram.")
+                    new_edge = DiagramEdge(
+                        id=f"e-{el.id}-{uuid.uuid4().hex[:8]}",
+                        source=create.source,
+                        target=create.target,
+                        edge_type=create.edge_type,
+                        relation=BilingualText(en=create.relation_en, hi=create.relation_hi),
+                        direction=create.direction,
+                        review_state=create.review_state,
+                        verified_at=datetime.now(timezone.utc).isoformat() if create.review_state == "checked" else None,
+                    )
+                    el.edges.append(new_edge)
+                    el.revision += 1
+                    saved = self._write_pack_unlocked(pack)
+                    updated_el = saved.elements[idx]
+                    return updated_el if isinstance(updated_el, DiagramGraph) else None
+            return None
+
+    def delete_diagram_edge_by_id(
+        self,
+        pack_id: str,
+        element_id: str,
+        edge_id: str,
+        expected_revision: Optional[int] = None,
+    ) -> Optional[DiagramGraph]:
+        """Remove a wrong connection by stable edge ID with atomic revision increment."""
+        with self._lock:
+            raw_pack = self._cache.get(pack_id)
+            if not raw_pack:
+                return None
+            pack = raw_pack.model_copy(deep=True)
+            _ensure_edge_ids(pack)
+            for idx, el in enumerate(pack.elements):
+                if isinstance(el, DiagramGraph) and el.id == element_id:
+                    if expected_revision is not None and el.revision != expected_revision:
+                        raise RevisionConflictError(
+                            f"Stale revision: expected v{expected_revision}, current is v{el.revision}. Reload and retry."
+                        )
+                    before = len(el.edges)
+                    el.edges = [e for e in el.edges if e.id != edge_id]
+                    if len(el.edges) == before:
+                        return None
+                    el.revision += 1
+                    saved = self._write_pack_unlocked(pack)
+                    updated_el = saved.elements[idx]
+                    return updated_el if isinstance(updated_el, DiagramGraph) else None
+            return None
+
+    def reverse_diagram_edge_by_id(
+        self,
+        pack_id: str,
+        element_id: str,
+        edge_id: str,
+        expected_revision: Optional[int] = None,
+    ) -> Optional[DiagramGraph]:
+        """Swap source/target of an edge by stable ID with atomic revision increment."""
+        with self._lock:
+            raw_pack = self._cache.get(pack_id)
+            if not raw_pack:
+                return None
+            pack = raw_pack.model_copy(deep=True)
+            _ensure_edge_ids(pack)
+            for idx, el in enumerate(pack.elements):
+                if isinstance(el, DiagramGraph) and el.id == element_id:
+                    if expected_revision is not None and el.revision != expected_revision:
+                        raise RevisionConflictError(
+                            f"Stale revision: expected v{expected_revision}, current is v{el.revision}. Reload and retry."
+                        )
+                    edge = next((e for e in el.edges if e.id == edge_id), None)
+                    if not edge:
+                        return None
+                    edge.source, edge.target = edge.target, edge.source
+                    edge.review_state = "checked"
+                    edge.verified_at = datetime.now(timezone.utc).isoformat()
+                    el.revision += 1
                     saved = self._write_pack_unlocked(pack)
                     updated_el = saved.elements[idx]
                     return updated_el if isinstance(updated_el, DiagramGraph) else None
