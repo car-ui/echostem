@@ -30,8 +30,8 @@
       },
       "figure_ref": "NCERT Class 10 Science Fig 11.7 (Example 11.8: 12V, 5Ω, 10Ω, 30Ω)",
       "summary": {
-        "en": "The textbook prints this figure without values; we use the values from Example 11.8. A 12-volt battery drives main current I (4.0 A) through a closed plug key and ammeter to junction X, where current splits across three parallel resistors R1 (5 ohms, 2.4 A), R2 (10 ohms, 1.2 A), and R3 (30 ohms, 0.4 A), measured by a voltmeter across X and Y, before recombining at junction Y.",
-        "hi": "पाठ्यपुस्तक में यह चित्र बिना मानों के छपा है; हम उदाहरण 11.8 के मान उपयोग कर रहे हैं। 12 वोल्ट की बैटरी से मुख्य धारा I (4.0 A) बंद प्लग कुंजी और ऐमीटर से होकर संधि X तक जाती है, जहाँ यह तीन पार्श्वक्रम प्रतिरोधकों R1 (5 ओम, 2.4 A), R2 (10 ओम, 1.2 A) और R3 (30 ओम, 0.4 A) में बँट जाती है। X और Y के बीच वोल्टमीटर विभवांतर मापता है और संधि Y पर धारा पुनः मिल जाती है।"
+        "en": "The textbook prints this figure without values; we use the values from Example 11.8. A 12-volt battery drives main current I (4.0 A) to junction X, where it splits across three parallel resistors R1 (5 ohms, 2.4 A), R2 (10 ohms, 1.2 A), and R3 (30 ohms, 0.4 A) with a voltmeter connected across X and Y. The currents recombine at junction Y and return through the ammeter and closed plug key K back to the battery.",
+        "hi": "पाठ्यपुस्तक में यह चित्र बिना मानों के छपा है; हम उदाहरण 11.8 के मान उपयोग कर रहे हैं। 12 वोल्ट की बैटरी मुख्य धारा I (4.0 A) संधि X तक भेजती है, जहाँ यह तीन पार्श्वक्रम प्रतिरोधकों R1 (5 ओम, 2.4 A), R2 (10 ओम, 1.2 A) और R3 (30 ओम, 0.4 A) में बँट जाती है और वोल्टमीटर X व Y के बीच जुड़ा है। धारा संधि Y पर पुनः मिलकर ऐमीटर और बंद प्लग कुंजी K से होती हुई बैटरी में लौटती है।"
       },
       "static_alt_text": {
         "en": "Diagram showing a circuit with a 12V battery, key, ammeter (4.0 A), voltmeter (12 V), and three resistors R1 (5 ohms), R2 (10 ohms), and R3 (30 ohms) connected in parallel between points X and Y.",
@@ -725,8 +725,8 @@
       ],
       "correct_option_id": "b",
       "explanation": {
-        "en": "In NCERT Fig 11.7, the ammeter sits in series on the return branch after Junction Y (before plug key K). Because parallel branches are independent, removing R2 leaves R1 receiving 12V.",
-        "hi": "NCERT चित्र 11.7 में ऐमीटर संधि Y के बाद वापसी शाखा में श्रेणीक्रम में जुड़ा है (कुंजी K से पहले)। पार्श्वक्रम शाखाएँ स्वतंत्र होती हैं, इसलिए R2 हटने पर भी R1 को 12V मिलता रहता है।"
+        "en": "In NCERT Fig 11.7, the ammeter sits in series on the return branch directly after Junction Y (before plug key K), measuring the total 4.0 A current.",
+        "hi": "NCERT चित्र 11.7 में ऐमीटर संधि Y के ठीक बाद वापसी शाखा में श्रेणीक्रम में जुड़ा है (कुंजी K से पहले), और कुल 4.0 A धारा मापता है।"
       }
     },
     {
@@ -806,8 +806,8 @@
       ],
       "correct_option_id": "a",
       "explanation": {
-        "en": "The voltmeter is connected in parallel across X and Y; removing it only removes the voltage measurement while R1, R2, and R3 stay powered.",
-        "hi": "वोल्टमीटर X और Y के पार्श्वक्रम जुड़ा है; इसे हटाने से केवल रीडिंग नहीं दिखती, प्रतिरोधक सामान्य रूप से चलते रहते हैं।"
+        "en": "The voltmeter is connected in parallel across Junction X and Junction Y to measure the 12 V potential difference shared by R1, R2, and R3.",
+        "hi": "वोल्टमीटर संधि X और संधि Y के पार्श्वक्रम जुड़ा है, जहाँ से यह R1, R2 और R3 तीनों पर समान 12 V विभवांतर मापता है।"
       }
     },
     {

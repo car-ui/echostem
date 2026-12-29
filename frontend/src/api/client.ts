@@ -85,7 +85,7 @@ export async function verifyNodeLabel(
     body: JSON.stringify(payload),
   });
   if (res.status === 403) {
-    throw new Error('Educator token required (403). Enter your ADMIN_TOKEN in Display & Audio.');
+    throw new Error('Teacher sign-in required (403). Enter your sign-in code under Display & Audio → Teacher sign-in.');
   }
   if (!res.ok) throw new Error('Failed to verify node');
   const updated = (await res.json()) as DiagramGraph;
@@ -119,7 +119,7 @@ export async function updateDiagramEdge(
     body: JSON.stringify(payload),
   });
   if (res.status === 403) {
-    throw new Error('Educator token required (403). Enter your ADMIN_TOKEN in Display & Audio.');
+    throw new Error('Teacher sign-in required (403). Enter your sign-in code under Display & Audio → Teacher sign-in.');
   }
   if (!res.ok) throw new Error('Failed to update edge');
   const updated = (await res.json()) as DiagramGraph;
@@ -152,7 +152,7 @@ export async function verifyStemElement(
     body: JSON.stringify(payload),
   });
   if (res.status === 403) {
-    throw new Error('Educator token required (403). Enter your ADMIN_TOKEN in Display & Audio.');
+    throw new Error('Teacher sign-in required (403). Enter your sign-in code under Display & Audio → Teacher sign-in.');
   }
   if (!res.ok) throw new Error('Failed to save element verification');
   const updated = (await res.json()) as StemElement;
@@ -174,7 +174,7 @@ export async function saveCompiledElementToLibrary(element: StemElement, adminTo
     body: JSON.stringify(element),
   });
   if (res.status === 403) {
-    throw new Error('Educator token required (403). Enter your ADMIN_TOKEN in Display & Audio.');
+    throw new Error('Teacher sign-in required (403). Enter your sign-in code under Display & Audio → Teacher sign-in.');
   }
   if (!res.ok) throw new Error('Failed to save compiled element');
   const pack = (await res.json()) as ChapterPack;

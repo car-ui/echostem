@@ -226,8 +226,8 @@ export const AuditBenchmarkLab: React.FC<Props> = ({ packs, language, adminToken
         </div>
         <p className="meta" style={{ fontSize: '.82rem' }}>
           {hi
-            ? 'शामिल अध्याय इस प्रोटोटाइप के लिए संकलित और जाँचे गए हैं। उनके “आज” के आँकड़े मूल PDF पृष्ठों के टेक्स्ट-लेयर निष्कर्षण पर आधारित हैं (NVDA/TalkBack परीक्षण लंबित)।'
-            : 'Bundled chapters were authored and checked for this prototype. Their “today” baseline strings reflect raw untagged PDF text extraction (live NVDA/TalkBack testing pending).'}
+            ? 'शामिल अध्याय इस प्रोटोटाइप के लिए टीम द्वारा तैयार किए गए हैं (शिक्षक समीक्षा लंबित)। उनके “आज” के आँकड़े मूल PDF पृष्ठों के टेक्स्ट-लेयर निष्कर्षण पर आधारित हैं (NVDA/TalkBack परीक्षण लंबित)।'
+            : 'Bundled chapters were authored by the team (teacher review pending). Their “today” baseline strings reflect raw untagged PDF text extraction (live NVDA/TalkBack testing pending).'}
         </p>
       </section>
 

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from typing import Literal, Optional, Union
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 LanguageCode = Literal["en", "hi"]
@@ -316,6 +316,18 @@ class TutorRequest(BaseModel):
     history: list[TutorTurn] = Field(default_factory=list, max_length=10)
     missed_concepts: list[str] = Field(default_factory=list, max_length=10)
 
+    @field_validator("missed_concepts")
+    @classmethod
+    def check_missed_concepts_len(cls, v: list[str]) -> list[str]:
+        cleaned: list[str] = []
+        for item in v:
+            s = str(item).strip()
+            if len(s) > 80:
+                raise ValueError("Each missed_concepts entry must be at most 80 characters.")
+            if s:
+                cleaned.append(s)
+        return cleaned
+
     @field_validator("history")
     @classmethod
     def check_history_total_size(cls, v: list[TutorTurn]) -> list[TutorTurn]:
@@ -396,6 +408,14 @@ class BenchmarkRunCreate(BaseModel):
         if total is not None and v > total:
             raise ValueError("correct_answers cannot exceed total_questions")
         return v
+
+    @model_validator(mode="after")
+    def check_skipped_bounds(self) -> "BenchmarkRunCreate":
+        if self.skipped_answers > self.total_questions:
+            raise ValueError("skipped_answers cannot exceed total_questions")
+        if self.correct_answers + self.skipped_answers > self.total_questions:
+            raise ValueError("correct_answers + skipped_answers cannot exceed total_questions")
+        return self
 
 
 class BenchmarkRunRecord(BenchmarkRunCreate):

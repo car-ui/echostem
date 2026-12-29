@@ -103,6 +103,149 @@ def _extract_focus_context(element: StemElement, focused_node_id: str, lang: str
     return loc(eq_node.label), facts
 
 
+import re
+
+_FLOW_EDGE_TYPES = {"current_flow", "electrical_connection", "anatomical_flow", "optical_ray"}
+
+# Hand-authored 1-sentence plain-language summaries so "Explain in simpler words" never cuts decimals (N2)
+_SIMPLE_NODE_SUMMARIES: dict[str, tuple[str, str]] = {
+    "battery": (
+        "The 12 V battery pushes electric current around the whole circuit.",
+        "12 V बैटरी पूरे परिपथ में विद्युत धारा चलाती है।",
+    ),
+    "plug_key": (
+        "The closed plug key acts like an ON switch so current can keep flowing.",
+        "बंद प्लग कुंजी चालू स्विच की तरह है जिससे धारा लगातार बहती रहती है।",
+    ),
+    "ammeter": (
+        "The ammeter measures the total current (4.0 A) flowing through the main wire.",
+        "ऐमीटर मुख्य तार में बहने वाली कुल धारा (4.0 A) मापता है।",
+    ),
+    "junction_x": (
+        "Junction X is where the total 4.0 A current splits into three separate paths.",
+        "संधि X पर कुल 4.0 A धारा तीन अलग-अलग शाखाओं में बँटती है।",
+    ),
+    "resistor_r1": (
+        "R1 (5 Ω) has the lowest resistance, so it carries the largest current: 12 V / 5 Ω = 2.4 A.",
+        "R1 (5 Ω) का प्रतिरोध सबसे कम है, इसलिए इसमें सबसे अधिक धारा 12/5 = 2.4 A बहती है।",
+    ),
+    "resistor_r2": (
+        "R2 (10 Ω) is the middle branch and carries 12 V / 10 Ω = 1.2 A.",
+        "R2 (10 Ω) मध्य शाखा है और इसमें 12/10 = 1.2 A धारा बहती है।",
+    ),
+    "resistor_r3": (
+        "R3 (30 Ω) has the highest resistance, so it carries the smallest current: 12 V / 30 Ω = 0.4 A.",
+        "R3 (30 Ω) का प्रतिरोध सबसे अधिक है, इसलिए इसमें सबसे कम धारा 12/30 = 0.4 A बहती है।",
+    ),
+    "voltmeter": (
+        "The voltmeter sits across X and Y and reads 12 V without carrying the main current.",
+        "वोल्टमीटर X और Y के बीच जुड़ा है और मुख्य धारा लिए बिना 12 V मापता है।",
+    ),
+    "junction_y": (
+        "Junction Y is where all three branch currents join back into 4.0 A total.",
+        "संधि Y पर तीनों शाखाओं की धाराएँ मिलकर फिर 4.0 A बन जाती हैं।",
+    ),
+    "right_atrium": (
+        "The right atrium receives oxygen-poor blood coming back from the body.",
+        "दायाँ अलिंद शरीर से लौटने वाले ऑक्सीजन-रहित रक्त को ग्रहण करता है।",
+    ),
+    "right_ventricle": (
+        "The right ventricle pumps oxygen-poor blood to the lungs to pick up oxygen.",
+        "दायाँ निलय ऑक्सीजन-रहित रक्त को ऑक्सीजन लेने के लिए फेफड़ों में भेजता है।",
+    ),
+    "lungs": (
+        "The lungs remove carbon dioxide and add fresh oxygen to the blood.",
+        "फेफड़े रक्त से कार्बन डाइऑक्साइड हटाकर उसमें ताज़ा ऑक्सीजन मिलाते हैं।",
+    ),
+    "left_atrium": (
+        "The left atrium receives fresh oxygen-rich blood coming from the lungs.",
+        "बायाँ अलिंद फेफड़ों से आने वाले ऑक्सीजन-युक्त रक्त को ग्रहण करता है।",
+    ),
+    "left_ventricle": (
+        "The left ventricle has the thickest wall and pumps oxygen-rich blood to the whole body.",
+        "बाएँ निलय की दीवार सबसे मोटी होती है और यह पूरे शरीर में ऑक्सीजन-युक्त रक्त पंप करता है।",
+    ),
+    "septum": (
+        "The septum is a muscle wall that stops oxygen-rich and oxygen-poor blood from mixing.",
+        "सेप्टम एक पेशीय भित्ति है जो ऑक्सीजन-युक्त और ऑक्सीजन-रहित रक्त को मिलने से रोकती है।",
+    ),
+    "body_organs": (
+        "Body organs use oxygen from the blood and return carbon-dioxide-rich blood to the heart.",
+        "शरीर के अंग रक्त से ऑक्सीजन लेते हैं और कार्बन डाइऑक्साइड युक्त रक्त हृदय को लौटाते हैं।",
+    ),
+}
+
+
+def _first_sentence_safe(text: str) -> str:
+    """Return first sentence without splitting on decimal points like 2.4 or 0.4 (N2)."""
+    parts = re.split(r"(?<=[.!?।])\s+(?=[A-Z\u0900-\u097f])", text.strip(), maxsplit=1)
+    return parts[0].strip()
+
+
+def _circuit_allowed_values(question: str) -> set[float]:
+    """Compute exact Ohm's law / power / Joule values for Fig 11.7 parallel circuit (N1)."""
+    q_nums = [float(x) for x in re.findall(r"\b\d+(?:\.\d+)?\b", question)]
+    # Detect explicit voltage in question (e.g. "24 V" or "24v"), else default 12 V
+    v_match = re.search(r"\b(\d+(?:\.\d+)?)\s*(?:v|volt|volts)\b", question, re.IGNORECASE)
+    voltages = [12.0]
+    if v_match:
+        voltages.append(float(v_match.group(1)))
+    t_match = re.search(r"\b(\d+(?:\.\d+)?)\s*(?:s|sec|second|seconds)\b", question, re.IGNORECASE)
+    times = [float(t_match.group(1))] if t_match else []
+    resistances = [5.0, 10.0, 30.0, 3.0]
+    allowed: set[float] = set(q_nums) | {12.0, 5.0, 10.0, 30.0, 3.0, 4.0, 2.4, 1.2, 0.4}
+    for v in voltages:
+        allowed.add(round(v, 3))
+        i_tot = 0.0
+        for r in (5.0, 10.0, 30.0):
+            i_r = v / r
+            i_tot += i_r
+            allowed.add(round(i_r, 3))
+            allowed.add(round(v * i_r, 3))  # Power P = V * I
+            for t in times:
+                allowed.add(round(v * i_r * t, 3))  # Heat H = V * I * t
+        allowed.add(round(i_tot, 3))
+        allowed.add(round(v * i_tot, 3))
+        for t in times:
+            allowed.add(round(v * i_tot * t, 3))
+        # Also allow pairwise subsets if a resistor is removed (Rp of 2 resistors)
+        for ra, rb in ((5.0, 10.0), (5.0, 30.0), (10.0, 30.0)):
+            rp2 = (ra * rb) / (ra + rb)
+            allowed.add(round(rp2, 3))
+            allowed.add(round(v / rp2, 3))
+    return allowed
+
+
+def _has_physics_or_bio_contradiction(element_id: str, question: str, text: str) -> bool:
+    """Deterministic domain contradiction guard run on BOTH answer and follow-up (N1, #15)."""
+    t = text.lower()
+    q = question.lower()
+    if element_id == "elec-parallel-circuit":
+        # Any claim that removing a resistor stops/zeroes/cuts current in other parallel branches
+        if re.search(r"\b(?:remov|disconnect|cut|break|open)\w*\s+(?:r[123]|resistor)", q):
+            if re.search(
+                r"switches?\s+off|turns?\s+off|shuts?\s+off|stops?\s+(?:r[123]|both|the\s+other)|"
+                r"no\s+current\s+(?:in|through|for)|zero\s+current|without\s+current|"
+                r"(?:r[123]|other\s+branches?).{0,25}(?:have\s+no|no|zero|stops?|off|dead)|"
+                r"entire\s+circuit\s+(?:stops|breaks|turns\s+off|dies)",
+                t,
+            ):
+                return True
+        # Wrong ranking claims in Example 11.8 (R1=5Ω has MOST current, R3=30Ω has LEAST)
+        if re.search(r"\br3\b.{0,28}(?:most|largest|highest|maximum|biggest)\s+current", t):
+            return True
+        if re.search(r"\br1\b.{0,28}(?:least|smallest|lowest|minimum)\s+current", t):
+            return True
+    if element_id == "bio-heart-circulation":
+        # Left ventricle pumps OXYGENATED blood to BODY/AORTA, NEVER deoxygenated to lungs
+        if re.search(r"left\s+ventricle.{0,35}(?:deoxygenated|oxygen[- ]poor|to\s+the\s+lungs|pulmonary\s+artery)", t):
+            return True
+        # Right ventricle pumps DEOXYGENATED blood to LUNGS, NEVER oxygenated to body/aorta
+        if re.search(r"right\s+ventricle.{0,35}(?:oxygenated|oxygen[- ]rich|to\s+the\s+body|aorta)", t):
+            return True
+    return False
+
+
 def _demo_socratic_reply(req: TutorRequest, focus_label: str, facts: list[str]) -> TutorResponse:
     """Checked offline Q&A + adaptive hints using only saved facts for the active figure."""
     import re
@@ -135,32 +278,32 @@ def _demo_socratic_reply(req: TutorRequest, focus_label: str, facts: list[str]) 
             fallback_used=False,
         )
 
-    # 0b. Plain-language "simpler words" mode (#13)
+    # 0b. Plain-language "simpler words" mode (hand-written first so decimals never break — N2)
     if re.search(r"\b(?:simpler|simple|easier|easy|plain words?|eli5|kid friendly)\b|सरल|आसान", q_low):
         if isinstance(req.element, DiagramGraph):
             node = next((n for n in req.element.nodes if n.id == req.focused_node_id), req.element.nodes[0])
-            desc = (node.description.hi if hi else node.description.en).split(".")[0].strip()
-            lbl = node.label.hi if hi else node.label.en
-            val = f" ({node.value})" if node.value else ""
-            ans = (
-                f"सरल शब्दों में: {lbl}{val} — {desc}।"
-                if hi else f"In simple words: {lbl}{val} — {desc}."
-            )
+            if node.id in _SIMPLE_NODE_SUMMARIES:
+                simple_en, simple_hi = _SIMPLE_NODE_SUMMARIES[node.id]
+                ans = f"सरल शब्दों में: {simple_hi}" if hi else f"In simple words: {simple_en}"
+            else:
+                desc = _first_sentence_safe(node.description.hi if hi else node.description.en)
+                lbl = node.label.hi if hi else node.label.en
+                val = f" ({node.value})" if node.value else ""
+                ans = f"सरल शब्दों में: {lbl}{val} — {desc}" if hi else f"In simple words: {lbl}{val} — {desc}"
             return _resp(ans, "", [1])
         if isinstance(req.element, PlotSeries):
-            txt = (req.element.trend_summary.hi if hi else req.element.trend_summary.en).split(".")[0].strip()
-            ans = f"सरल शब्दों में: {txt}।" if hi else f"In simple words: {txt}."
+            txt = _first_sentence_safe(req.element.trend_summary.hi if hi else req.element.trend_summary.en)
+            ans = f"सरल शब्दों में: {txt}" if hi else f"In simple words: {txt}"
             return _resp(ans, "", [0])
         if isinstance(req.element, EquationTree):
-            txt = (req.element.summary.hi if hi else req.element.summary.en).split(".")[0].strip()
-            ans = f"सरल शब्दों में: {txt}।" if hi else f"In simple words: {txt}."
+            txt = _first_sentence_safe(req.element.summary.hi if hi else req.element.summary.en)
+            ans = f"सरल शब्दों में: {txt}" if hi else f"In simple words: {txt}"
             return _resp(ans, "", [0])
 
     # 0. Generic graph connection queries ("from where", "where does X get...", "to where", "what is next")
-    # Answer directly from the graph edges, matching any node named in the question first (#12).
+    # Answer directly from FLOW edges only — never list structural boundaries or voltmeters as flow (N3).
     if isinstance(req.element, DiagramGraph):
         node_map = {n.id: (n.label.hi if hi else n.label.en) for n in req.element.nodes}
-        # Find if the learner explicitly named a node in their question
         named_node = None
         for n in req.element.nodes:
             en_l = n.label.en.lower().split("(")[0].strip()
@@ -173,23 +316,23 @@ def _demo_socratic_reply(req: TutorRequest, focus_label: str, facts: list[str]) 
         asks_outgoing = bool(re.search(r"go(?:es)?\s+to|lead(?:s)?\s+to|pump(?:s)?\s+.*to|send(?:s)?\s+.*to|to\s+where|what(?:'s| is)\s+next|next\s+part|आगे कहाँ|कहाँ जाता|कहाँ भेजता", q_low))
         if asks_incoming or asks_outgoing:
             if asks_incoming:
-                inc = [e for e in req.element.edges if e.target == target_node.id]
+                inc = [e for e in req.element.edges if e.target == target_node.id and e.edge_type in _FLOW_EDGE_TYPES]
                 if inc:
                     parts = [f"{node_map.get(e.source, e.source)} ({e.relation.hi if hi else e.relation.en})" for e in inc]
                     lbl = target_node.label.hi if hi else target_node.label.en
                     ans = (
-                        f"आरेख के जुड़ावों के अनुसार, {lbl} को प्रवाह यहाँ से मिलता है: {', '.join(parts)}।"
-                        if hi else f"According to the diagram connections, {lbl} receives flow from: {', '.join(parts)}."
+                        f"आरेख के प्रवाह जुड़ावों के अनुसार, {lbl} को प्रवाह यहाँ से मिलता है: {', '.join(parts)}।"
+                        if hi else f"According to the diagram flow connections, {lbl} receives flow from: {', '.join(parts)}."
                     )
                     return _resp(ans, "", [1, 2])
             if asks_outgoing:
-                out = [e for e in req.element.edges if e.source == target_node.id]
+                out = [e for e in req.element.edges if e.source == target_node.id and e.edge_type in _FLOW_EDGE_TYPES]
                 if out:
                     parts = [f"{node_map.get(e.target, e.target)} ({e.relation.hi if hi else e.relation.en})" for e in out]
                     lbl = target_node.label.hi if hi else target_node.label.en
                     ans = (
-                        f"आरेख के जुड़ावों के अनुसार, {lbl} आगे यहाँ जुड़ता है: {', '.join(parts)}।"
-                        if hi else f"According to the diagram connections, {lbl} leads to: {', '.join(parts)}."
+                        f"आरेख के प्रवाह जुड़ावों के अनुसार, {lbl} आगे यहाँ जुड़ता है: {', '.join(parts)}।"
+                        if hi else f"According to the diagram flow connections, {lbl} leads to: {', '.join(parts)}."
                     )
                     return _resp(ans, "", [1, 2])
 
@@ -229,21 +372,37 @@ def _demo_socratic_reply(req: TutorRequest, focus_label: str, facts: list[str]) 
                 [len(facts) - 2, len(facts) - 1],
             )
         if re.search(r"(?:\bremove|\bdisconnect|\bcut|\bopen|\bbreak|\bdouble\s+r|\bdouble\s+the\s+resistan|हटा|काट|खोल|दोगुना)", q_low):
-            if node.role == "resistor":
+            # Look for a component explicitly named in the question BEFORE using focused_node_id (N15)
+            target_q_node = node
+            for cand_id, pat in (
+                ("resistor_r1", r"\br1\b"),
+                ("resistor_r2", r"\br2\b"),
+                ("resistor_r3", r"\br3\b"),
+                ("voltmeter", r"\bvoltmeter\b|वोल्टमीटर"),
+                ("ammeter", r"\bammeter\b|ऐमीटर"),
+                ("plug_key", r"\bplug\s*key\b|\bswitch\b|\bkey\b|कुंजी"),
+                ("battery", r"\bbattery\b|\bcell\b|बैटरी"),
+            ):
+                if re.search(pat, q_low):
+                    found = next((n for n in req.element.nodes if n.id == cand_id), None)
+                    if found:
+                        target_q_node = found
+                        break
+            if target_q_node.role == "resistor":
                 return _resp(
-                    f"आप {node.label.hi} पर हैं। समांतर क्रम में हर शाखा को अलग से पूरा 12 V मिलता है, इसलिए इसे हटाने या प्रतिरोध बढ़ाने पर केवल इसी शाखा की धारा बदलेगी — बाकी समांतर शाखाएँ 12 V पर चलती रहेंगी।"
-                    if hi else f"You are focused on {node.label.en}. Because each parallel branch independently receives the full 12 V, changing or disconnecting this resistor affects only its own branch without stopping the other parallel branches.",
+                    f"समांतर क्रम में हर शाखा को अलग से पूरा 12 V मिलता है, इसलिए {target_q_node.label.hi} को हटाने या प्रतिरोध बढ़ाने पर केवल इसी शाखा की धारा बदलेगी — बाकी समांतर शाखाएँ 12 V पर चलती रहेंगी।"
+                    if hi else f"Because each parallel branch independently receives the full 12 V, changing or disconnecting {target_q_node.label.en} affects only its own branch without stopping the other parallel branches.",
                     "कुल ऐमीटर धारा बढ़ेगी या घटेगी?" if hi else "Will the main ammeter current increase or decrease?",
                     [0, 1, 3],
                 )
-            if node.id in ("battery", "plug_key", "ammeter"):
+            if target_q_node.id in ("battery", "plug_key", "ammeter"):
                 return _resp(
-                    f"सावधानी: {node.label.hi} मुख्य श्रेणी पथ में है। इसे खोलने या हटाने पर पूरा परिपथ टूट जाता है और तीनों प्रतिरोधकों में धारा शून्य हो जाती है।"
-                    if hi else f"Careful: {node.label.en} sits in the main series path. Opening or removing it breaks the entire circuit, dropping current in all three resistors to zero.",
+                    f"सावधानी: {target_q_node.label.hi} मुख्य श्रेणी पथ में है। इसे खोलने या हटाने पर पूरा परिपथ टूट जाता है और तीनों प्रतिरोधकों में धारा शून्य हो जाती है।"
+                    if hi else f"Careful: {target_q_node.label.en} sits in the main series path. Opening or removing it breaks the entire circuit, dropping current in all three resistors to zero.",
                     "यह केवल R2 को हटाने से कैसे अलग है?" if hi else "How does this differ from disconnecting just R2?",
                     [0, 1, 3],
                 )
-            if node.id == "voltmeter":
+            if target_q_node.id == "voltmeter":
                 return _resp(
                     "वोल्टमीटर X और Y के समांतर जुड़ा मापक यंत्र है। इसे हटाने पर परिपथ बंद रहता है और केवल वोल्टेज रीडिंग नहीं दिखती — R1, R2 और R3 12 V पर काम करते रहेंगे।"
                     if hi else "The voltmeter is wired in parallel across X and Y as a meter. Removing it does not break the circuit — you only lose the voltage reading while R1, R2, and R3 stay powered at 12 V.",
@@ -341,9 +500,10 @@ def _demo_socratic_reply(req: TutorRequest, focus_label: str, facts: list[str]) 
                 [0, len(facts) - 1],
             )
 
-    # 4. General figure-grounded queries (refuse clearly off-topic questions like "capital of France" #11)
+    # 4. Real relevance check (reject jokes, trivia, planets, capitals — N14)
     off_topic_re = re.compile(
-        r"capital of|president|prime minister|weather|recipe|cricket|movie|song|football|stock price|news|राजधानी|मौसम|क्रिकेट|फिल्म",
+        r"capital of|president|prime minister|weather|recipe|cricket|movie|song|football|stock price|news|"
+        r"\bjoke\b|\bstory\b|\bplanet\b|\bsolar system\b|\bpoem\b|राजधानी|मौसम|क्रिकेट|फिल्म|चुटकुला|ग्रह",
         re.IGNORECASE,
     )
     if off_topic_re.search(q_low):
@@ -354,14 +514,23 @@ def _demo_socratic_reply(req: TutorRequest, focus_label: str, facts: list[str]) 
             [0],
         )
 
-    is_figure_query = any(
-        w in q_low
-        for w in (
-            "what", "explain", "describe", "tell", "where", "how", "why", "which", "next", "previous",
-            "connect", "flow", "value", "role", "summary", "this", "here", "point", "term", "equation",
-            "क्या", "बताओ", "समझाओ", "कहाँ", "कैसे", "क्यों", "कौन", "अगला", "पिछला", "मान", "समीकरण",
-        )
+    domain_words = (
+        "resistor", "circuit", "current", "voltage", "volt", "ohm", "ammeter", "voltmeter", "battery", "junction",
+        "switch", "plug", "branch", "parallel", "series", "power", "heat", "resistance",
+        "heart", "ventricle", "atrium", "septum", "lung", "blood", "oxygen", "artery", "vein", "aorta", "nephron",
+        "kidney", "glomerulus", "capsule", "tubule", "urine", "capillar", "circulation", "filter", "reabsorb",
+        "graph", "plot", "slope", "axis", "intercept", "parabola", "root", "vertex", "minimum", "maximum", "curve",
+        "equation", "formula", "discriminant", "numerator", "denominator", "fraction", "square root", "quadratic",
+        "this part", "this node", "here", "next", "previous", "connect", "flow", "value", "role", "summary",
+        "प्रतिरोध", "परिपथ", "धारा", "वोल्ट", "ओम", "ऐमीटर", "बैटरी", "संधि", "हृदय", "निलय", "अलिंद", "सेप्टम",
+        "फेफड़", "रक्त", "नेफ्रॉन", "ग्राफ", "शून्यक", "शीर्ष", "समीकरण", "विविक्तकर", "इस भाग", "अगला", "पिछला",
     )
+    mentions_node = isinstance(req.element, DiagramGraph) and any(
+        (n.label.en.lower().split("(")[0].strip() in q_low and len(n.label.en.lower().split("(")[0].strip()) >= 3)
+        or (n.label.hi.split("(")[0].strip() in req.question and len(n.label.hi.split("(")[0].strip()) >= 2)
+        for n in req.element.nodes
+    )
+    is_figure_query = mentions_node or any(w in q_low for w in domain_words)
     if not is_figure_query:
         return _resp(
             "इस चित्र के लिए सहेजे गए तथ्यों से मैं ऑफ़लाइन इसका उत्तर नहीं दे सकता। कृपया इस आरेख, ग्राफ या समीकरण से जुड़ा प्रश्न पूछें।"
@@ -499,28 +668,22 @@ async def answer_socratic_doubt(req: TutorRequest, session_id: str = "default") 
             fb = _demo_socratic_reply(req, focus_label, facts)
             fb.fallback_used = True
             return fb
-        # Verify cited facts actually support the answer:
-        # 1) Allow numbers from cited facts, the student's question, OR simple 1-step arithmetic derived from them (#9)
-        # 2) Guard against known false parallel-circuit claims ("removing R2 switches off R1 and R3") (#10)
+        # Verify cited facts actually support the answer (N1, #15):
+        # 1) Strict numeric check: ONLY verbatim cited/question numbers OR exact Ohm's-law/power/Joule
+        #    values for the parallel circuit — NO blind pairwise Cartesian product!
+        # 2) Deterministic physics & heart double-circulation contradiction guard on BOTH answer & follow-up
         # 3) At least 2 content tokens (or 100% if only 1) must overlap with the cited facts
         import re as _re
         cited_text = " ".join(facts[i].lower() for i in cited)
-        ans_nums = set(_re.findall(r"\b\d+(?:\.\d+)?\b", answer))
         base_num_strs = set(_re.findall(r"\b\d+(?:\.\d+)?\b", cited_text + " " + req.question))
-        base_vals: list[float] = []
+        allowed_vals: set[float] = set()
         for s in base_num_strs:
             try:
-                base_vals.append(float(s))
+                allowed_vals.add(float(s))
             except ValueError:
                 pass
-        allowed_vals = set(base_vals)
-        for a in base_vals[:16]:
-            for b in base_vals[:16]:
-                allowed_vals.add(round(a + b, 3))
-                allowed_vals.add(round(a - b, 3))
-                allowed_vals.add(round(a * b, 3))
-                if abs(b) > 1e-9:
-                    allowed_vals.add(round(a / b, 3))
+        if canonical_el.id == "elec-parallel-circuit":
+            allowed_vals |= _circuit_allowed_values(req.question)
 
         def _num_supported(n_str: str) -> bool:
             if n_str in base_num_strs:
@@ -529,28 +692,26 @@ async def answer_socratic_doubt(req: TutorRequest, session_id: str = "default") 
                 nv = float(n_str)
             except ValueError:
                 return False
-            return any(abs(nv - av) <= max(0.05, 0.01 * abs(av)) for av in allowed_vals)
+            return any(abs(nv - av) <= max(0.02, 0.005 * abs(av)) for av in allowed_vals)
 
+        ans_nums = set(_re.findall(r"\b\d+(?:\.\d+)?\b", answer))
         unsupported_nums = {num for num in ans_nums if not _num_supported(num)}
+        has_contradiction = _has_physics_or_bio_contradiction(canonical_el.id, req.question, answer)
 
-        # Deterministic physics contradiction guard for parallel circuit (#10)
         ans_low = answer.lower()
-        q_low_live = req.question.lower()
-        parallel_contradiction = False
-        if (
-            canonical_el.id == "elec-parallel-circuit"
-            and _re.search(r"\b(?:remov|disconnect|cut|break)\w*\s+(?:r[123]|resistor)", q_low_live)
-            and _re.search(r"switches?\s+off|turns?\s+off|stops?\s+(?:r[123]|both|the\s+other)|shuts?\s+off|entire\s+circuit\s+(?:stops|breaks|turns\s+off)", ans_low)
-        ):
-            parallel_contradiction = True
-
         ans_tokens = set(_re.findall(r"[a-z\u0900-\u097f]{4,}", ans_low))
         fact_tokens = set(_re.findall(r"[a-z\u0900-\u097f]{4,}", cited_text))
         overlap = ans_tokens & fact_tokens
-        if parallel_contradiction or unsupported_nums or (ans_tokens and fact_tokens and len(overlap) < min(2, len(ans_tokens))):
+        if has_contradiction or unsupported_nums or (ans_tokens and fact_tokens and len(overlap) < min(2, len(ans_tokens))):
             fb = _demo_socratic_reply(req, focus_label, facts)
             fb.fallback_used = True
             return fb
+
+        # Also validate socratic_followup with the exact same numeric + contradiction guard (#15)
+        if follow:
+            follow_nums = set(_re.findall(r"\b\d+(?:\.\d+)?\b", follow))
+            if any(not _num_supported(num) for num in follow_nums) or _has_physics_or_bio_contradiction(canonical_el.id, req.question, follow):
+                follow = ""
         return TutorResponse(
             answer=answer,
             socratic_followup=follow,

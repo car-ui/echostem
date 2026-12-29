@@ -63,7 +63,7 @@ export function App() {
     return saved === 'screen_reader' ? 'screen_reader' : 'self_voicing';
   });
   const [voicePromptDismissed, setVoicePromptDismissed] = useState<boolean>(
-    () => localStorage.getItem('echostem.voiceMode') !== null
+    () => localStorage.getItem('echostem.voicePromptDone') === '1'
   );
   const [shortcutsEnabled, setShortcutsEnabled] = useState<boolean>(
     () => localStorage.getItem('echostem.shortcuts') !== 'off'
@@ -340,7 +340,36 @@ export function App() {
 
   return (
     <>
-      <a href="#main" className="skip-link">{t(language, 'skip')}</a>
+      <a
+        href="#main"
+        className="skip-link"
+        onClick={(e) => {
+          e.preventDefault();
+          mainRef.current?.focus({ preventScroll: true });
+          mainRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }}
+      >
+        {t(language, 'skip')}
+      </a>
+      {activeTab === 'explorer' && (
+        <a
+          href="#diagram-stage"
+          className="skip-link"
+          style={{ left: '12.5rem' }}
+          onClick={(e) => {
+            e.preventDefault();
+            const stage = document.querySelector<HTMLElement>('.stage');
+            if (stage) {
+              stage.focus({ preventScroll: true });
+              stage.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            } else {
+              mainRef.current?.focus({ preventScroll: true });
+            }
+          }}
+        >
+          {language === 'hi' ? 'चित्र पर जाएँ' : 'Skip to diagram'}
+        </a>
+      )}
       <div role="status" aria-live={voiceMode === 'screen_reader' ? 'polite' : 'off'} aria-atomic="true" className="sr-only">
         {normalizeMathForSpeech(caption, language)}
       </div>
@@ -528,6 +557,7 @@ export function App() {
                 className="btn btn-sm btn-primary"
                 onClick={() => {
                   setVoiceMode('self_voicing');
+                  localStorage.setItem('echostem.voicePromptDone', '1');
                   setVoicePromptDismissed(true);
                 }}
               >
@@ -538,6 +568,7 @@ export function App() {
                 className="btn btn-sm"
                 onClick={() => {
                   setVoiceMode('screen_reader');
+                  localStorage.setItem('echostem.voicePromptDone', '1');
                   setVoicePromptDismissed(true);
                 }}
               >

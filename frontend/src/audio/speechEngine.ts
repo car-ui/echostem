@@ -189,6 +189,7 @@ class BilingualSpeechEngine {
       }
       const audio = new Audio(url);
       audio.crossOrigin = 'anonymous';
+      audio.playbackRate = this.playbackRate;
       this.currentAudio = audio;
 
       try {
