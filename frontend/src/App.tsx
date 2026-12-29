@@ -717,7 +717,7 @@ export function App() {
                       setSavedOfflineKb((prev) => ({ ...prev, [activePack.id]: kb }));
                       const voiceNote = totalClips > 0
                         ? (language === 'hi' ? ` वॉइस: ${savedClips}/${totalClips} क्लिप सहेजे गए।` : ` Voice saved for ${savedClips} of ${totalClips} parts.`)
-                        : '';
+                        : (language === 'hi' ? ' इस अध्याय में कोई आरेख वॉइस क्लिप नहीं है (ग्राफ/समीकरण ब्राउज़र आवाज़ से पढ़े जाएँगे)।' : ' No diagram stepping voice clips in this chapter (plots/equations use browser speech offline).');
                       setCaption(
                         language === 'hi'
                           ? `अध्याय ऑफ़लाइन सहेजा गया (${kb} KB)।${voiceNote}`

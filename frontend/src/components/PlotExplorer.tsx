@@ -20,6 +20,7 @@ export const PlotExplorer: React.FC<Props> = ({ plot, language, curtainMode, onT
   const [sweeping, setSweeping] = useState(false);
   const sweepCancelledRef = useRef(false);
   const touchStartXRef = useRef<number | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
   const [verifying, setVerifying] = useState(false);
   const idx = Math.max(0, Math.min(focusedPointIdx, plot.points.length - 1));
   const pt = plot.points[idx];
@@ -117,12 +118,13 @@ export const PlotExplorer: React.FC<Props> = ({ plot, language, curtainMode, onT
       if (document.documentElement.dataset.shortcuts === 'off') return;
       const k = e.key.toLowerCase();
       const noMod = !e.ctrlKey && !e.metaKey && !e.altKey;
-      if (e.key === 'ArrowRight' && noMod) { e.preventDefault(); step(1); }
-      else if (e.key === 'ArrowLeft' && noMod) { e.preventDefault(); step(-1); }
-      else if (e.key === 'ArrowDown' && noMod) { e.preventDefault(); jump(1); }
-      else if (e.key === 'ArrowUp' && noMod) { e.preventDefault(); jump(-1); }
-      else if (e.key === 'Home' && noMod) { e.preventDefault(); onFocusPoint(0); speakPoint(0); }
-      else if (e.key === 'End' && noMod) { const last = plot.points.length - 1; e.preventDefault(); onFocusPoint(last); speakPoint(last); }
+      const inStage = Boolean(stageRef.current && stageRef.current.contains(document.activeElement));
+      if (inStage && e.key === 'ArrowRight' && noMod) { e.preventDefault(); step(1); }
+      else if (inStage && e.key === 'ArrowLeft' && noMod) { e.preventDefault(); step(-1); }
+      else if (inStage && e.key === 'ArrowDown' && noMod) { e.preventDefault(); jump(1); }
+      else if (inStage && e.key === 'ArrowUp' && noMod) { e.preventDefault(); jump(-1); }
+      else if (inStage && e.key === 'Home' && noMod) { e.preventDefault(); onFocusPoint(0); speakPoint(0); }
+      else if (inStage && e.key === 'End' && noMod) { const last = plot.points.length - 1; e.preventDefault(); onFocusPoint(last); speakPoint(last); }
       else if (e.key === '[' && noMod) { e.preventDefault(); jumpToExtreme('min'); }
       else if (e.key === ']' && noMod) { e.preventDefault(); jumpToExtreme('max'); }
       else if (k === 'o' && noMod) { e.preventDefault(); setJumpOpen((o) => !o); }
@@ -174,6 +176,7 @@ export const PlotExplorer: React.FC<Props> = ({ plot, language, curtainMode, onT
       </header>
 
       <div
+        ref={stageRef}
         className="stage"
         role="application"
         tabIndex={0}
@@ -244,7 +247,7 @@ export const PlotExplorer: React.FC<Props> = ({ plot, language, curtainMode, onT
             {pt.y < 0 ? (language === 'hi' ? ' · ऋणात्मक (हल्का हश ध्वनि)' : ' · negative y (soft hush)') : ''}
           </span>
           <div className="row">
-            <span className="meta" title={language === 'hi' ? 'ब्रेल डिस्प्ले पैटर्न (MAIDR-प्रेरित)' : 'Unicode Braille curve pattern (MAIDR-inspired)'} style={{ fontSize: '1.05rem', letterSpacing: '0.06em', color: 'var(--ink)' }}>
+            <span className="meta" title={language === 'hi' ? 'मोटा आकार पूर्वावलोकन (4-स्तरीय ब्रेल)' : 'Rough shape preview (4-level Braille)'} aria-label={language === 'hi' ? 'मोटा आकार पूर्वावलोकन (4-स्तरीय ब्रेल)' : 'Rough shape preview (4-level Braille)'} style={{ fontSize: '1.05rem', letterSpacing: '0.06em', color: 'var(--ink)' }}>
               {toBrailleCurve(plot.points, ys.min, ys.max)}
             </span>
             <button type="button" className="btn btn-sm" aria-pressed={curtainMode} aria-keyshortcuts="Control+B" onClick={onToggleCurtain}>{t(language, 'curtain')}: {curtainMode ? t(language, 'on') : t(language, 'off')}</button>

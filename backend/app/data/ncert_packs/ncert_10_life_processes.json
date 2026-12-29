@@ -49,7 +49,7 @@
           "x": 0.50,
           "y": 0.90,
           "bbox": [0.38, 0.84, 0.62, 0.96],
-          "value": "CO2-rich blood leaves",
+          "value": "CO2-rich blood leaves / CO2-युक्त रक्त निकलता है",
           "confidence": 0.97,
           "needs_review": false,
           "teacher_verified": true

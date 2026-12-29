@@ -57,8 +57,8 @@ export const CompilerStudio: React.FC<Props> = ({ language, adminToken, onOpenCo
     } catch {
       onAnnounce(
         hi
-          ? 'सहेजना संभव नहीं हुआ (एडमिन टोकन आवश्यक) — अस्थायी रूप से खोला गया।'
-          : 'Opened temporarily — not saved to library (admin token required).'
+          ? 'अस्थायी रूप से खोला गया — सहेजा नहीं गया। यह पृष्ठ बंद करने पर हट जाएगा (सहेजने के लिए शिक्षक साइन-इन कोड आवश्यक)।'
+          : 'Not saved. This copy disappears when you close the page (enter Teacher sign-in code to save).'
       );
       onOpenCompiledElement(result.element);
     } finally {
@@ -130,7 +130,7 @@ export const CompilerStudio: React.FC<Props> = ({ language, adminToken, onOpenCo
               {hi ? 'दूसरी-बार AI जाँच चलाएँ (अधिक सटीकता, थोड़ा धीमा)' : 'Second-pass AI critique'}
             </label>
             <button type="submit" className="btn btn-primary" disabled={!file || loading}>
-              {loading ? (hi ? 'संकलन (~6–10 सेकंड)…' : 'Compiling (~6–10s)…') : hi ? 'संकलित करें' : 'Compile'}
+              {loading ? (hi ? 'संकलन (आमतौर पर 15 सेकंड से कम)…' : 'Compiling (usually under 15s)…') : hi ? 'संकलित करें' : 'Compile'}
             </button>
           </div>
         </div>

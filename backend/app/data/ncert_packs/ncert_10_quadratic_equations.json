@@ -61,7 +61,7 @@
       ],
       "trend_summary": {
         "en": "Upward-opening U-shaped parabola. The pitch descends steeply from (-2, 6), chimes at the first root (-1, 0), crosses the y-axis at (0, -4), hits its lowest tone at vertex (1.5, -6.25), then rises symmetrically through the second root (4, 0) up to (5, 6).",
-        "hi": "ऊपर की ओर खुलने वाला U-आकार का परवलय। स्वर (-2, 6) से नीचे उतरता है, पहले मूल (-1, 0) पर घंटी बजती है, शीर्ष (1.5, -6.25) पर सबसे नीचे पहुँचता है और सममित रूप से दूसरे मूल (4, 0) से होकर (5, 6) तक ऊपर उठता है।"
+        "hi": "ऊपर की ओर खुलने वाला U-आकार का परवलय। स्वर (-2, 6) से नीचे उतरता है, पहले मूल (-1, 0) पर घंटी बजती है, y-अक्ष को (0, -4) पर काटता है, शीर्ष (1.5, -6.25) पर सबसे नीचे पहुँचता है और सममित रूप से दूसरे मूल (4, 0) से होकर (5, 6) तक ऊपर उठता है।"
       },
       "static_alt_text": {
         "en": "Graph of polynomial y = x squared minus 3x minus 4 showing a parabola cutting the x-axis at two points.",
@@ -130,7 +130,7 @@
                   {
                     "id": "qf_sqrt",
                     "kind": "sqrt",
-                    "label": { "en": "Square Root of Discriminant", "hi": "विविक्तकर का वर्गमूल" },
+                    "label": { "en": "± Square Root of Discriminant", "hi": "विविक्तकर का ± वर्गमूल" },
                     "spoken": { "en": "Plus or minus square root of b squared minus 4 a c. Press Down Arrow to inspect the Discriminant inside", "hi": "प्लस या माइनस वर्गमूल b² - 4ac। अंदर के विविक्तकर को सुनने के लिए नीचे का तीर दबाएँ" },
                     "latex_fragment": "\\pm \\sqrt{b^2 - 4ac}",
                     "children": [

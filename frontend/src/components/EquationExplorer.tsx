@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import temml from 'temml';
 import type { EquationNode, EquationTree, LanguageCode } from '../types/stem';
 import { spatialAudio } from '../audio/spatialAudioEngine';
@@ -47,6 +47,7 @@ export const EquationExplorer: React.FC<Props> = ({
   const idx = useMemo(() => index(equation.root), [equation.root]);
   const meta = idx.get(focusedNodeId) || idx.get(equation.root.id)!;
   const active = meta.node;
+  const stageRef = useRef<HTMLDivElement | null>(null);
 
   const crumbs = useMemo(() => {
     const out: EquationNode[] = [];
@@ -89,10 +90,11 @@ export const EquationExplorer: React.FC<Props> = ({
       if (document.documentElement.dataset.shortcuts === 'off') return;
       const k = e.key.toLowerCase();
       const noMod = !e.ctrlKey && !e.metaKey && !e.altKey;
-      if (e.key === 'ArrowDown' && noMod) { e.preventDefault(); inside(); }
-      else if (e.key === 'ArrowUp' && noMod) { e.preventDefault(); up(); }
-      else if (e.key === 'ArrowRight' && noMod) { e.preventDefault(); side(1); }
-      else if (e.key === 'ArrowLeft' && noMod) { e.preventDefault(); side(-1); }
+      const inStage = Boolean(stageRef.current && stageRef.current.contains(document.activeElement));
+      if (inStage && e.key === 'ArrowDown' && noMod) { e.preventDefault(); inside(); }
+      else if (inStage && e.key === 'ArrowUp' && noMod) { e.preventDefault(); up(); }
+      else if (inStage && e.key === 'ArrowRight' && noMod) { e.preventDefault(); side(1); }
+      else if (inStage && e.key === 'ArrowLeft' && noMod) { e.preventDefault(); side(-1); }
       else if (k === 'r' && noMod) { e.preventDefault(); go(active.id); }
       else if (k === 'p' && noMod) { e.preventDefault(); go(equation.root.id); }
     };
@@ -221,6 +223,7 @@ export const EquationExplorer: React.FC<Props> = ({
       </header>
 
       <div
+        ref={stageRef}
         className="card"
         role="application"
         tabIndex={0}

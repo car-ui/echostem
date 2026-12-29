@@ -512,6 +512,7 @@ def rescore_json(json_path: Path, gold_dir: Path) -> int:
         else:
             r.update(score_diagram(gold, r["pred"]))
     stamp = json_path.stem.replace("eval_", "")
+    json_path.write_text(json.dumps(rows, indent=2), encoding="utf-8")
     md_path = json_path.parent.parent / "RESULTS.md"
     md_path.write_text(generate_results_markdown(rows, stamp, f"results/{json_path.name}"), encoding="utf-8")
     print(f"Rescored {len(rows)} row(s) from {json_path.name} with scorer_version={SCORER_VERSION} -> {md_path}")
