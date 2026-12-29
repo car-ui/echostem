@@ -25,12 +25,18 @@ interface Props {
   onUpdateEdge?: (
     edgeIndex: number,
     payload: {
+      from?: string;
+      to?: string;
       edge_type: 'current_flow' | 'electrical_connection' | 'measures_across' | 'contains' | 'anatomical_flow' | 'structural_boundary' | 'optical_ray';
       direction: 'forward' | 'bidirectional';
       relation_en: string;
       relation_hi: string;
+      review_state?: 'unchecked' | 'checked' | 'unresolved';
+      expected_revision?: number;
     }
   ) => Promise<void>;
+  onReverseEdge?: (edgeId: string) => Promise<void>;
+  onDeleteEdge?: (edgeId: string) => Promise<void>;
 }
 
 const EDGE_TYPE_HI: Record<string, string> = {
@@ -44,7 +50,7 @@ const EDGE_TYPE_HI: Record<string, string> = {
 };
 
 export const DiagramExplorer: React.FC<Props> = ({
-  graph, language, curtainMode, onToggleCurtain, focusedNodeId, onFocusNode, onAnnounce, onVerifyNode, onUpdateEdge,
+  graph, language, curtainMode, onToggleCurtain, focusedNodeId, onFocusNode, onAnnounce, onVerifyNode, onUpdateEdge, onReverseEdge, onDeleteEdge,
 }) => {
   const [touring, setTouring] = useState(false);
   const [tourPaused, setTourPaused] = useState(false);
@@ -65,6 +71,9 @@ export const DiagramExplorer: React.FC<Props> = ({
   const [editEdgeIdx, setEditEdgeIdx] = useState<number | null>(null);
   const [edgeType, setEdgeType] = useState<'current_flow' | 'electrical_connection' | 'measures_across' | 'contains' | 'anatomical_flow' | 'structural_boundary' | 'optical_ray'>('electrical_connection');
   const [edgeDir, setEdgeDir] = useState<'forward' | 'bidirectional'>('forward');
+  const [edgeFrom, setEdgeFrom] = useState('');
+  const [edgeTo, setEdgeTo] = useState('');
+  const [edgeReviewState, setEdgeReviewState] = useState<'unchecked' | 'checked' | 'unresolved'>('checked');
   const [edgeRelEn, setEdgeRelEn] = useState('');
   const [edgeRelHi, setEdgeRelHi] = useState('');
   const [edgeErr, setEdgeErr] = useState<string | null>(null);
@@ -736,6 +745,9 @@ export const DiagramExplorer: React.FC<Props> = ({
                             setEditEdgeIdx(null);
                           } else {
                             setEditEdgeIdx(globalIdx);
+                            setEdgeFrom(e.from);
+                            setEdgeTo(e.to);
+                            setEdgeReviewState(e.review_state || 'checked');
                             setEdgeType((e.edge_type || 'electrical_connection') as typeof edgeType);
                             setEdgeDir(e.direction);
                             setEdgeRelEn(e.relation.en);
@@ -757,10 +769,14 @@ export const DiagramExplorer: React.FC<Props> = ({
                         setEdgeErr(null);
                         try {
                           await onUpdateEdge(globalIdx, {
+                            from: edgeFrom || e.from,
+                            to: edgeTo || e.to,
                             edge_type: edgeType,
                             direction: edgeDir,
                             relation_en: edgeRelEn.trim() || e.relation.en,
                             relation_hi: edgeRelHi.trim() || e.relation.hi,
+                            review_state: edgeReviewState,
+                            expected_revision: graph.revision,
                           });
                           setEditEdgeIdx(null);
                           onAnnounce(language === 'hi' ? 'जुड़ाव सहेजा गया।' : 'Connection updated.');
@@ -770,6 +786,30 @@ export const DiagramExplorer: React.FC<Props> = ({
                       }}
                     >
                       {edgeErr && <p role="alert" className="note note-danger">{edgeErr}</p>}
+                      <label className="field">
+                        {language === 'hi' ? 'प्रारंभ बिंदु (From)' : 'From node'}
+                        <select value={edgeFrom} onChange={(ev) => setEdgeFrom(ev.target.value)}>
+                          {graph.nodes.map((n) => (
+                            <option key={n.id} value={n.id}>{n.label[language]}</option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="field">
+                        {language === 'hi' ? 'अंतिम बिंदु (To)' : 'To node'}
+                        <select value={edgeTo} onChange={(ev) => setEdgeTo(ev.target.value)}>
+                          {graph.nodes.map((n) => (
+                            <option key={n.id} value={n.id}>{n.label[language]}</option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="field">
+                        {language === 'hi' ? 'समीक्षा स्थिति' : 'Review state'}
+                        <select value={edgeReviewState} onChange={(ev) => setEdgeReviewState(ev.target.value as typeof edgeReviewState)}>
+                          <option value="checked">{language === 'hi' ? 'जाँचा गया' : 'Checked'}</option>
+                          <option value="unchecked">{language === 'hi' ? 'अजाँचा' : 'Unchecked'}</option>
+                          <option value="unresolved">{language === 'hi' ? 'अस्पष्ट / समीक्षा लंबित' : 'Unresolved (awaiting review)'}</option>
+                        </select>
+                      </label>
                       <label className="field">
                         {language === 'hi' ? 'जुड़ाव प्रकार' : 'Edge type'}
                         <select value={edgeType} onChange={(ev) => setEdgeType(ev.target.value as typeof edgeType)}>
@@ -793,8 +833,44 @@ export const DiagramExplorer: React.FC<Props> = ({
                         {language === 'hi' ? 'संबंध (Hindi)' : 'Relation (Hindi)'}
                         <input type="text" value={edgeRelHi} onChange={(ev) => setEdgeRelHi(ev.target.value)} />
                       </label>
-                      <div className="row">
+                      <div className="row" style={{ flexWrap: 'wrap' }}>
                         <button type="submit" className="btn btn-sm btn-primary">{language === 'hi' ? 'सहेजें' : 'Save edge'}</button>
+                        {e.id && onReverseEdge && (
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            onClick={async () => {
+                              setEdgeErr(null);
+                              try {
+                                await onReverseEdge(e.id!);
+                                setEditEdgeIdx(null);
+                                onAnnounce(language === 'hi' ? 'जुड़ाव की दिशा पलटी गई।' : 'Connection reversed.');
+                              } catch (err) {
+                                setEdgeErr(err instanceof Error ? err.message : 'Could not reverse connection.');
+                              }
+                            }}
+                          >
+                            {language === 'hi' ? 'दिशा पलटें' : 'Reverse'}
+                          </button>
+                        )}
+                        {e.id && onDeleteEdge && (
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-quiet"
+                            onClick={async () => {
+                              setEdgeErr(null);
+                              try {
+                                await onDeleteEdge(e.id!);
+                                setEditEdgeIdx(null);
+                                onAnnounce(language === 'hi' ? 'जुड़ाव हटाया गया।' : 'Connection removed.');
+                              } catch (err) {
+                                setEdgeErr(err instanceof Error ? err.message : 'Could not delete connection.');
+                              }
+                            }}
+                          >
+                            {language === 'hi' ? 'हटाएँ' : 'Delete'}
+                          </button>
+                        )}
                         <button type="button" className="btn btn-sm" onClick={() => setEditEdgeIdx(null)}>{language === 'hi' ? 'रद्द करें' : 'Cancel'}</button>
                       </div>
                     </form>

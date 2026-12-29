@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { SlidersHorizontal, VolumeX } from 'lucide-react';
-import { fetchChapterPacks, fetchHealth, updateDiagramEdge, verifyNodeLabel, verifyStemElement } from './api/client';
+import { deleteDiagramEdgeById, fetchChapterPacks, fetchHealth, reverseDiagramEdgeById, updateDiagramEdge, verifyNodeLabel, verifyStemElement } from './api/client';
 import { cacheOfflineVoiceClip, normalizeMathForSpeech, speechEngine } from './audio/speechEngine';
 import { spatialAudio } from './audio/spatialAudioEngine';
 import { saveSingleCachedPack } from './storage/offlineStore';
@@ -798,6 +798,32 @@ export function App() {
                       );
                     } catch (err) {
                       setCaption(err instanceof Error ? err.message : 'Failed to update edge.');
+                      throw err;
+                    }
+                  } : undefined}
+                  onReverseEdge={!customElement ? async (edgeId) => {
+                    try {
+                      const updated = await reverseDiagramEdgeById(activePack.id, activeElement.id, edgeId, activeElement.revision, adminToken);
+                      setPacks((prev) =>
+                        prev.map((p) =>
+                          p.id !== activePack.id ? p : { ...p, elements: p.elements.map((el) => (el.id === updated.id ? updated : el)) }
+                        )
+                      );
+                    } catch (err) {
+                      setCaption(err instanceof Error ? err.message : 'Failed to reverse connection.');
+                      throw err;
+                    }
+                  } : undefined}
+                  onDeleteEdge={!customElement ? async (edgeId) => {
+                    try {
+                      const updated = await deleteDiagramEdgeById(activePack.id, activeElement.id, edgeId, activeElement.revision, adminToken);
+                      setPacks((prev) =>
+                        prev.map((p) =>
+                          p.id !== activePack.id ? p : { ...p, elements: p.elements.map((el) => (el.id === updated.id ? updated : el)) }
+                        )
+                      );
+                    } catch (err) {
+                      setCaption(err instanceof Error ? err.message : 'Failed to delete connection.');
                       throw err;
                     }
                   } : undefined}
