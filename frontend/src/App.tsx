@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { SlidersHorizontal, VolumeX } from 'lucide-react';
 import { createDiagramEdge, deleteDiagramEdgeById, fetchChapterPacks, fetchHealth, reverseDiagramEdgeById, updateDiagramEdge, verifyNodeLabel, verifyStemElement } from './api/client';
-import { cacheOfflineVoiceClip, deleteOfflineVoiceClipsForPack, normalizeMathForSpeech, speechEngine } from './audio/speechEngine';
+import { cacheOfflineVoiceClipWithSize, deleteOfflineVoiceClipsForPack, normalizeMathForSpeech, speechEngine } from './audio/speechEngine';
 import { spatialAudio } from './audio/spatialAudioEngine';
 import { deleteCachedPack, saveSingleCachedPack } from './storage/offlineStore';
 import { AuditBenchmarkLab } from './components/AuditBenchmarkLab';
@@ -708,6 +708,7 @@ export function App() {
                         await saveSingleCachedPack(activePack);
                         const langs: LanguageCode[] = offlineMode === 'text' ? [] : offlineMode === 'hi' ? ['hi'] : ['en', 'hi'];
                         let savedClips = 0;
+                        let savedAudioBytes = 0;
                         let doneClips = 0;
                         let totalClips = 0;
                         if (langs.length > 0) {
@@ -741,8 +742,11 @@ export function App() {
                                   if (r.ok) {
                                     const d = await r.json();
                                     if (d?.audio_url) {
-                                      const ok = await cacheOfflineVoiceClip(job.txt, job.lang, d.audio_url, activePack.id);
-                                      if (ok) savedClips++;
+                                      const resClip = await cacheOfflineVoiceClipWithSize(job.txt, job.lang, d.audio_url, activePack.id);
+                                      if (resClip.ok) {
+                                        savedClips++;
+                                        savedAudioBytes += resClip.bytes;
+                                      }
                                     }
                                   }
                                 } catch {
@@ -760,11 +764,12 @@ export function App() {
                         }
                         setOfflineProgress(null);
                         const kb = Math.max(1, Math.round(new Blob([JSON.stringify(activePack)]).size / 1024));
+                        const audioKb = Math.round(savedAudioBytes / 1024);
                         setSavedOfflineKb((prev) => ({ ...prev, [activePack.id]: kb }));
                         try {
                           localStorage.setItem(
                             `echostem.offlineReadiness.${activePack.id}`,
-                            JSON.stringify({ savedAt: new Date().toISOString(), text: true, navigation: true, voiceSaved: savedClips, voiceTotal: totalClips, kb, mode: offlineMode })
+                            JSON.stringify({ savedAt: new Date().toISOString(), text: true, navigation: true, voiceSaved: savedClips, voiceTotal: totalClips, kb, audioBytes: savedAudioBytes, audioKb, mode: offlineMode })
                           );
                         } catch {
                           // ignore storage quota errors
@@ -775,12 +780,12 @@ export function App() {
                         const voiceNote = offlineMode === 'text'
                           ? (language === 'hi' ? ' केवल पाठ सहेजा गया।' : ' Text only.')
                           : totalClips > 0
-                          ? (language === 'hi' ? ` वॉइस: ${savedClips}/${totalClips} क्लिप सहेजे गए।` : ` Voice saved for ${savedClips} of ${totalClips} parts.`)
+                          ? (language === 'hi' ? ` वॉइस: ${savedClips}/${totalClips} क्लिप (${audioKb} KB ऑडियो)।` : ` Voice: ${savedClips}/${totalClips} clips (${audioKb} KB audio).`)
                           : (language === 'hi' ? ' इस अध्याय में कोई आरेख वॉइस क्लिप नहीं है।' : ' No diagram stepping voice clips in this chapter.');
                         setCaption(
                           language === 'hi'
-                            ? `अध्याय ऑफ़लाइन सहेजा गया (${kb} KB)।${voiceNote}${cancelledNote}`
-                            : `Chapter saved offline (${kb} KB).${voiceNote}${cancelledNote}`
+                            ? `अध्याय ऑफ़लाइन सहेजा गया (${kb} KB पाठ)।${voiceNote}${cancelledNote}`
+                            : `Chapter saved offline (${kb} KB text).${voiceNote}${cancelledNote}`
                         );
                       } catch {
                         setOfflineProgress(null);

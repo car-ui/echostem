@@ -361,10 +361,32 @@ def _demo_socratic_reply(req: TutorRequest, focus_label: str, facts: list[str]) 
             fallback_used=False,
         )
 
-    # 0b. Plain-language "simpler words" mode (hand-written first so decimals never break — N2)
+    # 0b. Plain-language "simpler words" mode (hand-written first so decimals never break — N2; active circuit_state aware!)
     if re.search(r"\b(?:simpler|simple|easier|easy|plain words?|eli5|kid friendly)\b|सरल|आसान", q_low):
         if isinstance(req.element, DiagramGraph):
             node = next((n for n in req.element.nodes if n.id == req.focused_node_id), req.element.nodes[0])
+            if el_id == "elec-parallel-circuit" and req.circuit_state is not None:
+                cf_s = _compute_circuit_facts(req.circuit_state, hi)
+                if not cf_s["is_default"]:
+                    b_match = next((b for b in cf_s["branches"] if b["id"] == node.id), None)
+                    if b_match:
+                        if not b_match["on"]:
+                            ans = (
+                                f"सरल शब्दों में: {b_match['name']} अभी बंद (हटा हुआ) है, इसलिए इसमें 0.0 A धारा बहती है। सक्रिय कुल धारा {_fmt_num(cf_s['i_tot'])} A है।"
+                                if hi else f"In simple words: {b_match['name']} is currently OFF, so it carries 0.0 A. Total active source current is {_fmt_num(cf_s['i_tot'])} A."
+                            )
+                        else:
+                            ans = (
+                                f"सरल शब्दों में: {b_match['name']} ({_fmt_num(b_match['r'])} Ω) अभी चालू है और इसमें {_fmt_num(b_match['i'])} A धारा बहती है ({_fmt_num(cf_s['v'])} V पर)। कुल धारा {_fmt_num(cf_s['i_tot'])} A है।"
+                                if hi else f"In simple words: {b_match['name']} ({_fmt_num(b_match['r'])} Ω) is ON and carries {_fmt_num(b_match['i'])} A at {_fmt_num(cf_s['v'])} V. Total source current is {_fmt_num(cf_s['i_tot'])} A."
+                            )
+                        return _resp(ans, "", [1])
+                    if node.id in ("ammeter", "junction_x", "junction_y"):
+                        ans = (
+                            f"सरल शब्दों में: वर्तमान परिपथ में कुल स्रोत धारा {_fmt_num(cf_s['i_tot'])} A है और X–Y के बीच तुल्य प्रतिरोध Rp = {cf_s['rp_str']} है।"
+                            if hi else f"In simple words: in the active circuit, total source current is {_fmt_num(cf_s['i_tot'])} A and equivalent resistance across X–Y is Rp = {cf_s['rp_str']}."
+                        )
+                        return _resp(ans, "", [1])
             if node.id in _SIMPLE_NODE_SUMMARIES:
                 simple_en, simple_hi = _SIMPLE_NODE_SUMMARIES[node.id]
                 ans = f"सरल शब्दों में: {simple_hi}" if hi else f"In simple words: {simple_en}"

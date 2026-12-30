@@ -90,13 +90,19 @@ async function getOfflineVoiceBlobUrl(cacheKey: string): Promise<string | null> 
   }
 }
 
-export async function cacheOfflineVoiceClip(text: string, language: LanguageCode, audioUrl: string, packId?: string): Promise<boolean> {
-  if (typeof window === 'undefined' || !('caches' in window)) return false;
+export async function cacheOfflineVoiceClipWithSize(text: string, language: LanguageCode, audioUrl: string, packId?: string): Promise<{ ok: boolean; bytes: number }> {
+  if (typeof window === 'undefined' || !('caches' in window)) return { ok: false, bytes: 0 };
   try {
     const cleaned = normalizeMathForSpeech(text.trim(), language);
-    if (!cleaned) return false;
+    if (!cleaned) return { ok: false, bytes: 0 };
     const res = await fetch(audioUrl);
-    if (!res.ok) return false;
+    if (!res.ok) return { ok: false, bytes: 0 };
+    let bytes = 0;
+    try {
+      bytes = (await res.clone().blob()).size;
+    } catch {
+      bytes = 0;
+    }
     const cache = await window.caches.open(VOICE_CACHE_NAME);
     const clipKey = `${language}|${cleaned}`;
     const reqUrl = `/__offline_voice__/${encodeURIComponent(clipKey)}`;
@@ -113,10 +119,15 @@ export async function cacheOfflineVoiceClip(text: string, language: LanguageCode
         // ignore storage quota errors
       }
     }
-    return true;
+    return { ok: true, bytes };
   } catch {
-    return false;
+    return { ok: false, bytes: 0 };
   }
+}
+
+export async function cacheOfflineVoiceClip(text: string, language: LanguageCode, audioUrl: string, packId?: string): Promise<boolean> {
+  const { ok } = await cacheOfflineVoiceClipWithSize(text, language, audioUrl, packId);
+  return ok;
 }
 
 export async function deleteOfflineVoiceClipsForPack(packId: string): Promise<number> {
