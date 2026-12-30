@@ -30,7 +30,89 @@ def _find_eq_node(node: EquationNode, target_id: str) -> Optional[EquationNode]:
     return None
 
 
-def _extract_focus_context(element: StemElement, focused_node_id: str, lang: str) -> tuple[str, list[str]]:
+def _fmt_num(x: float) -> str:
+    return f"{x:.1f}" if abs(x - round(x, 1)) < 1e-6 else f"{x:.2f}"
+
+
+def _compute_circuit_facts(cs: Optional[object], hi: bool, hyp_r1_off: bool = False, hyp_r2_off: bool = False, hyp_r3_off: bool = False, hyp_sw_open: bool = False) -> dict:
+    """Single source of truth for the bundled Fig 11.7 / Example 11.8 parallel circuit."""
+    v_val = float(getattr(cs, "v", 12.0)) if cs is not None else 12.0
+    r1_val = float(getattr(cs, "r1", 5.0)) if cs is not None else 5.0
+    r2_val = float(getattr(cs, "r2", 10.0)) if cs is not None else 10.0
+    r3_val = float(getattr(cs, "r3", 30.0)) if cs is not None else 30.0
+    r1_on = (bool(getattr(cs, "r1_on", True)) if cs is not None else True) and (not hyp_r1_off)
+    r2_on = (bool(getattr(cs, "r2_on", True)) if cs is not None else True) and (not hyp_r2_off)
+    r3_on = (bool(getattr(cs, "r3_on", True)) if cs is not None else True) and (not hyp_r3_off)
+    sw_closed = (bool(getattr(cs, "switch_closed", True)) if cs is not None else True) and (not hyp_sw_open)
+
+    branches = [
+        {"id": "resistor_r1", "name": "R1", "r": r1_val, "on": r1_on, "i": (v_val / r1_val) if (sw_closed and r1_on and r1_val > 0) else 0.0},
+        {"id": "resistor_r2", "name": "R2", "r": r2_val, "on": r2_on, "i": (v_val / r2_val) if (sw_closed and r2_on and r2_val > 0) else 0.0},
+        {"id": "resistor_r3", "name": "R3", "r": r3_val, "on": r3_on, "i": (v_val / r3_val) if (sw_closed and r3_on and r3_val > 0) else 0.0},
+    ]
+    connected = [b for b in branches if b["on"] and b["r"] > 0]
+    g_net = sum(1.0 / b["r"] for b in connected)
+    rp_val = (1.0 / g_net) if g_net > 0 else None
+    rp_str = (f"{rp_val:.2f}".rstrip("0").rstrip(".") + " Ω") if rp_val is not None else ("खुला (कोई शाखा जुड़ी नहीं)" if hi else "open (no branches connected)")
+    i_tot = sum(b["i"] for b in branches)
+
+    if sw_closed and connected:
+        max_i = max(b["i"] for b in connected)
+        min_i = min(b["i"] for b in connected)
+        max_branches = [b for b in connected if abs(b["i"] - max_i) < 1e-6]
+        min_branches = [b for b in connected if abs(b["i"] - min_i) < 1e-6]
+    else:
+        max_i = 0.0
+        min_i = 0.0
+        max_branches = []
+        min_branches = []
+
+    is_default = (
+        cs is None
+        and not (hyp_r1_off or hyp_r2_off or hyp_r3_off or hyp_sw_open)
+    ) or (
+        sw_closed and r1_on and r2_on and r3_on
+        and abs(v_val - 12.0) < 1e-6 and abs(r1_val - 5.0) < 1e-6
+        and abs(r2_val - 10.0) < 1e-6 and abs(r3_val - 30.0) < 1e-6
+    )
+
+    branch_summary = ", ".join(
+        f"{b['name']} ({_fmt_num(b['r'])} Ω): {'ON' if b['on'] else 'OFF'} → {_fmt_num(b['i'])} A"
+        for b in branches
+    )
+    max_names = ", ".join(f"{b['name']} ({_fmt_num(b['r'])} Ω)" for b in max_branches) or ("कोई नहीं" if hi else "none")
+    min_names = ", ".join(f"{b['name']} ({_fmt_num(b['r'])} Ω)" for b in min_branches) or ("कोई नहीं" if hi else "none")
+
+    return {
+        "v": v_val,
+        "sw_closed": sw_closed,
+        "branches": branches,
+        "connected": connected,
+        "g_net": g_net,
+        "rp_val": rp_val,
+        "rp_str": rp_str,
+        "i_tot": i_tot,
+        "max_i": max_i,
+        "min_i": min_i,
+        "max_branches": max_branches,
+        "min_branches": min_branches,
+        "max_names": max_names,
+        "min_names": min_names,
+        "is_default": is_default,
+        "prompt_fact": (
+            f"ACTIVE CIRCUIT STATE ({'original closed Example 11.8' if is_default else 'learner What-If scenario'}): "
+            f"V = {_fmt_num(v_val)} V, main switch = {'CLOSED' if sw_closed else 'OPEN'}, "
+            f"source current I_total = {_fmt_num(i_tot)} A, "
+            f"equivalent resistance across Junction X–Y Rp = {rp_str}. "
+            f"Branches: {branch_summary}. "
+            f"Largest current branch(es): {max_names} at {_fmt_num(max_i)} A. "
+            f"Smallest active branch(es): {min_names} at {_fmt_num(min_i)} A. "
+            f"IMPORTANT: Answer ONLY using this active circuit state, never disconnected branches."
+        ),
+    }
+
+
+def _extract_focus_context(element: StemElement, focused_node_id: str, lang: str, circuit_state: Optional[object] = None) -> tuple[str, list[str]]:
     """Build strict grounded facts around the exact active node so the tutor never hallucinates."""
     facts: list[str] = []
 
@@ -357,18 +439,10 @@ def _demo_socratic_reply(req: TutorRequest, focus_label: str, facts: list[str]) 
                     )
                     return _resp(ans, "", [1, 2])
 
-    # 1. Checked Q&A for Parallel Circuit (Fig 11.7 + Example 11.8) — active circuit_state aware!
+    # 1. Checked Q&A for Parallel Circuit (Fig 11.7 + Example 11.8) — unified active circuit facts!
     if isinstance(req.element, DiagramGraph) and el_id == "elec-parallel-circuit":
         node = next((n for n in req.element.nodes if n.id == req.focused_node_id), req.element.nodes[0])
         cs = req.circuit_state
-        v_val = cs.v if cs else 12.0
-        r1_val = cs.r1 if cs else 5.0
-        r2_val = cs.r2 if cs else 10.0
-        r3_val = cs.r3 if cs else 30.0
-        r1_on = cs.r1_on if cs else True
-        r2_on = cs.r2_on if cs else True
-        r3_on = cs.r3_on if cs else True
-        sw_closed = cs.switch_closed if cs else True
 
         # Check if the QUESTION itself asks what happens if a resistor or main switch is disconnected (active or passive voice)!
         hyp_r1_off = bool(re.search(r"\b(?:remov|disconnect|cut|open)\w*\s+r1\b|\br1\b.{0,12}(?:remov|disconnect|cut|open|off)\w*|r1\s+.*(?:हटा|काट|बंद|खोल)", q_low))
@@ -377,18 +451,13 @@ def _demo_socratic_reply(req: TutorRequest, focus_label: str, facts: list[str]) 
         hyp_sw_open = bool(re.search(r"\b(?:open|disconnect|remov)\w*\s+(?:the\s+)?(?:main\s+)?(?:switch|plug\s*key|key|battery)\b|\b(?:main\s+)?(?:switch|plug\s*key|key|battery)\b.{0,12}\b(?:is\s+|are\s+)?(?:open|opened|disconnected|removed|off)\b|(?:स्विच|कुंजी|बैटरी).*(?:खोल|हटा|खुला|बंद)", q_low))
         asks_total_i = bool(re.search(r"total current|main current|ammeter|कुल धारा|ऐमीटर", q_low))
 
-        # Apply hypothetical state change if asked in total-current question (puts what-if BEFORE generic 4.0 A!)
-        eff_r1 = False if hyp_r1_off else r1_on
-        eff_r2 = False if hyp_r2_off else r2_on
-        eff_r3 = False if hyp_r3_off else r3_on
-        eff_sw = False if hyp_sw_open else sw_closed
-        g_net = (1.0 / r1_val if eff_r1 else 0.0) + (1.0 / r2_val if eff_r2 else 0.0) + (1.0 / r3_val if eff_r3 else 0.0)
-        rp_net_str = (f"{(1.0 / g_net):.2f}".rstrip("0").rstrip(".") + " Ω") if g_net > 0 else ("खुला (कोई शाखा जुड़ी नहीं)" if hi else "open (no branches connected)")
-        i1_eff = (v_val / r1_val) if (eff_sw and eff_r1) else 0.0
-        i2_eff = (v_val / r2_val) if (eff_sw and eff_r2) else 0.0
-        i3_eff = (v_val / r3_val) if (eff_sw and eff_r3) else 0.0
-        i_tot_eff = i1_eff + i2_eff + i3_eff
-        fmt_i = lambda x: f"{x:.1f}" if abs(x - round(x, 1)) < 1e-6 else f"{x:.2f}"
+        cf = _compute_circuit_facts(cs, hi, hyp_r1_off, hyp_r2_off, hyp_r3_off, hyp_sw_open)
+        v_val = cf["v"]
+        eff_sw = cf["sw_closed"]
+        g_net = cf["g_net"]
+        rp_net_str = cf["rp_str"]
+        i_tot_eff = cf["i_tot"]
+        fmt_i = _fmt_num
 
         if asks_total_i:
             if not eff_sw:
@@ -405,11 +474,9 @@ def _demo_socratic_reply(req: TutorRequest, focus_label: str, facts: list[str]) 
                     "",
                     [len(facts) - 2, len(facts) - 1],
                 )
-            active_parts_en = [
-                f"{nm}={fmt_i(iv)} A" for nm, on, iv in (("R1", eff_r1, i1_eff), ("R2", eff_r2, i2_eff), ("R3", eff_r3, i3_eff)) if on
-            ]
-            label_state_hi = "दिए गए स्विच परिदृश्य में" if (hyp_r1_off or hyp_r2_off or hyp_r3_off or cs) else "मूल बंद परिपथ में"
-            label_state_en = "For this circuit state" if (hyp_r1_off or hyp_r2_off or hyp_r3_off or cs) else "For the original closed circuit"
+            active_parts_en = [f"{b['name']}={fmt_i(b['i'])} A" for b in cf["connected"]]
+            label_state_hi = "मूल बंद परिपथ में" if cf["is_default"] else "दिए गए स्विच परिदृश्य में"
+            label_state_en = "For the original closed circuit" if cf["is_default"] else "For this circuit state"
             return _resp(
                 f"{label_state_hi}, {fmt_i(v_val)} V पर कुल धारा I = {fmt_i(i_tot_eff)} A ({', '.join(active_parts_en)}), और X–Y के बीच तुल्य प्रतिरोध Rp = {rp_net_str} है।"
                 if hi else f"{label_state_en} at {fmt_i(v_val)} V, total current is I = {fmt_i(i_tot_eff)} A ({', '.join(active_parts_en)}), and equivalent resistance across X–Y is Rp = {rp_net_str}.",
@@ -418,7 +485,7 @@ def _demo_socratic_reply(req: TutorRequest, focus_label: str, facts: list[str]) 
                 [len(facts) - 2, len(facts) - 1],
             )
         if re.search(r"total resistance|equivalent resistance|rp\b|कुल प्रतिरोध|तुल्य प्रतिरोध", q_low):
-            if scaffold_level == 0 and req.mode == "socratic" and not (hyp_r1_off or hyp_r2_off or hyp_r3_off or cs):
+            if scaffold_level == 0 and req.mode == "socratic" and cf["is_default"]:
                 return _resp(
                     "कुल समांतर प्रतिरोध Rp हमेशा सबसे छोटे प्रतिरोध (5 Ω) से कम होता है: 1/Rp = 1/5 + 1/10 + 1/30।"
                     if hi else "Total parallel resistance Rp is always smaller than the smallest resistor (5 Ω), found from 1/Rp = 1/5 + 1/10 + 1/30.",
@@ -433,12 +500,47 @@ def _demo_socratic_reply(req: TutorRequest, focus_label: str, facts: list[str]) 
                 if hi else f"With the switch closed at {fmt_i(v_val)} V, what total current flows from the source?",
                 [len(facts) - 2, len(facts) - 1],
             )
-        if re.search(r"more current|largest current|most current|r1.*current|सबसे अधिक धारा|ज़्यादा धारा", q_low):
+        if re.search(r"more current|largest current|most current|highest current|maximum current|biggest current|सबसे अधिक धारा|ज़्यादा धारा", q_low):
+            if not eff_sw:
+                return _resp(
+                    f"मुख्य स्विच खुला है, इसलिए किसी भी शाखा में धारा नहीं बह रही है (सभी में 0.0 A)। जुड़े प्रतिरोधकों के बीच Rp = {rp_net_str} है।"
+                    if hi else f"With the main switch open, no branch carries current (0.0 A in all branches). The connected branch network across X–Y still has Rp = {rp_net_str}.",
+                    "स्विच बंद होने पर किस सक्रिय शाखा में सबसे अधिक धारा होगी?" if hi else "Which active branch will carry the largest current once the switch closes?",
+                    [len(facts) - 2, len(facts) - 1],
+                )
+            if not cf["connected"]:
+                return _resp(
+                    "कोई भी प्रतिरोधक शाखा जुड़ी नहीं है, इसलिए सभी शाखाओं में धारा 0.0 A है।"
+                    if hi else "No resistor branches are currently connected, so current is 0.0 A.",
+                    "",
+                    [len(facts) - 2, len(facts) - 1],
+                )
+            is_tie = len(cf["max_branches"]) > 1
+            if is_tie:
+                return _resp(
+                    f"सक्रिय शाखाओं में {cf['max_names']} बराबर हैं और दोनों में सबसे अधिक धारा {fmt_i(cf['max_i'])} A बहती है ({fmt_i(v_val)} V पर)।"
+                    if hi else f"In the active circuit at {fmt_i(v_val)} V, {cf['max_names']} are tied for the largest current at {fmt_i(cf['max_i'])} A each.",
+                    f"कुल स्रोत धारा कितनी है?" if hi else "What is the total source current?",
+                    [len(facts) - 2, len(facts) - 1],
+                )
             return _resp(
-                "समांतर परिपथ में तीनों शाखाओं को पूरा 12 V मिलता है, इसलिए I = V/R के अनुसार सबसे कम प्रतिरोध R1 (5 Ω) में सबसे अधिक धारा I1 = 12/5 = 2.4 A बहती है।"
-                if hi else "Every parallel branch receives the full 12 V, so by I = V/R the smallest resistor R1 (5 Ω) carries the largest current: I1 = 12 / 5 = 2.4 A.",
-                "30 Ω वाले R3 में कितनी धारा बहेगी?"
-                if hi else "How much current flows through the largest resistor R3 (30 Ω)?",
+                f"सक्रिय परिपथ में {fmt_i(v_val)} V पर सबसे कम प्रतिरोध वाली सक्रिय शाखा {cf['max_names']} में सबसे अधिक धारा {fmt_i(cf['max_i'])} A बहती है।"
+                if hi else f"In the active circuit at {fmt_i(v_val)} V, the smallest connected resistor {cf['max_names']} carries the largest current: {fmt_i(cf['max_i'])} A.",
+                "बाकी जुड़ी शाखाओं में कितनी धारा बह रही है?" if hi else "How much current flows through the other connected branches?",
+                [len(facts) - 2, len(facts) - 1],
+            )
+        if re.search(r"least current|smallest current|lowest current|minimum current|सबसे कम धारा|कम धारा", q_low):
+            if not eff_sw or not cf["connected"]:
+                return _resp(
+                    "वर्तमान अवस्था में किसी भी शाखा में धारा नहीं बह रही है (0.0 A)।"
+                    if hi else "In the current state, no branch carries current (0.0 A).",
+                    "",
+                    [len(facts) - 2, len(facts) - 1],
+                )
+            return _resp(
+                f"सक्रिय परिपथ में {fmt_i(v_val)} V पर सबसे अधिक प्रतिरोध वाली सक्रिय शाखा {cf['min_names']} में सबसे कम धारा {fmt_i(cf['min_i'])} A बहती है।"
+                if hi else f"In the active circuit at {fmt_i(v_val)} V, the largest connected resistor {cf['min_names']} carries the smallest current: {fmt_i(cf['min_i'])} A.",
+                "",
                 [len(facts) - 2, len(facts) - 1],
             )
         if re.search(r"(?:\bremove|\bdisconnect|\bcut|\bopen|\bbreak|\bdouble\s+r|\bdouble\s+the\s+resistan|हटा|काट|खोल|दोगुना)", q_low):
@@ -669,7 +771,10 @@ async def answer_socratic_doubt(req: TutorRequest, session_id: str = "default") 
         if canonical_el is None:
             raise ValueError(f"Element '{req.element.id}' does not belong to chapter pack '{req.pack_id}'.")
 
-    focus_label, facts = _extract_focus_context(canonical_el, req.focused_node_id, req.language)
+    focus_label, facts = _extract_focus_context(canonical_el, req.focused_node_id, req.language, req.circuit_state)
+    if isinstance(canonical_el, DiagramGraph) and canonical_el.id == "elec-parallel-circuit":
+        cf_live = _compute_circuit_facts(req.circuit_state, req.language == "hi")
+        facts.append(cf_live["prompt_fact"])
     req = req.model_copy(update={"element": canonical_el})
     provider = llm_provider.active_provider_name()
 

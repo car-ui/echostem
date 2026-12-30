@@ -476,4 +476,5 @@ class BenchmarkAggregate(BaseModel):
     time_reduction_pct: float
     control_avg_cognitive_load: float
     echostem_avg_cognitive_load: float
+    paired_summary: dict = Field(default_factory=dict)
     runs: list[BenchmarkRunRecord]

@@ -27,7 +27,7 @@ export const SocraticTutorPanel: React.FC<Props> = ({ packId, element, focusedNo
   const reqSeqRef = useRef(0);
 
   const elRev = element.type === 'diagram_graph' ? (element.revision ?? 1) : 1;
-  const ctxKey = `${element.id}|v${elRev}|${JSON.stringify(circuitState ?? null)}`;
+  const ctxKey = `${element.id}|v${elRev}|${language}|${focusedNodeId}|${JSON.stringify(circuitState ?? null)}`;
 
   useEffect(() => {
     reqSeqRef.current++;
