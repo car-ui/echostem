@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { SlidersHorizontal, VolumeX } from 'lucide-react';
-import { deleteDiagramEdgeById, fetchChapterPacks, fetchHealth, reverseDiagramEdgeById, updateDiagramEdge, verifyNodeLabel, verifyStemElement } from './api/client';
+import { createDiagramEdge, deleteDiagramEdgeById, fetchChapterPacks, fetchHealth, reverseDiagramEdgeById, updateDiagramEdge, verifyNodeLabel, verifyStemElement } from './api/client';
 import { cacheOfflineVoiceClip, deleteOfflineVoiceClipsForPack, normalizeMathForSpeech, speechEngine } from './audio/speechEngine';
 import { spatialAudio } from './audio/spatialAudioEngine';
 import { deleteCachedPack, saveSingleCachedPack } from './storage/offlineStore';
@@ -809,40 +809,110 @@ export function App() {
                   onFocusNode={setFocusedNodeId}
                   onAnnounce={setCaption}
                   onVerifyNode={!customElement ? handleVerifyNode : undefined}
+                  onCreateEdge={!customElement ? async (payload) => {
+                    try {
+                      const updated = await createDiagramEdge(activePack.id, activeElement.id, payload, adminToken);
+                      setPacks((prev) => {
+                        const next = prev.map((p) => {
+                          if (p.id !== activePack.id) return p;
+                          const updatedPack = {
+                            ...p,
+                            elements: p.elements.map((el) => {
+                              if (el.id !== updated.id) return el;
+                              const curRev = 'revision' in el && typeof el.revision === 'number' ? el.revision : 0;
+                              return (updated.revision ?? 0) >= curRev ? updated : el;
+                            }),
+                          };
+                          saveSingleCachedPack(updatedPack).catch(() => {});
+                          return updatedPack;
+                        });
+                        return next;
+                      });
+                      return updated;
+                    } catch (err) {
+                      setCaption(err instanceof Error ? err.message : 'Failed to add connection.');
+                      throw err;
+                    }
+                  } : undefined}
                   onUpdateEdge={!customElement ? async (edgeIdx, payload) => {
                     try {
                       const updated = await updateDiagramEdge(activePack.id, activeElement.id, edgeIdx, payload, adminToken);
                       setPacks((prev) =>
-                        prev.map((p) =>
-                          p.id !== activePack.id ? p : { ...p, elements: p.elements.map((el) => (el.id === updated.id ? updated : el)) }
-                        )
+                        prev.map((p) => {
+                          if (p.id !== activePack.id) return p;
+                          const updatedPack = {
+                            ...p,
+                            elements: p.elements.map((el) => {
+                              if (el.id !== updated.id) return el;
+                              const curRev = 'revision' in el && typeof el.revision === 'number' ? el.revision : 0;
+                              return (updated.revision ?? 0) >= curRev ? updated : el;
+                            }),
+                          };
+                          saveSingleCachedPack(updatedPack).catch(() => {});
+                          return updatedPack;
+                        })
                       );
+                      return updated;
                     } catch (err) {
                       setCaption(err instanceof Error ? err.message : 'Failed to update edge.');
                       throw err;
                     }
                   } : undefined}
-                  onReverseEdge={!customElement ? async (edgeId) => {
+                  onReverseEdge={!customElement ? async (edgeId, expectedRevision) => {
                     try {
-                      const updated = await reverseDiagramEdgeById(activePack.id, activeElement.id, edgeId, activeElement.revision, adminToken);
-                      setPacks((prev) =>
-                        prev.map((p) =>
-                          p.id !== activePack.id ? p : { ...p, elements: p.elements.map((el) => (el.id === updated.id ? updated : el)) }
-                        )
+                      const updated = await reverseDiagramEdgeById(
+                        activePack.id,
+                        activeElement.id,
+                        edgeId,
+                        expectedRevision ?? activeElement.revision,
+                        adminToken
                       );
+                      setPacks((prev) =>
+                        prev.map((p) => {
+                          if (p.id !== activePack.id) return p;
+                          const updatedPack = {
+                            ...p,
+                            elements: p.elements.map((el) => {
+                              if (el.id !== updated.id) return el;
+                              const curRev = 'revision' in el && typeof el.revision === 'number' ? el.revision : 0;
+                              return (updated.revision ?? 0) >= curRev ? updated : el;
+                            }),
+                          };
+                          saveSingleCachedPack(updatedPack).catch(() => {});
+                          return updatedPack;
+                        })
+                      );
+                      return updated;
                     } catch (err) {
                       setCaption(err instanceof Error ? err.message : 'Failed to reverse connection.');
                       throw err;
                     }
                   } : undefined}
-                  onDeleteEdge={!customElement ? async (edgeId) => {
+                  onDeleteEdge={!customElement ? async (edgeId, expectedRevision) => {
                     try {
-                      const updated = await deleteDiagramEdgeById(activePack.id, activeElement.id, edgeId, activeElement.revision, adminToken);
-                      setPacks((prev) =>
-                        prev.map((p) =>
-                          p.id !== activePack.id ? p : { ...p, elements: p.elements.map((el) => (el.id === updated.id ? updated : el)) }
-                        )
+                      const updated = await deleteDiagramEdgeById(
+                        activePack.id,
+                        activeElement.id,
+                        edgeId,
+                        expectedRevision ?? activeElement.revision,
+                        adminToken
                       );
+                      setPacks((prev) =>
+                        prev.map((p) => {
+                          if (p.id !== activePack.id) return p;
+                          const updatedPack = {
+                            ...p,
+                            elements: p.elements.map((el) => {
+                              if (el.id !== updated.id) return el;
+                              const curRev = 'revision' in el && typeof el.revision === 'number' ? el.revision : 0;
+                              return (updated.revision ?? 0) >= curRev ? updated : el;
+                            }),
+                          };
+                          saveSingleCachedPack(updatedPack).catch(() => {});
+                          return updatedPack;
+                        })
+                      );
+                      return updated;
                     } catch (err) {
                       setCaption(err instanceof Error ? err.message : 'Failed to delete connection.');
                       throw err;

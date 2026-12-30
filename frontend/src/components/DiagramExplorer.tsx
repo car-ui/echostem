@@ -22,6 +22,16 @@ interface Props {
     role?: string,
     value?: string
   ) => Promise<void>;
+  onCreateEdge?: (payload: {
+    from: string;
+    to: string;
+    edge_type: 'current_flow' | 'electrical_connection' | 'measures_across' | 'contains' | 'anatomical_flow' | 'structural_boundary' | 'optical_ray';
+    direction: 'forward' | 'bidirectional';
+    relation_en: string;
+    relation_hi: string;
+    review_state?: 'unchecked' | 'checked' | 'unresolved';
+    expected_revision?: number;
+  }) => Promise<DiagramGraph>;
   onUpdateEdge?: (
     edgeIndex: number,
     payload: {
@@ -34,9 +44,9 @@ interface Props {
       review_state?: 'unchecked' | 'checked' | 'unresolved';
       expected_revision?: number;
     }
-  ) => Promise<void>;
-  onReverseEdge?: (edgeId: string) => Promise<void>;
-  onDeleteEdge?: (edgeId: string) => Promise<void>;
+  ) => Promise<DiagramGraph>;
+  onReverseEdge?: (edgeId: string, expectedRevision?: number) => Promise<DiagramGraph>;
+  onDeleteEdge?: (edgeId: string, expectedRevision?: number) => Promise<DiagramGraph>;
   onCircuitStateChange?: (next: CircuitState) => void;
 }
 
@@ -51,7 +61,7 @@ const EDGE_TYPE_HI: Record<string, string> = {
 };
 
 export const DiagramExplorer: React.FC<Props> = ({
-  graph, language, curtainMode, onToggleCurtain, focusedNodeId, onFocusNode, onAnnounce, onVerifyNode, onUpdateEdge, onReverseEdge, onDeleteEdge, onCircuitStateChange,
+  graph, language, curtainMode, onToggleCurtain, focusedNodeId, onFocusNode, onAnnounce, onVerifyNode, onCreateEdge, onUpdateEdge, onReverseEdge, onDeleteEdge, onCircuitStateChange,
 }) => {
   const [touring, setTouring] = useState(false);
   const [tourPaused, setTourPaused] = useState(false);
@@ -64,12 +74,16 @@ export const DiagramExplorer: React.FC<Props> = ({
   const tourRunningRef = useRef(false);
   const touchStartXRef = useRef<number | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
+  const sectionRef = useRef<HTMLElement | null>(null);
   const [branchIdx, setBranchIdx] = useState<number>(-1);
   const [lastJunctionId, setLastJunctionId] = useState<string | null>(null);
   const [teacherMode, setTeacherMode] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [editing, setEditing] = useState(false);
   const [editEdgeIdx, setEditEdgeIdx] = useState<number | null>(null);
+  const [addingEdge, setAddingEdge] = useState(false);
+  const [editStartRev, setEditStartRev] = useState<number | undefined>(undefined);
+  const [edgeBusy, setEdgeBusy] = useState(false);
   const [edgeType, setEdgeType] = useState<'current_flow' | 'electrical_connection' | 'measures_across' | 'contains' | 'anatomical_flow' | 'structural_boundary' | 'optical_ray'>('electrical_connection');
   const [edgeDir, setEdgeDir] = useState<'forward' | 'bidirectional'>('forward');
   const [edgeFrom, setEdgeFrom] = useState('');
@@ -328,28 +342,30 @@ export const DiagramExplorer: React.FC<Props> = ({
       const k = e.key.toLowerCase();
       const noMod = !e.ctrlKey && !e.metaKey && !e.altKey;
       const inStage = Boolean(stageRef.current && stageRef.current.contains(document.activeElement));
+      const inExplorer = Boolean(sectionRef.current && sectionRef.current.contains(document.activeElement));
       if (inStage && e.key === 'ArrowRight' && noMod) { e.preventDefault(); step(1); }
       else if (inStage && e.key === 'ArrowLeft' && noMod) { e.preventDefault(); step(-1); }
       else if (inStage && e.key === 'ArrowDown' && noMod) { e.preventDefault(); follow('out'); }
       else if (inStage && e.key === 'ArrowUp' && noMod) { e.preventDefault(); follow('in'); }
       else if (inStage && e.key === 'Home' && noMod && graph.nodes.length) { e.preventDefault(); go(graph.nodes[0]); }
       else if (inStage && e.key === 'End' && noMod && graph.nodes.length) { e.preventDefault(); go(graph.nodes[graph.nodes.length - 1]); }
-      else if (k === 'o' && noMod) { e.preventDefault(); setJumpOpen((o) => !o); }
-      else if (k === 'g' && noMod) { e.preventDefault(); speakGist(); }
-      else if (e.key === 'Enter' && branchIdx >= 0 && branchIdx < outgoing.length && tag !== 'BUTTON' && tag !== 'A') {
+      else if (inExplorer && k === 'o' && noMod) { e.preventDefault(); setJumpOpen((o) => !o); }
+      else if (inExplorer && k === 'g' && noMod) { e.preventDefault(); speakGist(); }
+      else if (inExplorer && e.key === 'Enter' && branchIdx >= 0 && branchIdx < outgoing.length && tag !== 'BUTTON' && tag !== 'A') {
         e.preventDefault();
-        const tgt = byId.get(outgoing[branchIdx].to);
+        const edge = outgoing[branchIdx];
+        const tgt = byId.get(edge.from === active.id ? edge.to : edge.from);
         if (tgt) go(tgt);
       }
-      else if (k === 'r' && noMod) { e.preventDefault(); speak(active, true); }
-      else if (k === 'p' && noMod) { e.preventDefault(); if (touring) stopTour(); else tour(); }
+      else if (inExplorer && k === 'r' && noMod) { e.preventDefault(); speak(active, true); }
+      else if (inExplorer && k === 'p' && noMod) { e.preventDefault(); if (touring) stopTour(); else tour(); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
 
   return (
-    <section className="stack" aria-labelledby="fig-title">
+    <section ref={sectionRef} className="stack" aria-labelledby="fig-title">
       <header className="figure-head">
         <p className="eyebrow">{localizeCatalogue(graph.figure_ref, language)}</p>
         <h1 id="fig-title">{graph.title[language]}</h1>
@@ -741,7 +757,132 @@ export const DiagramExplorer: React.FC<Props> = ({
         </div>
 
         <div>
-          <p className="eyebrow">{t(language, 'connectedTo')}</p>
+          <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', marginBottom: '.35rem', flexWrap: 'wrap', gap: '.4rem' }}>
+            <p className="eyebrow" style={{ margin: 0 }}>{t(language, 'connectedTo')}</p>
+            {teacherMode && onCreateEdge && (
+              <button
+                type="button"
+                className="btn btn-sm btn-quiet"
+                onClick={() => {
+                  if (addingEdge) {
+                    setAddingEdge(false);
+                  } else {
+                    const other = graph.nodes.find((n) => n.id !== active.id);
+                    setAddingEdge(true);
+                    setEditEdgeIdx(null);
+                    setEditStartRev(graph.revision);
+                    setEdgeFrom(active.id);
+                    setEdgeTo(other?.id || active.id);
+                    setEdgeType('electrical_connection');
+                    setEdgeDir('forward');
+                    setEdgeReviewState('unchecked');
+                    setEdgeRelEn('');
+                    setEdgeRelHi('');
+                    setEdgeErr(null);
+                  }
+                }}
+              >
+                {addingEdge
+                  ? (language === 'hi' ? 'रद्द करें' : 'Cancel')
+                  : (language === 'hi' ? '+ जुड़ाव जोड़ें' : '+ Add connection')}
+              </button>
+            )}
+          </div>
+          {addingEdge && onCreateEdge && (
+            <form
+              className="stack"
+              style={{ padding: '.6rem', marginBottom: '.5rem', border: '1px solid var(--line-strong)', borderRadius: '8px', background: 'var(--surface-2)', gap: '.4rem' }}
+              onSubmit={async (ev) => {
+                ev.preventDefault();
+                if (edgeBusy) return;
+                if (!edgeFrom || !edgeTo || edgeFrom === edgeTo) {
+                  setEdgeErr(language === 'hi' ? 'प्रारंभ और अंतिम बिंदु अलग-अलग होने चाहिए।' : 'From and To nodes must be different.');
+                  return;
+                }
+                setEdgeBusy(true);
+                setEdgeErr(null);
+                try {
+                  const updated = await onCreateEdge({
+                    from: edgeFrom,
+                    to: edgeTo,
+                    edge_type: edgeType,
+                    direction: edgeDir,
+                    relation_en: edgeRelEn.trim() || 'connects to',
+                    relation_hi: edgeRelHi.trim() || 'से जुड़ता है',
+                    review_state: edgeReviewState,
+                    expected_revision: editStartRev ?? graph.revision,
+                  });
+                  setAddingEdge(false);
+                  onAnnounce(
+                    language === 'hi'
+                      ? `नया जुड़ाव जोड़ा गया (संस्करण v${updated.revision})।`
+                      : `Connection added (v${updated.revision}).`
+                  );
+                } catch (err) {
+                  setEdgeErr(err instanceof Error ? err.message : 'Could not add connection.');
+                } finally {
+                  setEdgeBusy(false);
+                }
+              }}
+            >
+              {edgeErr && <p role="alert" className="note note-danger">{edgeErr}</p>}
+              <label className="field">
+                {language === 'hi' ? 'प्रारंभ बिंदु (From)' : 'From node'}
+                <select value={edgeFrom} onChange={(ev) => setEdgeFrom(ev.target.value)} disabled={edgeBusy}>
+                  {graph.nodes.map((n) => (
+                    <option key={n.id} value={n.id}>{n.label[language]}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                {language === 'hi' ? 'अंतिम बिंदु (To)' : 'To node'}
+                <select value={edgeTo} onChange={(ev) => setEdgeTo(ev.target.value)} disabled={edgeBusy}>
+                  {graph.nodes.map((n) => (
+                    <option key={n.id} value={n.id}>{n.label[language]}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                {language === 'hi' ? 'जुड़ाव प्रकार' : 'Edge type'}
+                <select value={edgeType} onChange={(ev) => setEdgeType(ev.target.value as typeof edgeType)} disabled={edgeBusy}>
+                  {(['current_flow', 'electrical_connection', 'measures_across', 'anatomical_flow', 'structural_boundary', 'optical_ray', 'contains'] as const).map((et) => (
+                    <option key={et} value={et}>{edgeTypeLabel(et)}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                {language === 'hi' ? 'दिशा' : 'Direction'}
+                <select value={edgeDir} onChange={(ev) => setEdgeDir(ev.target.value as typeof edgeDir)} disabled={edgeBusy}>
+                  <option value="forward">{language === 'hi' ? 'एकदिशीय (आगे)' : 'Forward'}</option>
+                  <option value="bidirectional">{language === 'hi' ? 'द्विदिशीय' : 'Bidirectional'}</option>
+                </select>
+              </label>
+              <label className="field">
+                {language === 'hi' ? 'समीक्षा स्थिति' : 'Review state'}
+                <select value={edgeReviewState} onChange={(ev) => setEdgeReviewState(ev.target.value as typeof edgeReviewState)} disabled={edgeBusy}>
+                  <option value="unchecked">{language === 'hi' ? 'अजाँचा' : 'Unchecked'}</option>
+                  <option value="checked">{language === 'hi' ? 'जाँचा गया' : 'Checked'}</option>
+                  <option value="unresolved">{language === 'hi' ? 'अस्पष्ट / समीक्षा लंबित' : 'Unresolved (awaiting review)'}</option>
+                </select>
+              </label>
+              <label className="field">
+                {language === 'hi' ? 'संबंध (English)' : 'Relation (English)'}
+                <input type="text" value={edgeRelEn} placeholder="e.g., connects to" onChange={(ev) => setEdgeRelEn(ev.target.value)} disabled={edgeBusy} />
+              </label>
+              <label className="field">
+                {language === 'hi' ? 'संबंध (Hindi)' : 'Relation (Hindi)'}
+                <input type="text" value={edgeRelHi} placeholder="उदा., से जुड़ता है" onChange={(ev) => setEdgeRelHi(ev.target.value)} disabled={edgeBusy} />
+              </label>
+              <div className="row" style={{ flexWrap: 'wrap' }}>
+                <button type="submit" className="btn btn-sm btn-primary" disabled={edgeBusy}>
+                  {edgeBusy ? (language === 'hi' ? 'सहेजा जा रहा है…' : 'Saving…') : (language === 'hi' ? 'जुड़ाव जोड़ें' : 'Add connection')}
+                </button>
+                <button type="button" className="btn btn-sm" onClick={() => setAddingEdge(false)} disabled={edgeBusy}>
+                  {language === 'hi' ? 'रद्द करें' : 'Cancel'}
+                </button>
+              </div>
+            </form>
+          )}
           <div className="links">
             {outgoing.length === 0 && <p className="meta">{t(language, 'endOfBranch')}</p>}
             {outgoing.map((e) => {
@@ -768,7 +909,9 @@ export const DiagramExplorer: React.FC<Props> = ({
                           if (isEditingThis) {
                             setEditEdgeIdx(null);
                           } else {
+                            setAddingEdge(false);
                             setEditEdgeIdx(globalIdx);
+                            setEditStartRev(graph.revision);
                             setEdgeFrom(e.from);
                             setEdgeTo(e.to);
                             setEdgeReviewState(e.review_state || 'checked');
@@ -790,9 +933,11 @@ export const DiagramExplorer: React.FC<Props> = ({
                       style={{ padding: '.6rem', border: '1px solid var(--line-strong)', borderRadius: '8px', background: 'var(--surface-2)', gap: '.4rem' }}
                       onSubmit={async (ev) => {
                         ev.preventDefault();
+                        if (edgeBusy) return;
+                        setEdgeBusy(true);
                         setEdgeErr(null);
                         try {
-                          await onUpdateEdge(globalIdx, {
+                          const updated = await onUpdateEdge(globalIdx, {
                             from: edgeFrom || e.from,
                             to: edgeTo || e.to,
                             edge_type: edgeType,
@@ -800,12 +945,18 @@ export const DiagramExplorer: React.FC<Props> = ({
                             relation_en: edgeRelEn.trim() || e.relation.en,
                             relation_hi: edgeRelHi.trim() || e.relation.hi,
                             review_state: edgeReviewState,
-                            expected_revision: graph.revision,
+                            expected_revision: editStartRev ?? graph.revision,
                           });
                           setEditEdgeIdx(null);
-                          onAnnounce(language === 'hi' ? 'जुड़ाव सहेजा गया।' : 'Connection updated.');
+                          onAnnounce(
+                            language === 'hi'
+                              ? `जुड़ाव सहेजा गया (संस्करण v${updated.revision})।`
+                              : `Connection updated (v${updated.revision}).`
+                          );
                         } catch (err) {
                           setEdgeErr(err instanceof Error ? err.message : 'Could not update connection.');
+                        } finally {
+                          setEdgeBusy(false);
                         }
                       }}
                     >
@@ -858,19 +1009,30 @@ export const DiagramExplorer: React.FC<Props> = ({
                         <input type="text" value={edgeRelHi} onChange={(ev) => setEdgeRelHi(ev.target.value)} />
                       </label>
                       <div className="row" style={{ flexWrap: 'wrap' }}>
-                        <button type="submit" className="btn btn-sm btn-primary">{language === 'hi' ? 'सहेजें' : 'Save edge'}</button>
+                        <button type="submit" className="btn btn-sm btn-primary" disabled={edgeBusy}>
+                          {edgeBusy ? (language === 'hi' ? 'सहेजा जा रहा है…' : 'Saving…') : (language === 'hi' ? 'सहेजें' : 'Save edge')}
+                        </button>
                         {e.id && onReverseEdge && (
                           <button
                             type="button"
                             className="btn btn-sm"
+                            disabled={edgeBusy}
                             onClick={async () => {
+                              if (edgeBusy) return;
+                              setEdgeBusy(true);
                               setEdgeErr(null);
                               try {
-                                await onReverseEdge(e.id!);
+                                const updated = await onReverseEdge(e.id!, editStartRev ?? graph.revision);
                                 setEditEdgeIdx(null);
-                                onAnnounce(language === 'hi' ? 'जुड़ाव की दिशा पलटी गई।' : 'Connection reversed.');
+                                onAnnounce(
+                                  language === 'hi'
+                                    ? `जुड़ाव की दिशा पलटी गई (अजाँचा — संस्करण v${updated.revision})।`
+                                    : `Connection reversed (reset to unchecked, v${updated.revision}).`
+                                );
                               } catch (err) {
                                 setEdgeErr(err instanceof Error ? err.message : 'Could not reverse connection.');
+                              } finally {
+                                setEdgeBusy(false);
                               }
                             }}
                           >
@@ -881,21 +1043,30 @@ export const DiagramExplorer: React.FC<Props> = ({
                           <button
                             type="button"
                             className="btn btn-sm btn-quiet"
+                            disabled={edgeBusy}
                             onClick={async () => {
+                              if (edgeBusy) return;
+                              setEdgeBusy(true);
                               setEdgeErr(null);
                               try {
-                                await onDeleteEdge(e.id!);
+                                const updated = await onDeleteEdge(e.id!, editStartRev ?? graph.revision);
                                 setEditEdgeIdx(null);
-                                onAnnounce(language === 'hi' ? 'जुड़ाव हटाया गया।' : 'Connection removed.');
+                                onAnnounce(
+                                  language === 'hi'
+                                    ? `जुड़ाव हटाया गया (संस्करण v${updated.revision})।`
+                                    : `Connection removed (v${updated.revision}).`
+                                );
                               } catch (err) {
                                 setEdgeErr(err instanceof Error ? err.message : 'Could not delete connection.');
+                              } finally {
+                                setEdgeBusy(false);
                               }
                             }}
                           >
                             {language === 'hi' ? 'हटाएँ' : 'Delete'}
                           </button>
                         )}
-                        <button type="button" className="btn btn-sm" onClick={() => setEditEdgeIdx(null)}>{language === 'hi' ? 'रद्द करें' : 'Cancel'}</button>
+                        <button type="button" className="btn btn-sm" disabled={edgeBusy} onClick={() => setEditEdgeIdx(null)}>{language === 'hi' ? 'रद्द करें' : 'Cancel'}</button>
                       </div>
                     </form>
                   )}
