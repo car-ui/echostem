@@ -201,6 +201,10 @@ class PackStore:
             pack = raw_pack.model_copy(deep=True)
             for idx, el in enumerate(pack.elements):
                 if isinstance(el, DiagramGraph) and el.id == element_id:
+                    if update.expected_revision is not None and el.revision != update.expected_revision:
+                        raise RevisionConflictError(
+                            f"Stale revision: expected v{update.expected_revision}, current is v{el.revision}. Reload and retry."
+                        )
                     for node in el.nodes:
                         if node.id == node_id:
                             if update.label_en:
@@ -298,9 +302,7 @@ class PackStore:
             edge.verified_at = (
                 datetime.now(timezone.utc).isoformat() if update.review_state == "checked" else None
             )
-        else:
-            edge.verified_at = datetime.now(timezone.utc).isoformat()
-            edge.review_state = "checked"
+        # On partial edits where review_state is omitted, preserve existing review_state (never auto-approve unresolved!)
         el.revision += 1
 
     def update_diagram_edge(
@@ -374,8 +376,15 @@ class PackStore:
                             f"Stale revision: expected v{create.expected_revision}, current is v{el.revision}. Reload and retry."
                         )
                     node_ids = {n.id for n in el.nodes}
+                    if create.source == create.target:
+                        raise ValueError("Self-loop connections (source == target) are not allowed.")
                     if create.source not in node_ids or create.target not in node_ids:
                         raise ValueError("Source and target nodes must exist in this diagram.")
+                    if any(
+                        e.source == create.source and e.target == create.target and e.edge_type == create.edge_type
+                        for e in el.edges
+                    ):
+                        raise ValueError("Duplicate physical connection already exists between those endpoints.")
                     new_edge = DiagramEdge(
                         id=f"e-{el.id}-{uuid.uuid4().hex[:8]}",
                         source=create.source,
@@ -447,8 +456,9 @@ class PackStore:
                     if not edge:
                         return None
                     edge.source, edge.target = edge.target, edge.source
-                    edge.review_state = "checked"
-                    edge.verified_at = datetime.now(timezone.utc).isoformat()
+                    # Reversing endpoints requires explicit re-review of directional wording
+                    edge.review_state = "unchecked"
+                    edge.verified_at = None
                     el.revision += 1
                     saved = self._write_pack_unlocked(pack)
                     updated_el = saved.elements[idx]
@@ -504,6 +514,7 @@ class PackStore:
                     isinstance(e, DiagramGraph)
                     and len(e.nodes) > 0
                     and all(n.teacher_verified for n in e.nodes)
+                    and all(ed.review_state == "checked" for ed in e.edges)
                 )
                 or (not isinstance(e, DiagramGraph) and e.teacher_verified)
             )

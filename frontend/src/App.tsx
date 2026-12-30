@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { SlidersHorizontal, VolumeX } from 'lucide-react';
 import { deleteDiagramEdgeById, fetchChapterPacks, fetchHealth, reverseDiagramEdgeById, updateDiagramEdge, verifyNodeLabel, verifyStemElement } from './api/client';
-import { cacheOfflineVoiceClip, normalizeMathForSpeech, speechEngine } from './audio/speechEngine';
+import { cacheOfflineVoiceClip, deleteOfflineVoiceClipsForPack, normalizeMathForSpeech, speechEngine } from './audio/speechEngine';
 import { spatialAudio } from './audio/spatialAudioEngine';
-import { saveSingleCachedPack } from './storage/offlineStore';
+import { deleteCachedPack, saveSingleCachedPack } from './storage/offlineStore';
 import { AuditBenchmarkLab } from './components/AuditBenchmarkLab';
 import { CompilerStudio } from './components/CompilerStudio';
 import { DiagramExplorer } from './components/DiagramExplorer';
@@ -15,7 +15,7 @@ import { SocraticTutorPanel } from './components/SocraticTutorPanel';
 import { PracticeQuizCard } from './components/PracticeQuizCard';
 import { t } from './i18n';
 import { localizeCatalogue } from './utils/format';
-import type { ChapterPack, LanguageCode, StemElement } from './types/stem';
+import type { ChapterPack, CircuitState, LanguageCode, StemElement } from './types/stem';
 
 type TabId = 'home' | 'explorer' | 'compiler' | 'audit';
 type Theme = 'system' | 'light' | 'dark' | 'contrast';
@@ -77,6 +77,16 @@ export function App() {
 
   const [focusedNodeId, setFocusedNodeId] = useState('');
   const [focusedPointIdx, setFocusedPointIdx] = useState(0);
+  const [circuitState, setCircuitState] = useState<CircuitState>({
+    switch_closed: true,
+    r1_on: true,
+    r2_on: true,
+    r3_on: true,
+    v: 12,
+    r1: 5,
+    r2: 10,
+    r3: 30,
+  });
   const popoverRef = useRef<HTMLDivElement>(null);
   const settingsBtnRef = useRef<HTMLButtonElement>(null);
   const themeSelectRef = useRef<HTMLSelectElement>(null);
@@ -101,6 +111,7 @@ export function App() {
   useEffect(() => {
     document.documentElement.lang = language;
     localStorage.setItem('echostem.language', language);
+    speechEngine.stop();
   }, [language]);
 
   useEffect(() => {
@@ -696,20 +707,28 @@ export function App() {
                           }
                         }
                         totalClips = jobs.length;
-                        const results = await Promise.allSettled(
-                          jobs.map(async (job) => {
-                            const r = await fetch('/api/tts', {
-                              method: 'POST',
-                              headers: { 'Content-Type': 'application/json' },
-                              body: JSON.stringify({ text: normalizeMathForSpeech(job.txt, job.lang).slice(0, 400), language: job.lang, rate: '+0%' }),
-                            });
-                            if (!r.ok) return false;
-                            const d = await r.json();
-                            if (!d?.audio_url) return false;
-                            return cacheOfflineVoiceClip(job.txt, job.lang, d.audio_url);
-                          })
-                        );
-                        savedClips = results.filter((x) => x.status === 'fulfilled' && x.value === true).length;
+                        // Bounded concurrency (max 3 requests at a time) so low-end phones aren't flooded (Dec 30 Page 5)
+                        let cursor = 0;
+                        const worker = async () => {
+                          while (cursor < jobs.length) {
+                            const job = jobs[cursor++];
+                            try {
+                              const r = await fetch('/api/tts', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ text: normalizeMathForSpeech(job.txt, job.lang).slice(0, 400), language: job.lang, rate: '+0%' }),
+                              });
+                              if (!r.ok) continue;
+                              const d = await r.json();
+                              if (!d?.audio_url) continue;
+                              const ok = await cacheOfflineVoiceClip(job.txt, job.lang, d.audio_url, activePack.id);
+                              if (ok) savedClips++;
+                            } catch {
+                              // continue remaining clips
+                            }
+                          }
+                        };
+                        await Promise.all([worker(), worker(), worker()]);
                       } catch {
                         // offline or TTS unavailable
                       }
@@ -753,7 +772,9 @@ export function App() {
                     type="button"
                     className="btn btn-sm btn-quiet"
                     style={{ marginTop: '.35rem' }}
-                    onClick={() => {
+                    onClick={async () => {
+                      await deleteCachedPack(activePack.id).catch(() => {});
+                      const removedClips = await deleteOfflineVoiceClipsForPack(activePack.id).catch(() => 0);
                       setSavedOfflineKb((prev) => {
                         const next = { ...prev };
                         delete next[activePack.id];
@@ -766,8 +787,8 @@ export function App() {
                       }
                       setCaption(
                         language === 'hi'
-                          ? 'ऑफ़लाइन सहेजी गई स्थिति हटाई गई।'
-                          : 'Removed offline saved status for this lesson.'
+                          ? `ऑफ़लाइन कॉपी और ${removedClips} ऑडियो क्लिप हटाए गए।`
+                          : `Removed offline lesson and ${removedClips} unshared voice clips.`
                       );
                     }}
                   >
@@ -827,6 +848,7 @@ export function App() {
                       throw err;
                     }
                   } : undefined}
+                  onCircuitStateChange={activeElement.id === 'elec-parallel-circuit' ? setCircuitState : undefined}
                 />
               )}
               {activeElement?.type === 'plot_series' && (
@@ -891,6 +913,7 @@ export function App() {
                     focusedNodeId={focusedNodeId}
                     focusedLabel={focusedLabel}
                     language={language}
+                    circuitState={activeElement.id === 'elec-parallel-circuit' ? circuitState : undefined}
                     onAnnounce={setCaption}
                   />
                 )}

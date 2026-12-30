@@ -90,7 +90,7 @@ async function getOfflineVoiceBlobUrl(cacheKey: string): Promise<string | null> 
   }
 }
 
-export async function cacheOfflineVoiceClip(text: string, language: LanguageCode, audioUrl: string): Promise<boolean> {
+export async function cacheOfflineVoiceClip(text: string, language: LanguageCode, audioUrl: string, packId?: string): Promise<boolean> {
   if (typeof window === 'undefined' || !('caches' in window)) return false;
   try {
     const cleaned = normalizeMathForSpeech(text.trim(), language);
@@ -98,12 +98,50 @@ export async function cacheOfflineVoiceClip(text: string, language: LanguageCode
     const res = await fetch(audioUrl);
     if (!res.ok) return false;
     const cache = await window.caches.open(VOICE_CACHE_NAME);
-    const reqUrl = `/__offline_voice__/${encodeURIComponent(`${language}|${cleaned}`)}`;
+    const clipKey = `${language}|${cleaned}`;
+    const reqUrl = `/__offline_voice__/${encodeURIComponent(clipKey)}`;
     await cache.put(reqUrl, res);
+    if (packId) {
+      try {
+        const raw = localStorage.getItem('echostem.voiceOwners');
+        const owners: Record<string, string[]> = raw ? JSON.parse(raw) : {};
+        const set = new Set(owners[clipKey] || []);
+        set.add(packId);
+        owners[clipKey] = [...set];
+        localStorage.setItem('echostem.voiceOwners', JSON.stringify(owners));
+      } catch {
+        // ignore storage quota errors
+      }
+    }
     return true;
   } catch {
     return false;
   }
+}
+
+export async function deleteOfflineVoiceClipsForPack(packId: string): Promise<number> {
+  if (typeof window === 'undefined' || !('caches' in window)) return 0;
+  let removed = 0;
+  try {
+    const raw = localStorage.getItem('echostem.voiceOwners');
+    const owners: Record<string, string[]> = raw ? JSON.parse(raw) : {};
+    const cache = await window.caches.open(VOICE_CACHE_NAME);
+    for (const [clipKey, pids] of Object.entries(owners)) {
+      if (!pids.includes(packId)) continue;
+      const next = pids.filter((id) => id !== packId);
+      if (next.length === 0) {
+        await cache.delete(`/__offline_voice__/${encodeURIComponent(clipKey)}`);
+        delete owners[clipKey];
+        removed++;
+      } else {
+        owners[clipKey] = next;
+      }
+    }
+    localStorage.setItem('echostem.voiceOwners', JSON.stringify(owners));
+  } catch {
+    // ignore
+  }
+  return removed;
 }
 
 class BilingualSpeechEngine {

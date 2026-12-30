@@ -291,6 +291,7 @@ class NodeUpdateRequest(BaseModel):
     role: Optional[str] = None
     value: Optional[str] = None
     teacher_verified: bool = True
+    expected_revision: Optional[int] = None
 
 
 class ElementUpdateRequest(BaseModel):
@@ -332,6 +333,17 @@ class TutorTurn(BaseModel):
     text: str = Field(..., max_length=1000)
 
 
+class CircuitState(BaseModel):
+    switch_closed: bool = True
+    r1_on: bool = True
+    r2_on: bool = True
+    r3_on: bool = True
+    v: float = Field(default=12.0, gt=0.0, le=1000.0)
+    r1: float = Field(default=5.0, gt=0.0, le=1_000_000.0)
+    r2: float = Field(default=10.0, gt=0.0, le=1_000_000.0)
+    r3: float = Field(default=30.0, gt=0.0, le=1_000_000.0)
+
+
 class TutorRequest(BaseModel):
     pack_id: Optional[str] = None
     element: StemElement
@@ -341,6 +353,7 @@ class TutorRequest(BaseModel):
     mode: Literal["socratic", "direct"] = "socratic"
     history: list[TutorTurn] = Field(default_factory=list, max_length=10)
     missed_concepts: list[str] = Field(default_factory=list, max_length=10)
+    circuit_state: Optional[CircuitState] = None
 
     @field_validator("missed_concepts")
     @classmethod

@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { askSocraticTutor } from '../api/client';
 import { speechEngine } from '../audio/speechEngine';
 import { t } from '../i18n';
-import type { LanguageCode, StemElement, TutorTurn } from '../types/stem';
+import type { CircuitState, LanguageCode, StemElement, TutorTurn } from '../types/stem';
 
 interface Props {
   packId?: string;
@@ -10,10 +10,11 @@ interface Props {
   focusedNodeId: string;
   focusedLabel: string;
   language: LanguageCode;
+  circuitState?: CircuitState;
   onAnnounce: (msg: string) => void;
 }
 
-export const SocraticTutorPanel: React.FC<Props> = ({ packId, element, focusedNodeId, focusedLabel, language, onAnnounce }) => {
+export const SocraticTutorPanel: React.FC<Props> = ({ packId, element, focusedNodeId, focusedLabel, language, circuitState, onAnnounce }) => {
   const [question, setQuestion] = useState('');
   const [turns, setTurns] = useState<(TutorTurn & { id: string })[]>([]);
   const [loading, setLoading] = useState(false);
@@ -23,8 +24,18 @@ export const SocraticTutorPanel: React.FC<Props> = ({ packId, element, focusedNo
   const [mode, setMode] = useState<'socratic' | 'direct'>('socratic');
   const [error, setError] = useState<string | null>(null);
   const stopRef = useRef<(() => void) | null>(null);
+  const reqSeqRef = useRef(0);
 
-  useEffect(() => { setTurns([]); setFacts([]); }, [element.id]);
+  const elRev = element.type === 'diagram_graph' ? (element.revision ?? 1) : 1;
+  const ctxKey = `${element.id}|v${elRev}|${JSON.stringify(circuitState ?? null)}`;
+
+  useEffect(() => {
+    reqSeqRef.current++;
+    speechEngine.stop();
+    setTurns([]);
+    setFacts([]);
+    setLoading(false);
+  }, [ctxKey]);
 
   const hi = language === 'hi';
   const prompts =
@@ -37,6 +48,8 @@ export const SocraticTutorPanel: React.FC<Props> = ({ packId, element, focusedNo
   const ask = async (raw: string) => {
     const q = raw.trim();
     if (!q || loading) return;
+    const reqId = ++reqSeqRef.current;
+    speechEngine.stop();
     setError(null);
     setLoading(true);
     const userTurn = { id: `u-${Date.now()}`, role: 'user' as const, text: q };
@@ -60,16 +73,19 @@ export const SocraticTutorPanel: React.FC<Props> = ({ packId, element, focusedNo
         mode,
         history: turns.slice(-4).map(({ role, text }) => ({ role, text })),
         missedConcepts,
+        circuitState,
       });
+      if (reqSeqRef.current !== reqId) return; // Discard stale in-flight response from older context/revision
       setTurns([...next, { id: `a-${Date.now()}`, role: 'assistant', text: r.spoken_text }]);
       setFacts(r.grounded_facts_used);
       setFallbackUsed(Boolean(r.fallback_used));
       onAnnounce(r.spoken_text);
       speechEngine.speak(r.spoken_text, language, 0.5);
     } catch (e) {
+      if (reqSeqRef.current !== reqId) return;
       setError(e instanceof Error ? e.message : 'Tutor unavailable.');
     } finally {
-      setLoading(false);
+      if (reqSeqRef.current === reqId) setLoading(false);
     }
   };
 

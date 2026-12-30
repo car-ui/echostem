@@ -19,17 +19,32 @@ export const CompilerStudio: React.FC<Props> = ({ language, adminToken, onOpenCo
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<CompileResponse | null>(null);
+  const [resultMeta, setResultMeta] = useState<{ fileName: string; fileSize: number; page: number; target: string } | null>(null);
   const hi = language === 'hi';
+
+  const currentFileMatch = Boolean(
+    file && resultMeta && resultMeta.fileName === file.name && resultMeta.fileSize === file.size && resultMeta.page === page && resultMeta.target === target
+  );
+
+  const selectFile = (nextFile: File | null) => {
+    setFile(nextFile);
+    setResult(null);
+    setResultMeta(null);
+    setError(null);
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!file) return;
     setLoading(true);
     setError(null);
+    setResult(null);
+    setResultMeta(null);
     onAnnounce(hi ? 'पृष्ठ संकलित हो रहा है…' : 'Compiling the page…');
     try {
       const r = await compileUploadFile(file, page, target, enableCritique);
       setResult(r);
+      setResultMeta({ fileName: file.name, fileSize: file.size, page, target });
       onAnnounce(
         r.is_demo_sample
           ? hi
@@ -49,16 +64,22 @@ export const CompilerStudio: React.FC<Props> = ({ language, adminToken, onOpenCo
   };
 
   const handleSaveAndOpen = async () => {
-    if (!result) return;
+    if (!result || !currentFileMatch) return;
     setSaving(true);
     try {
       const savedPack = await saveCompiledElementToLibrary(result.element, adminToken);
       onOpenCompiledElement(result.element, savedPack);
-    } catch {
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      const isAuth = msg.includes('403') || msg.toLowerCase().includes('sign-in');
       onAnnounce(
-        hi
-          ? 'अस्थायी रूप से खोला गया — सहेजा नहीं गया। यह पृष्ठ बंद करने पर हट जाएगा (सहेजने के लिए शिक्षक साइन-इन कोड आवश्यक)।'
-          : 'Not saved. This copy disappears when you close the page (enter Teacher sign-in code to save).'
+        isAuth
+          ? hi
+            ? 'सहेजने के लिए शिक्षक साइन-इन कोड आवश्यक — अस्थायी रूप से खोला गया (बंद करने पर हट जाएगा)।'
+            : 'Teacher sign-in required to save — opened temporarily (disappears when you close the page).'
+          : hi
+          ? 'नेटवर्क त्रुटि: सहेजा नहीं जा सका — अस्थायी रूप से खोला गया (बंद करने पर हट जाएगा)।'
+          : 'Network error: not saved — opened temporarily (disappears when you close the page).'
       );
       onOpenCompiledElement(result.element);
     } finally {
@@ -93,12 +114,12 @@ export const CompilerStudio: React.FC<Props> = ({ language, adminToken, onOpenCo
               <label className="btn btn-sm file-btn" style={{ cursor: 'pointer' }}>
                 <FileUp size={14} aria-hidden="true" />
                 {hi ? 'PDF या चित्र चुनें' : 'Choose file'}
-                <input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] || null)} />
+                <input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" className="sr-only" onChange={(e) => selectFile(e.target.files?.[0] || null)} />
               </label>
               <label className="btn btn-sm file-btn" style={{ cursor: 'pointer' }}>
                 <Camera size={14} aria-hidden="true" />
                 {hi ? 'फ़ोटो खींचें' : 'Take photo'}
-                <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] || null)} />
+                <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => selectFile(e.target.files?.[0] || null)} />
               </label>
             </div>
           </div>
@@ -149,6 +170,11 @@ export const CompilerStudio: React.FC<Props> = ({ language, adminToken, onOpenCo
 
       {result && (
         <section className="stack" aria-label={hi ? 'संकलन परिणाम' : 'Compilation result'}>
+          {resultMeta && (
+            <p className="meta" style={{ fontSize: '.84rem' }}>
+              {hi ? `स्रोत: ${resultMeta.fileName} · पृष्ठ ${resultMeta.page}` : `Source: ${resultMeta.fileName} · Page ${resultMeta.page}`}
+            </p>
+          )}
           {result.is_demo_sample && (
             <p role="alert" className="note note-warn">
               <strong>{hi ? 'यह एक डेमो नमूना है, आपका पृष्ठ नहीं।' : 'This is a demo sample, not your page.'}</strong>{' '}

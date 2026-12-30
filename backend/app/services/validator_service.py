@@ -372,6 +372,14 @@ def validate_plot_series(plot: PlotSeries) -> PlotSeries:
         plot.needs_review = True
         warnings.append("Plot extraction confidence below threshold; flagged for review.")
 
+    # Wire continuous sign-change root interpolation into validation (Dec 30 Page 6)
+    interp_roots = find_interpolated_roots(pts)
+    marked_roots = [p.x for p in pts if p.landmark_kind == "root"]
+    if interp_roots and not marked_roots and len(pts) >= 3:
+        x_span = max(1e-6, plot.x_axis.max_val - plot.x_axis.min_val)
+        if any(plot.x_axis.min_val <= r <= plot.x_axis.max_val for r in interp_roots):
+            warnings.append(f"Interpolated sign-change root(s) detected at x={interp_roots} (span={x_span:.2f}).")
+
     plot.validation = PlotValidationReport(
         schema_valid=True,
         monotonic_x=monotonic,

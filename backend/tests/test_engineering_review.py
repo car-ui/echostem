@@ -106,7 +106,7 @@ def test_edge_repair_add_reconnect_reverse_delete_and_stale_conflict(tmp_path: P
     rev_edge = next(e for e in reversed_el.edges if e.id == new_edge_id)
     assert rev_edge.source == "resistor_r2"
     assert rev_edge.target == "battery"
-    assert rev_edge.review_state == "checked"
+    assert rev_edge.review_state == "unchecked"
 
     # 6. Delete edge
     deleted = store.delete_diagram_edge_by_id(

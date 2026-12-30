@@ -41,7 +41,7 @@ def _extract_focus_context(element: StemElement, focused_node_id: str, lang: str
         if node is None:
             raise ValueError(f"Unknown diagram node ID '{focused_node_id}'. Please select a valid node.")
         loc = lambda bt: bt.hi if lang == "hi" else bt.en
-        facts.append(f"Diagram: {loc(element.title)} ({element.figure_ref})")
+        facts.append(f"Diagram: {loc(element.title)} ({element.figure_ref}) | Graph revision: v{element.revision}")
         facts.append(f"Active Node: {loc(node.label)} | Role: {node.role} | Value: {node.value or 'N/A'}")
         facts.append(f"Position: x={node.x:.2f} (0=left, 1=right), y={node.y:.2f} (0=top, 1=bottom)")
         facts.append(f"Node Detail: {loc(node.description)}")
@@ -54,10 +54,11 @@ def _extract_focus_context(element: StemElement, focused_node_id: str, lang: str
 
         node_map = {n.id: loc(n.label) for n in element.nodes}
         for e in element.edges:
+            state_tag = f" [review_state={e.review_state}]" if e.review_state != "checked" else ""
             if e.source == node.id:
-                facts.append(f"Outgoing ({e.edge_type}): {loc(node.label)} {loc(e.relation)} {node_map.get(e.target, e.target)}")
+                facts.append(f"Outgoing ({e.edge_type}{state_tag}): {loc(node.label)} {loc(e.relation)} {node_map.get(e.target, e.target)}")
             elif e.target == node.id:
-                facts.append(f"Incoming ({e.edge_type}): {node_map.get(e.source, e.source)} {loc(e.relation)} {loc(node.label)}")
+                facts.append(f"Incoming ({e.edge_type}{state_tag}): {node_map.get(e.source, e.source)} {loc(e.relation)} {loc(node.label)}")
 
         all_parts = "; ".join(f"{loc(n.label)} ({n.value or n.role})" for n in element.nodes)
         facts.append(f"All Figure Parts: {all_parts}")
@@ -318,35 +319,106 @@ def _demo_socratic_reply(req: TutorRequest, focus_label: str, facts: list[str]) 
             if asks_incoming:
                 inc = [e for e in req.element.edges if e.target == target_node.id and e.edge_type in _FLOW_EDGE_TYPES]
                 if inc:
+                    has_unres = any(e.review_state == "unresolved" for e in inc)
                     def _fmt_inc(e) -> str:
-                        flag = (" [समीक्षा लंबित]" if hi else " [unresolved — awaits teacher review]") if e.review_state == "unresolved" else ""
-                        return f"{node_map.get(e.source, e.source)} ({e.relation.hi if hi else e.relation.en}){flag}"
+                        flag = (" [अस्पष्ट — समीक्षा लंबित]" if hi else " [unresolved — awaits teacher review]") if e.review_state == "unresolved" else ""
+                        kind = ("तार जुड़ाव" if hi else "wire continuity") if e.edge_type == "electrical_connection" else e.edge_type
+                        return f"{node_map.get(e.source, e.source)} ({kind}: {e.relation.hi if hi else e.relation.en}){flag}"
                     parts = [_fmt_inc(e) for e in inc]
                     lbl = target_node.label.hi if hi else target_node.label.en
+                    lead = (
+                        ("चेतावनी: कुछ जुड़ाव अभी अस्पष्ट हैं और शिक्षक समीक्षा लंबित है। " if hi else "Caution: at least one connection is unresolved and awaits teacher review. ")
+                        if has_unres
+                        else ""
+                    )
                     ans = (
-                        f"आरेख के प्रवाह जुड़ावों (v{req.element.revision}) के अनुसार, {lbl} को प्रवाह यहाँ से मिलता है: {', '.join(parts)}।"
-                        if hi else f"According to the diagram flow connections (v{req.element.revision}), {lbl} receives flow from: {', '.join(parts)}."
+                        f"{lead}आरेख के जुड़ावों (v{req.element.revision}) के अनुसार, {lbl} में प्रवेश: {', '.join(parts)}।"
+                        if hi else f"{lead}According to the diagram connections (v{req.element.revision}), {lbl} receives from: {', '.join(parts)}."
                     )
                     return _resp(ans, "", [1, 2])
             if asks_outgoing:
                 out = [e for e in req.element.edges if e.source == target_node.id and e.edge_type in _FLOW_EDGE_TYPES]
                 if out:
+                    has_unres = any(e.review_state == "unresolved" for e in out)
                     def _fmt_out(e) -> str:
-                        flag = (" [समीक्षा लंबित]" if hi else " [unresolved — awaits teacher review]") if e.review_state == "unresolved" else ""
-                        return f"{node_map.get(e.target, e.target)} ({e.relation.hi if hi else e.relation.en}){flag}"
+                        flag = (" [अस्पष्ट — समीक्षा लंबित]" if hi else " [unresolved — awaits teacher review]") if e.review_state == "unresolved" else ""
+                        kind = ("तार जुड़ाव" if hi else "wire continuity") if e.edge_type == "electrical_connection" else e.edge_type
+                        return f"{node_map.get(e.target, e.target)} ({kind}: {e.relation.hi if hi else e.relation.en}){flag}"
                     parts = [_fmt_out(e) for e in out]
                     lbl = target_node.label.hi if hi else target_node.label.en
+                    lead = (
+                        ("चेतावनी: कुछ जुड़ाव अभी अस्पष्ट हैं और शिक्षक समीक्षा लंबित है। " if hi else "Caution: at least one connection is unresolved and awaits teacher review. ")
+                        if has_unres
+                        else ""
+                    )
                     ans = (
-                        f"आरेख के प्रवाह जुड़ावों (v{req.element.revision}) के अनुसार, {lbl} आगे यहाँ जुड़ता है: {', '.join(parts)}।"
-                        if hi else f"According to the diagram flow connections (v{req.element.revision}), {lbl} leads to: {', '.join(parts)}."
+                        f"{lead}आरेख के जुड़ावों (v{req.element.revision}) के अनुसार, {lbl} आगे जुड़ता है: {', '.join(parts)}।"
+                        if hi else f"{lead}According to the diagram connections (v{req.element.revision}), {lbl} leads to: {', '.join(parts)}."
                     )
                     return _resp(ans, "", [1, 2])
 
-    # 1. Checked Q&A for Parallel Circuit (Fig 11.7 + Example 11.8: 12V, 5/10/30 ohm)
+    # 1. Checked Q&A for Parallel Circuit (Fig 11.7 + Example 11.8) — active circuit_state aware!
     if isinstance(req.element, DiagramGraph) and el_id == "elec-parallel-circuit":
         node = next((n for n in req.element.nodes if n.id == req.focused_node_id), req.element.nodes[0])
+        cs = req.circuit_state
+        v_val = cs.v if cs else 12.0
+        r1_val = cs.r1 if cs else 5.0
+        r2_val = cs.r2 if cs else 10.0
+        r3_val = cs.r3 if cs else 30.0
+        r1_on = cs.r1_on if cs else True
+        r2_on = cs.r2_on if cs else True
+        r3_on = cs.r3_on if cs else True
+        sw_closed = cs.switch_closed if cs else True
+
+        # Check if the QUESTION itself asks what happens if a resistor or main switch is disconnected (active or passive voice)!
+        hyp_r1_off = bool(re.search(r"\b(?:remov|disconnect|cut|open)\w*\s+r1\b|\br1\b.{0,12}(?:remov|disconnect|cut|open|off)\w*|r1\s+.*(?:हटा|काट|बंद|खोल)", q_low))
+        hyp_r2_off = bool(re.search(r"\b(?:remov|disconnect|cut|open)\w*\s+r2\b|\br2\b.{0,12}(?:remov|disconnect|cut|open|off)\w*|r2\s+.*(?:हटा|काट|बंद|खोल)", q_low))
+        hyp_r3_off = bool(re.search(r"\b(?:remov|disconnect|cut|open)\w*\s+r3\b|\br3\b.{0,12}(?:remov|disconnect|cut|open|off)\w*|r3\s+.*(?:हटा|काट|बंद|खोल)", q_low))
+        hyp_sw_open = bool(re.search(r"\b(?:open|disconnect|remov)\w*\s+(?:the\s+)?(?:main\s+)?(?:switch|plug\s*key|key|battery)\b|\b(?:main\s+)?(?:switch|plug\s*key|key|battery)\b.{0,12}\b(?:is\s+|are\s+)?(?:open|opened|disconnected|removed|off)\b|(?:स्विच|कुंजी|बैटरी).*(?:खोल|हटा|खुला|बंद)", q_low))
+        asks_total_i = bool(re.search(r"total current|main current|ammeter|कुल धारा|ऐमीटर", q_low))
+
+        # Apply hypothetical state change if asked in total-current question (puts what-if BEFORE generic 4.0 A!)
+        eff_r1 = False if hyp_r1_off else r1_on
+        eff_r2 = False if hyp_r2_off else r2_on
+        eff_r3 = False if hyp_r3_off else r3_on
+        eff_sw = False if hyp_sw_open else sw_closed
+        g_net = (1.0 / r1_val if eff_r1 else 0.0) + (1.0 / r2_val if eff_r2 else 0.0) + (1.0 / r3_val if eff_r3 else 0.0)
+        rp_net_str = (f"{(1.0 / g_net):.2f}".rstrip("0").rstrip(".") + " Ω") if g_net > 0 else ("खुला (कोई शाखा जुड़ी नहीं)" if hi else "open (no branches connected)")
+        i1_eff = (v_val / r1_val) if (eff_sw and eff_r1) else 0.0
+        i2_eff = (v_val / r2_val) if (eff_sw and eff_r2) else 0.0
+        i3_eff = (v_val / r3_val) if (eff_sw and eff_r3) else 0.0
+        i_tot_eff = i1_eff + i2_eff + i3_eff
+        fmt_i = lambda x: f"{x:.1f}" if abs(x - round(x, 1)) < 1e-6 else f"{x:.2f}"
+
+        if asks_total_i:
+            if not eff_sw:
+                return _resp(
+                    f"मुख्य स्विच खुला है, इसलिए स्रोत से कुल धारा I = 0.0 A है। ध्यान दें: संधि X और Y के बीच जुड़ी प्रतिरोधक शाखाओं का तुल्य प्रतिरोध अभी भी Rp = {rp_net_str} है।"
+                    if hi else f"With the main switch open, source current I = 0.0 A. Note: the equivalent resistance across Junction X and Junction Y for the connected branches remains Rp = {rp_net_str}.",
+                    "स्विच बंद करने पर कुल धारा कितनी होगी?" if hi else "What total current flows if you close the main switch again?",
+                    [len(facts) - 2, len(facts) - 1],
+                )
+            if g_net == 0:
+                return _resp(
+                    "तीनों समांतर शाखाएँ हटी हुई हैं, इसलिए कुल धारा 0.0 A है और X–Y के बीच परिपथ खुला है।"
+                    if hi else "All three parallel branches are disconnected, so total source current is 0.0 A and the X–Y network is open.",
+                    "",
+                    [len(facts) - 2, len(facts) - 1],
+                )
+            active_parts_en = [
+                f"{nm}={fmt_i(iv)} A" for nm, on, iv in (("R1", eff_r1, i1_eff), ("R2", eff_r2, i2_eff), ("R3", eff_r3, i3_eff)) if on
+            ]
+            label_state_hi = "दिए गए स्विच परिदृश्य में" if (hyp_r1_off or hyp_r2_off or hyp_r3_off or cs) else "मूल बंद परिपथ में"
+            label_state_en = "For this circuit state" if (hyp_r1_off or hyp_r2_off or hyp_r3_off or cs) else "For the original closed circuit"
+            return _resp(
+                f"{label_state_hi}, {fmt_i(v_val)} V पर कुल धारा I = {fmt_i(i_tot_eff)} A ({', '.join(active_parts_en)}), और X–Y के बीच तुल्य प्रतिरोध Rp = {rp_net_str} है।"
+                if hi else f"{label_state_en} at {fmt_i(v_val)} V, total current is I = {fmt_i(i_tot_eff)} A ({', '.join(active_parts_en)}), and equivalent resistance across X–Y is Rp = {rp_net_str}.",
+                "यदि कोई और शाखा हटाई जाए तो कुल धारा बढ़ेगी या घटेगी?"
+                if hi else "If another branch is disconnected, will total source current decrease or increase?",
+                [len(facts) - 2, len(facts) - 1],
+            )
         if re.search(r"total resistance|equivalent resistance|rp\b|कुल प्रतिरोध|तुल्य प्रतिरोध", q_low):
-            if scaffold_level == 0 and req.mode == "socratic":
+            if scaffold_level == 0 and req.mode == "socratic" and not (hyp_r1_off or hyp_r2_off or hyp_r3_off or cs):
                 return _resp(
                     "कुल समांतर प्रतिरोध Rp हमेशा सबसे छोटे प्रतिरोध (5 Ω) से कम होता है: 1/Rp = 1/5 + 1/10 + 1/30।"
                     if hi else "Total parallel resistance Rp is always smaller than the smallest resistor (5 Ω), found from 1/Rp = 1/5 + 1/10 + 1/30.",
@@ -355,18 +427,10 @@ def _demo_socratic_reply(req: TutorRequest, focus_label: str, facts: list[str]) 
                     [len(facts) - 2, len(facts) - 1],
                 )
             return _resp(
-                "1/Rp = 1/5 + 1/10 + 1/30 = (6 + 3 + 1)/30 = 10/30 = 1/3, इसलिए कुल तुल्य प्रतिरोध Rp = 3 Ω है।"
-                if hi else "Using 1/Rp = 1/5 + 1/10 + 1/30 = 10/30 = 1/3, the total equivalent resistance is Rp = 3 Ω.",
-                "अब 12 V बैटरी से कुल धारा I = V / Rp कितनी होगी?"
-                if hi else "With a 12 V battery, what total current I = V / Rp flows through the ammeter?",
-                [len(facts) - 2, len(facts) - 1],
-            )
-        if re.search(r"total current|main current|ammeter|कुल धारा|ऐमीटर", q_low):
-            return _resp(
-                "12 V बैटरी और कुल प्रतिरोध Rp = 3 Ω के साथ, ऐमीटर की कुल मुख्य धारा I = 12 V / 3 Ω = 4.0 A (2.4 A + 1.2 A + 0.4 A) है।"
-                if hi else "With 12 V and Rp = 3 Ω, the main ammeter current is I = 12 V / 3 Ω = 4.0 A (which equals 2.4 A + 1.2 A + 0.4 A).",
-                "यदि R2 (10 Ω) को हटा दिया जाए तो क्या कुल धारा घटेगी या बढ़ेगी?"
-                if hi else "If R2 (10 Ω) is disconnected, will the total current decrease or increase?",
+                f"संधि X और Y के बीच जुड़ी शाखाओं के लिए तुल्य प्रतिरोध Rp = {rp_net_str} है।"
+                if hi else f"Across Junction X and Junction Y, the equivalent resistance of the connected branches is Rp = {rp_net_str}.",
+                f"बंद परिपथ में {fmt_i(v_val)} V स्रोत से कुल धारा कितनी होगी?"
+                if hi else f"With the switch closed at {fmt_i(v_val)} V, what total current flows from the source?",
                 [len(facts) - 2, len(facts) - 1],
             )
         if re.search(r"more current|largest current|most current|r1.*current|सबसे अधिक धारा|ज़्यादा धारा", q_low):

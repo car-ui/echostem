@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import type { DiagramGraph, DiagramNode, LanguageCode } from '../types/stem';
+import type { CircuitState, DiagramGraph, DiagramNode, LanguageCode } from '../types/stem';
 import { spatialAudio } from '../audio/spatialAudioEngine';
 import { speechEngine } from '../audio/speechEngine';
 import { t } from '../i18n';
@@ -37,6 +37,7 @@ interface Props {
   ) => Promise<void>;
   onReverseEdge?: (edgeId: string) => Promise<void>;
   onDeleteEdge?: (edgeId: string) => Promise<void>;
+  onCircuitStateChange?: (next: CircuitState) => void;
 }
 
 const EDGE_TYPE_HI: Record<string, string> = {
@@ -50,7 +51,7 @@ const EDGE_TYPE_HI: Record<string, string> = {
 };
 
 export const DiagramExplorer: React.FC<Props> = ({
-  graph, language, curtainMode, onToggleCurtain, focusedNodeId, onFocusNode, onAnnounce, onVerifyNode, onUpdateEdge, onReverseEdge, onDeleteEdge,
+  graph, language, curtainMode, onToggleCurtain, focusedNodeId, onFocusNode, onAnnounce, onVerifyNode, onUpdateEdge, onReverseEdge, onDeleteEdge, onCircuitStateChange,
 }) => {
   const [touring, setTouring] = useState(false);
   const [tourPaused, setTourPaused] = useState(false);
@@ -102,8 +103,8 @@ export const DiagramExplorer: React.FC<Props> = ({
   }, [active.id, active.label.en, active.label.hi, active.description.en, active.description.hi, active.role, active.value]);
   const index = Math.max(0, graph.nodes.findIndex((n) => n.id === active.id));
   const byId = useMemo(() => new Map(graph.nodes.map((n) => [n.id, n])), [graph.nodes]);
-  const outgoing = graph.edges.filter((e) => e.from === active.id);
-  const incoming = graph.edges.filter((e) => e.to === active.id);
+  const outgoing = graph.edges.filter((e) => e.from === active.id || (e.direction === 'bidirectional' && e.to === active.id));
+  const incoming = graph.edges.filter((e) => e.to === active.id || (e.direction === 'bidirectional' && e.from === active.id));
   const flagged = (n: DiagramNode) => n.needs_review && !n.teacher_verified;
   const flaggedCount = graph.nodes.filter(flagged).length;
 
@@ -142,7 +143,12 @@ export const DiagramExplorer: React.FC<Props> = ({
           const tgt = byId.get(otherId)?.label[language];
           if (!tgt) return;
           const et = edgeTypeLabel(e.edge_type);
-          const item = et ? `${et}: ${tgt}` : tgt;
+          const unres = e.review_state === 'unresolved'
+            ? (language === 'hi' ? ' [अस्पष्ट — समीक्षा लंबित]' : ' [unresolved — awaiting teacher review]')
+            : e.review_state === 'unchecked'
+            ? (language === 'hi' ? ' [अजाँचा]' : ' [unchecked]')
+            : '';
+          const item = (et ? `${et}: ${tgt}` : tgt) + unres;
           if (e.direction === 'bidirectional') bidir.push(item);
           else fwd.push(item);
         });
@@ -183,10 +189,26 @@ export const DiagramExplorer: React.FC<Props> = ({
     const i3 = nextClosed && nextBranch.r3 ? v / 30 : 0;
     const total = i1 + i2 + i3;
     const g = (nextBranch.r1 ? 1 / 5 : 0) + (nextBranch.r2 ? 1 / 10 : 0) + (nextBranch.r3 ? 1 / 30 : 0);
-    const rpText = !nextClosed || g === 0 ? (language === 'hi' ? 'अनंत' : 'open (infinite)') : `${(1 / g).toFixed(2)} Ω`;
+    // Separate branch network Rp across X-Y from open source switch! (Dec 30 Page 2)
+    const rpText = g === 0
+      ? (language === 'hi' ? 'खुला (कोई शाखा जुड़ी नहीं)' : 'open (no branches connected)')
+      : `${(1 / g).toFixed(2)} Ω`;
+    const swNote = !nextClosed && g > 0
+      ? (language === 'hi' ? ' (मुख्य स्विच खुला: स्रोत से धारा 0 A, X–Y शाखा नेटवर्क अभी भी जुड़ा है)' : ' (main switch open: source current 0 A, X–Y branch network still connected)')
+      : '';
+    onCircuitStateChange?.({
+      switch_closed: nextClosed,
+      r1_on: nextBranch.r1,
+      r2_on: nextBranch.r2,
+      r3_on: nextBranch.r3,
+      v,
+      r1: 5,
+      r2: 10,
+      r3: 30,
+    });
     const msg = language === 'hi'
-      ? `${actionLabel}। कुल धारा I = ${total.toFixed(2)} A, तुल्य प्रतिरोध Rp = ${rpText}। शाखा धाराएँ: R1 = ${i1.toFixed(2)} A, R2 = ${i2.toFixed(2)} A, R3 = ${i3.toFixed(2)} A।`
-      : `${actionLabel}. Total current I = ${total.toFixed(2)} A, equivalent resistance Rp = ${rpText}. Branches: R1 = ${i1.toFixed(2)} A, R2 = ${i2.toFixed(2)} A, R3 = ${i3.toFixed(2)} A.`;
+      ? `${actionLabel}। स्रोत धारा I = ${total.toFixed(2)} A, X–Y पर तुल्य प्रतिरोध Rp = ${rpText}${swNote}। शाखा धाराएँ: R1 = ${i1.toFixed(2)} A, R2 = ${i2.toFixed(2)} A, R3 = ${i3.toFixed(2)} A।`
+      : `${actionLabel}. Source current I = ${total.toFixed(2)} A, equivalent resistance Rp across X–Y = ${rpText}${swNote}. Branches: R1 = ${i1.toFixed(2)} A, R2 = ${i2.toFixed(2)} A, R3 = ${i3.toFixed(2)} A.`;
     onAnnounce(msg);
     speechEngine.speak(msg, language, 0.5);
   };
@@ -502,7 +524,8 @@ export const DiagramExplorer: React.FC<Props> = ({
         const i3 = switchClosed && branchOn.r3 ? v / 30 : 0;
         const total = i1 + i2 + i3;
         const g = (branchOn.r1 ? 1 / 5 : 0) + (branchOn.r2 ? 1 / 10 : 0) + (branchOn.r3 ? 1 / 30 : 0);
-        const rp = !switchClosed || g === 0 ? '∞' : `${(1 / g).toFixed(2)} Ω`;
+        // Separate branch network Rp across X-Y from open source switch (Dec 30 Page 2)
+        const rp = g === 0 ? 'open' : `${(1 / g).toFixed(2)} Ω`;
         const hi = language === 'hi';
         return (
           <section className="card stack" aria-label={hi ? 'इंटरएक्टिव परिपथ परीक्षण' : 'Interactive what-if circuit check'}>
@@ -511,8 +534,8 @@ export const DiagramExplorer: React.FC<Props> = ({
                 <p className="eyebrow">{hi ? 'क्या होगा यदि… (चित्र 11.7 · 12 V पार्श्वक्रम मॉडल)' : 'What-if circuit lab (Fig 11.7 · 12 V parallel model)'}</p>
                 <p className="meta" aria-live="polite" style={{ marginTop: '.2rem' }}>
                   {hi
-                    ? `कुल धारा I = ${total.toFixed(2)} A · तुल्य प्रतिरोध Rp = ${rp} · R1: ${i1.toFixed(2)} A · R2: ${i2.toFixed(2)} A · R3: ${i3.toFixed(2)} A`
-                    : `Total I = ${total.toFixed(2)} A · Equivalent Rp = ${rp} · R1: ${i1.toFixed(2)} A · R2: ${i2.toFixed(2)} A · R3: ${i3.toFixed(2)} A`}
+                    ? `स्रोत धारा I = ${total.toFixed(2)} A · X–Y पर Rp = ${rp} · R1: ${i1.toFixed(2)} A · R2: ${i2.toFixed(2)} A · R3: ${i3.toFixed(2)} A${!switchClosed && g > 0 ? ' (स्विच खुला — स्रोत धारा 0, नेटवर्क जुड़ा है)' : ''}`
+                    : `Source I = ${total.toFixed(2)} A · Rp across X–Y = ${rp} · R1: ${i1.toFixed(2)} A · R2: ${i2.toFixed(2)} A · R3: ${i3.toFixed(2)} A${!switchClosed && g > 0 ? ' (switch open — source 0 A, X–Y network connected)' : ''}`}
                 </p>
               </div>
               <div className="row" style={{ gap: '.4rem', flexWrap: 'wrap' }}>
@@ -722,7 +745,8 @@ export const DiagramExplorer: React.FC<Props> = ({
           <div className="links">
             {outgoing.length === 0 && <p className="meta">{t(language, 'endOfBranch')}</p>}
             {outgoing.map((e) => {
-              const target = byId.get(e.to);
+              const targetId = e.from === active.id ? e.to : e.from;
+              const target = byId.get(targetId);
               const globalIdx = graph.edges.indexOf(e);
               const isEditingThis = editEdgeIdx === globalIdx;
               return target ? (

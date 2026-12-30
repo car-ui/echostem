@@ -43,7 +43,10 @@ async def verify_node(
     node_id: str,
     payload: NodeUpdateRequest,
 ) -> DiagramGraph:
-    updated = pack_store.verify_diagram_node(pack_id, element_id, node_id, payload)
+    try:
+        updated = pack_store.verify_diagram_node(pack_id, element_id, node_id, payload)
+    except RevisionConflictError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     if not updated:
         raise HTTPException(status_code=404, detail="Diagram element or node not found.")
     return updated

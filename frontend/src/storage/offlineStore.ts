@@ -46,3 +46,17 @@ export async function saveSingleCachedPack(pack: ChapterPack): Promise<void> {
   const db = await getDb();
   await db.put(PACK_STORE, pack);
 }
+
+export async function getSingleCachedPack(packId: string): Promise<ChapterPack | null> {
+  try {
+    const db = await getDb();
+    return ((await db.get(PACK_STORE, packId)) as ChapterPack | undefined) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function deleteCachedPack(packId: string): Promise<void> {
+  const db = await getDb();
+  await db.delete(PACK_STORE, packId);
+}

@@ -1,5 +1,16 @@
 export type LanguageCode = 'en' | 'hi';
 
+export interface CircuitState {
+  switch_closed: boolean;
+  r1_on: boolean;
+  r2_on: boolean;
+  r3_on: boolean;
+  v: number;
+  r1: number;
+  r2: number;
+  r3: number;
+}
+
 export interface BilingualText {
   en: string;
   hi: string;
