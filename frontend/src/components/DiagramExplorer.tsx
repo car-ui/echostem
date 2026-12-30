@@ -47,6 +47,7 @@ interface Props {
   ) => Promise<DiagramGraph>;
   onReverseEdge?: (edgeId: string, expectedRevision?: number) => Promise<DiagramGraph>;
   onDeleteEdge?: (edgeId: string, expectedRevision?: number) => Promise<DiagramGraph>;
+  onReloadGraph?: () => Promise<DiagramGraph | null>;
   onCircuitStateChange?: (next: CircuitState) => void;
 }
 
@@ -61,7 +62,7 @@ const EDGE_TYPE_HI: Record<string, string> = {
 };
 
 export const DiagramExplorer: React.FC<Props> = ({
-  graph, language, curtainMode, onToggleCurtain, focusedNodeId, onFocusNode, onAnnounce, onVerifyNode, onCreateEdge, onUpdateEdge, onReverseEdge, onDeleteEdge, onCircuitStateChange,
+  graph, language, curtainMode, onToggleCurtain, focusedNodeId, onFocusNode, onAnnounce, onVerifyNode, onCreateEdge, onUpdateEdge, onReverseEdge, onDeleteEdge, onReloadGraph, onCircuitStateChange,
 }) => {
   const [touring, setTouring] = useState(false);
   const [tourPaused, setTourPaused] = useState(false);
@@ -84,6 +85,17 @@ export const DiagramExplorer: React.FC<Props> = ({
   const [addingEdge, setAddingEdge] = useState(false);
   const [editStartRev, setEditStartRev] = useState<number | undefined>(undefined);
   const [edgeBusy, setEdgeBusy] = useState(false);
+  const [conflictDiff, setConflictDiff] = useState<string | null>(null);
+  const [deletedUndo, setDeletedUndo] = useState<{
+    from: string;
+    to: string;
+    edge_type: 'current_flow' | 'electrical_connection' | 'measures_across' | 'contains' | 'anatomical_flow' | 'structural_boundary' | 'optical_ray';
+    direction: 'forward' | 'bidirectional';
+    relation_en: string;
+    relation_hi: string;
+    review_state: 'unchecked' | 'checked' | 'unresolved';
+    label: string;
+  } | null>(null);
   const [edgeType, setEdgeType] = useState<'current_flow' | 'electrical_connection' | 'measures_across' | 'contains' | 'anatomical_flow' | 'structural_boundary' | 'optical_ray'>('electrical_connection');
   const [edgeDir, setEdgeDir] = useState<'forward' | 'bidirectional'>('forward');
   const [edgeFrom, setEdgeFrom] = useState('');
@@ -788,6 +800,53 @@ export const DiagramExplorer: React.FC<Props> = ({
               </button>
             )}
           </div>
+          {deletedUndo && onCreateEdge && (
+            <div role="status" className="note" style={{ marginBottom: '.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '.5rem', flexWrap: 'wrap' }}>
+              <span>
+                {language === 'hi'
+                  ? `हटाया गया जुड़ाव: ${deletedUndo.label}`
+                  : `Removed connection: ${deletedUndo.label}`}
+              </span>
+              <div className="row" style={{ gap: '.35rem' }}>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-primary"
+                  disabled={edgeBusy}
+                  onClick={async () => {
+                    if (edgeBusy) return;
+                    setEdgeBusy(true);
+                    try {
+                      const updated = await onCreateEdge({
+                        from: deletedUndo.from,
+                        to: deletedUndo.to,
+                        edge_type: deletedUndo.edge_type,
+                        direction: deletedUndo.direction,
+                        relation_en: deletedUndo.relation_en,
+                        relation_hi: deletedUndo.relation_hi,
+                        review_state: deletedUndo.review_state,
+                        expected_revision: graph.revision,
+                      });
+                      setDeletedUndo(null);
+                      onAnnounce(
+                        language === 'hi'
+                          ? `हटाया गया जुड़ाव वापस जोड़ा गया (संस्करण v${updated.revision})।`
+                          : `Deleted connection restored (v${updated.revision}).`
+                      );
+                    } catch (err) {
+                      onAnnounce(err instanceof Error ? err.message : 'Could not restore connection.');
+                    } finally {
+                      setEdgeBusy(false);
+                    }
+                  }}
+                >
+                  {language === 'hi' ? 'पूर्ववत करें (Undo)' : 'Undo delete'}
+                </button>
+                <button type="button" className="btn btn-sm btn-quiet" onClick={() => setDeletedUndo(null)}>
+                  {language === 'hi' ? 'बंद करें' : 'Dismiss'}
+                </button>
+              </div>
+            </div>
+          )}
           {addingEdge && onCreateEdge && (
             <form
               className="stack"
@@ -935,32 +994,57 @@ export const DiagramExplorer: React.FC<Props> = ({
                         ev.preventDefault();
                         if (edgeBusy) return;
                         setEdgeBusy(true);
-                        setEdgeErr(null);
-                        try {
-                          const updated = await onUpdateEdge(globalIdx, {
-                            from: edgeFrom || e.from,
-                            to: edgeTo || e.to,
-                            edge_type: edgeType,
-                            direction: edgeDir,
-                            relation_en: edgeRelEn.trim() || e.relation.en,
-                            relation_hi: edgeRelHi.trim() || e.relation.hi,
-                            review_state: edgeReviewState,
-                            expected_revision: editStartRev ?? graph.revision,
-                          });
-                          setEditEdgeIdx(null);
-                          onAnnounce(
-                            language === 'hi'
-                              ? `जुड़ाव सहेजा गया (संस्करण v${updated.revision})।`
-                              : `Connection updated (v${updated.revision}).`
-                          );
-                        } catch (err) {
-                          setEdgeErr(err instanceof Error ? err.message : 'Could not update connection.');
-                        } finally {
-                          setEdgeBusy(false);
-                        }
+                          setEdgeErr(null);
+                          setConflictDiff(null);
+                          try {
+                            const updated = await onUpdateEdge(globalIdx, {
+                              from: edgeFrom || e.from,
+                              to: edgeTo || e.to,
+                              edge_type: edgeType,
+                              direction: edgeDir,
+                              relation_en: edgeRelEn.trim() || e.relation.en,
+                              relation_hi: edgeRelHi.trim() || e.relation.hi,
+                              review_state: edgeReviewState,
+                              expected_revision: editStartRev ?? graph.revision,
+                            });
+                            setEditEdgeIdx(null);
+                            onAnnounce(
+                              language === 'hi'
+                                ? `जुड़ाव सहेजा गया (संस्करण v${updated.revision})।`
+                                : `Connection updated (v${updated.revision}).`
+                            );
+                          } catch (err) {
+                            const msg = err instanceof Error ? err.message : 'Could not update connection.';
+                            setEdgeErr(msg);
+                            if (msg.includes('409') && onReloadGraph) {
+                              const fresh = await onReloadGraph();
+                              if (fresh) {
+                                const srvEdge = e.id ? fresh.edges.find((fe) => fe.id === e.id) : fresh.edges[globalIdx];
+                                if (srvEdge) {
+                                  const diffs: string[] = [];
+                                  if (srvEdge.from !== (edgeFrom || e.from)) diffs.push(`from=${srvEdge.from}`);
+                                  if (srvEdge.to !== (edgeTo || e.to)) diffs.push(`to=${srvEdge.to}`);
+                                  if (srvEdge.edge_type !== edgeType) diffs.push(`type=${srvEdge.edge_type}`);
+                                  if (srvEdge.direction !== edgeDir) diffs.push(`dir=${srvEdge.direction}`);
+                                  if ((srvEdge.review_state || 'unchecked') !== edgeReviewState) diffs.push(`review=${srvEdge.review_state || 'unchecked'}`);
+                                  setEditStartRev(fresh.revision);
+                                  setConflictDiff(
+                                    diffs.length > 0
+                                      ? `Server v${fresh.revision} changed: ${diffs.join(', ')}. Your draft is kept — review and save again.`
+                                      : `Server is now at v${fresh.revision}. Your draft is kept — click Save again to apply.`
+                                  );
+                                } else {
+                                  setConflictDiff(`Server v${fresh.revision} no longer has this connection.`);
+                                }
+                              }
+                            }
+                          } finally {
+                            setEdgeBusy(false);
+                          }
                       }}
                     >
                       {edgeErr && <p role="alert" className="note note-danger">{edgeErr}</p>}
+                      {conflictDiff && <p role="status" className="note">{conflictDiff}</p>}
                       <label className="field">
                         {language === 'hi' ? 'प्रारंभ बिंदु (From)' : 'From node'}
                         <select value={edgeFrom} onChange={(ev) => setEdgeFrom(ev.target.value)}>
@@ -1049,12 +1133,23 @@ export const DiagramExplorer: React.FC<Props> = ({
                               setEdgeBusy(true);
                               setEdgeErr(null);
                               try {
+                                const backup = {
+                                  from: e.from,
+                                  to: e.to,
+                                  edge_type: (e.edge_type || 'electrical_connection') as 'current_flow' | 'electrical_connection' | 'measures_across' | 'contains' | 'anatomical_flow' | 'structural_boundary' | 'optical_ray',
+                                  direction: e.direction,
+                                  relation_en: e.relation.en,
+                                  relation_hi: e.relation.hi,
+                                  review_state: (e.review_state || 'unchecked') as 'unchecked' | 'checked' | 'unresolved',
+                                  label: `${target.label[language]} (${e.relation[language]})`,
+                                };
                                 const updated = await onDeleteEdge(e.id!, editStartRev ?? graph.revision);
+                                setDeletedUndo(backup);
                                 setEditEdgeIdx(null);
                                 onAnnounce(
                                   language === 'hi'
-                                    ? `जुड़ाव हटाया गया (संस्करण v${updated.revision})।`
-                                    : `Connection removed (v${updated.revision}).`
+                                    ? `जुड़ाव हटाया गया (संस्करण v${updated.revision})। पूर्ववत करने के लिए Undo दबाएँ।`
+                                    : `Connection removed (v${updated.revision}). Press Undo delete to restore.`
                                 );
                               } catch (err) {
                                 setEdgeErr(err instanceof Error ? err.message : 'Could not delete connection.');

@@ -71,6 +71,9 @@ export function App() {
   const [adminToken, setAdminToken] = useState<string>('');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [savedOfflineKb, setSavedOfflineKb] = useState<Record<string, number>>({});
+  const [offlineMode, setOfflineMode] = useState<'text' | 'hi' | 'bilingual'>('bilingual');
+  const [offlineProgress, setOfflineProgress] = useState<{ done: number; total: number; saved: number } | null>(null);
+  const offlineCancelRef = useRef(false);
   const [offline, setOffline] = useState(false);
   const [llmProvider, setLlmProvider] = useState('');
   const [caption, setCaption] = useState('');
@@ -681,92 +684,133 @@ export function App() {
               </ol>
               </details>
               {offline && <p className="meta" style={{ marginTop: '1.1rem' }}>{t(language, 'offlineNote')}</p>}
-              <div style={{ marginTop: '1.15rem' }}>
-                <button
-                  type="button"
-                  className="btn btn-sm"
-                  onClick={async () => {
-                    try {
-                      await saveSingleCachedPack(activePack);
-                      // Pre-cache exact stepping sentences in both EN & HI into Cache API keyed by normalized text (#41, #42)
-                      let savedClips = 0;
-                      let totalClips = 0;
+              <div className="stack" style={{ marginTop: '1.15rem', gap: '.45rem' }}>
+                <label className="field" style={{ fontSize: '.82rem', marginBottom: 0 }}>
+                  {language === 'hi' ? 'ऑफ़लाइन डाउनलोड प्रकार' : 'Offline download'}
+                  <select
+                    value={offlineMode}
+                    disabled={Boolean(offlineProgress)}
+                    onChange={(ev) => setOfflineMode(ev.target.value as 'text' | 'hi' | 'bilingual')}
+                  >
+                    <option value="text">{language === 'hi' ? 'केवल पाठ (सबसे तेज़)' : 'Text only (fastest)'}</option>
+                    <option value="hi">{language === 'hi' ? 'पाठ + हिंदी आवाज़' : 'Text + Hindi audio'}</option>
+                    <option value="bilingual">{language === 'hi' ? 'पाठ + द्विभाषी आवाज़ (EN/HI)' : 'Text + Bilingual audio (EN/HI)'}</option>
+                  </select>
+                </label>
+                <div className="row" style={{ gap: '.4rem', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    disabled={Boolean(offlineProgress)}
+                    onClick={async () => {
+                      offlineCancelRef.current = false;
                       try {
-                        const jobs: Array<{ lang: LanguageCode; txt: string }> = [];
-                        for (const langCode of ['en', 'hi'] as const) {
-                          for (const el of activePack.elements) {
-                            if (el.type === 'diagram_graph') {
-                              for (const n of el.nodes) {
-                                const xSide = n.x < 0.4 ? (langCode === 'hi' ? 'बाएँ' : 'left') : n.x > 0.6 ? (langCode === 'hi' ? 'दाएँ' : 'right') : langCode === 'hi' ? 'मध्य' : 'center';
-                                const ySide = n.y < 0.33 ? (langCode === 'hi' ? 'ऊपर' : 'top') : n.y > 0.66 ? (langCode === 'hi' ? 'नीचे' : 'bottom') : langCode === 'hi' ? 'बीच' : 'middle';
-                                const val = n.value ? `, ${n.value}` : '';
-                                const caution = n.needs_review && !(n.teacher_verified && n.verified_at) ? ` ${t(langCode, 'needsReview')}.` : '';
-                                jobs.push({ lang: langCode, txt: `${n.label[langCode]}${val}, ${ySide} ${xSide}.${caution}` });
+                        await saveSingleCachedPack(activePack);
+                        const langs: LanguageCode[] = offlineMode === 'text' ? [] : offlineMode === 'hi' ? ['hi'] : ['en', 'hi'];
+                        let savedClips = 0;
+                        let doneClips = 0;
+                        let totalClips = 0;
+                        if (langs.length > 0) {
+                          try {
+                            const jobs: Array<{ lang: LanguageCode; txt: string }> = [];
+                            for (const langCode of langs) {
+                              for (const el of activePack.elements) {
+                                if (el.type === 'diagram_graph') {
+                                  for (const n of el.nodes) {
+                                    const xSide = n.x < 0.4 ? (langCode === 'hi' ? 'बाएँ' : 'left') : n.x > 0.6 ? (langCode === 'hi' ? 'दाएँ' : 'right') : langCode === 'hi' ? 'मध्य' : 'center';
+                                    const ySide = n.y < 0.33 ? (langCode === 'hi' ? 'ऊपर' : 'top') : n.y > 0.66 ? (langCode === 'hi' ? 'नीचे' : 'bottom') : langCode === 'hi' ? 'बीच' : 'middle';
+                                    const val = n.value ? `, ${n.value}` : '';
+                                    const caution = n.needs_review && !(n.teacher_verified && n.verified_at) ? ` ${t(langCode, 'needsReview')}.` : '';
+                                    jobs.push({ lang: langCode, txt: `${n.label[langCode]}${val}, ${ySide} ${xSide}.${caution}` });
+                                  }
+                                }
                               }
                             }
+                            totalClips = jobs.length;
+                            setOfflineProgress({ done: 0, total: totalClips, saved: 0 });
+                            let cursor = 0;
+                            const worker = async () => {
+                              while (cursor < jobs.length && !offlineCancelRef.current) {
+                                const job = jobs[cursor++];
+                                try {
+                                  const r = await fetch('/api/tts', {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({ text: normalizeMathForSpeech(job.txt, job.lang).slice(0, 400), language: job.lang, rate: '+0%' }),
+                                  });
+                                  if (r.ok) {
+                                    const d = await r.json();
+                                    if (d?.audio_url) {
+                                      const ok = await cacheOfflineVoiceClip(job.txt, job.lang, d.audio_url, activePack.id);
+                                      if (ok) savedClips++;
+                                    }
+                                  }
+                                } catch {
+                                  // continue remaining clips
+                                } finally {
+                                  doneClips++;
+                                  setOfflineProgress({ done: doneClips, total: totalClips, saved: savedClips });
+                                }
+                              }
+                            };
+                            await Promise.all([worker(), worker(), worker()]);
+                          } catch {
+                            // offline or TTS unavailable
                           }
                         }
-                        totalClips = jobs.length;
-                        // Bounded concurrency (max 3 requests at a time) so low-end phones aren't flooded (Dec 30 Page 5)
-                        let cursor = 0;
-                        const worker = async () => {
-                          while (cursor < jobs.length) {
-                            const job = jobs[cursor++];
-                            try {
-                              const r = await fetch('/api/tts', {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({ text: normalizeMathForSpeech(job.txt, job.lang).slice(0, 400), language: job.lang, rate: '+0%' }),
-                              });
-                              if (!r.ok) continue;
-                              const d = await r.json();
-                              if (!d?.audio_url) continue;
-                              const ok = await cacheOfflineVoiceClip(job.txt, job.lang, d.audio_url, activePack.id);
-                              if (ok) savedClips++;
-                            } catch {
-                              // continue remaining clips
-                            }
-                          }
-                        };
-                        await Promise.all([worker(), worker(), worker()]);
-                      } catch {
-                        // offline or TTS unavailable
-                      }
-                      const kb = Math.max(1, Math.round(new Blob([JSON.stringify(activePack)]).size / 1024));
-                      setSavedOfflineKb((prev) => ({ ...prev, [activePack.id]: kb }));
-                      try {
-                        localStorage.setItem(
-                          `echostem.offlineReadiness.${activePack.id}`,
-                          JSON.stringify({ savedAt: new Date().toISOString(), text: true, navigation: true, voiceSaved: savedClips, voiceTotal: totalClips, kb })
+                        setOfflineProgress(null);
+                        const kb = Math.max(1, Math.round(new Blob([JSON.stringify(activePack)]).size / 1024));
+                        setSavedOfflineKb((prev) => ({ ...prev, [activePack.id]: kb }));
+                        try {
+                          localStorage.setItem(
+                            `echostem.offlineReadiness.${activePack.id}`,
+                            JSON.stringify({ savedAt: new Date().toISOString(), text: true, navigation: true, voiceSaved: savedClips, voiceTotal: totalClips, kb, mode: offlineMode })
+                          );
+                        } catch {
+                          // ignore storage quota errors
+                        }
+                        const cancelledNote = offlineCancelRef.current
+                          ? (language === 'hi' ? ' (डाउनलोड रोका गया — सहेजा गया पाठ सुरक्षित है)।' : ' (Download cancelled — saved text kept.)')
+                          : '';
+                        const voiceNote = offlineMode === 'text'
+                          ? (language === 'hi' ? ' केवल पाठ सहेजा गया।' : ' Text only.')
+                          : totalClips > 0
+                          ? (language === 'hi' ? ` वॉइस: ${savedClips}/${totalClips} क्लिप सहेजे गए।` : ` Voice saved for ${savedClips} of ${totalClips} parts.`)
+                          : (language === 'hi' ? ' इस अध्याय में कोई आरेख वॉइस क्लिप नहीं है।' : ' No diagram stepping voice clips in this chapter.');
+                        setCaption(
+                          language === 'hi'
+                            ? `अध्याय ऑफ़लाइन सहेजा गया (${kb} KB)।${voiceNote}${cancelledNote}`
+                            : `Chapter saved offline (${kb} KB).${voiceNote}${cancelledNote}`
                         );
                       } catch {
-                        // ignore storage quota errors
+                        setOfflineProgress(null);
+                        setCaption(
+                          language === 'hi'
+                            ? 'ऑफ़लाइन सहेजने में त्रुटि आई।'
+                            : 'Could not save chapter offline in this browser.'
+                        );
                       }
-                      const voiceNote = totalClips > 0
-                        ? (language === 'hi' ? ` वॉइस: ${savedClips}/${totalClips} क्लिप सहेजे गए।` : ` Voice saved for ${savedClips} of ${totalClips} parts.`)
-                        : (language === 'hi' ? ' इस अध्याय में कोई आरेख वॉइस क्लिप नहीं है (ग्राफ/समीकरण ब्राउज़र आवाज़ से पढ़े जाएँगे)।' : ' No diagram stepping voice clips in this chapter (plots/equations use browser speech offline).');
-                      setCaption(
-                        language === 'hi'
-                          ? `अध्याय ऑफ़लाइन सहेजा गया (${kb} KB)।${voiceNote}`
-                          : `Chapter saved offline (${kb} KB).${voiceNote}`
-                      );
-                    } catch {
-                      setCaption(
-                        language === 'hi'
-                          ? 'ऑफ़लाइन सहेजने में त्रुटि आई।'
-                          : 'Could not save chapter offline in this browser.'
-                      );
-                    }
-                  }}
-                >
-                  {savedOfflineKb[activePack.id]
-                    ? language === 'hi'
-                      ? `✓ ऑफ़लाइन सहेजा (${savedOfflineKb[activePack.id]} KB)`
-                      : `✓ Saved offline (${savedOfflineKb[activePack.id]} KB)`
-                    : language === 'hi'
-                    ? 'अध्याय ऑफ़लाइन सहेजें'
-                    : 'Save chapter offline'}
-                </button>
+                    }}
+                  >
+                    {offlineProgress
+                      ? (language === 'hi' ? `सहेजा जा रहा है (${offlineProgress.done}/${offlineProgress.total})…` : `Saving (${offlineProgress.done}/${offlineProgress.total})…`)
+                      : savedOfflineKb[activePack.id]
+                      ? (language === 'hi' ? `✓ ऑफ़लाइन सहेजा (${savedOfflineKb[activePack.id]} KB)` : `✓ Saved offline (${savedOfflineKb[activePack.id]} KB)`)
+                      : (language === 'hi' ? 'अध्याय ऑफ़लाइन सहेजें' : 'Save chapter offline')}
+                  </button>
+                  {offlineProgress && (
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-quiet"
+                      onClick={() => {
+                        offlineCancelRef.current = true;
+                        setCaption(language === 'hi' ? 'डाउनलोड रोका जा रहा है…' : 'Cancelling offline download…');
+                      }}
+                    >
+                      {language === 'hi' ? 'रोकें' : 'Cancel'}
+                    </button>
+                  )}
+                </div>
                 {savedOfflineKb[activePack.id] && (
                   <button
                     type="button"
@@ -916,6 +960,18 @@ export function App() {
                     } catch (err) {
                       setCaption(err instanceof Error ? err.message : 'Failed to delete connection.');
                       throw err;
+                    }
+                  } : undefined}
+                  onReloadGraph={!customElement ? async () => {
+                    try {
+                      const data = await fetchChapterPacks();
+                      setPacks(data.packs);
+                      const freshPack = data.packs.find((p) => p.id === activePack.id);
+                      const freshEl = freshPack?.elements.find((el) => el.id === activeElement.id);
+                      if (freshPack) saveSingleCachedPack(freshPack).catch(() => {});
+                      return freshEl && freshEl.type === 'diagram_graph' ? freshEl : null;
+                    } catch {
+                      return null;
                     }
                   } : undefined}
                   onCircuitStateChange={activeElement.id === 'elec-parallel-circuit' ? setCircuitState : undefined}
